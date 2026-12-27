@@ -5,53 +5,70 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blockname - block coding for Codename Engine</title>
 <style>
-:root{--bg:#141029;--panel:#1e1940;--line:#342d66;--ink:#f3f0ff;--dim:#a9a2d6;--pink:#ff4fa3;--cyan:#38d9ff;--green:#3ddc84}
+:root{
+  --bg:#0e0b1f;--panel:#1a1536;--panel2:#231c4a;--line:#3d3470;--ink:#f5f2ff;--dim:#a9a2d6;
+  --pink:#ff4fa3;--pink-glow:rgba(255,79,163,.35);--cyan:#38d9ff;--cyan-glow:rgba(56,217,255,.3);
+  --green:#3ddc84;--amber:#ffd166;--radius:10px;--shadow:0 8px 32px rgba(0,0,0,.45);
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
-body{display:flex;flex-direction:column}
-header,#tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:var(--panel);border-bottom:2px solid var(--line)}
-h1{font-size:17px;margin:0 10px 0 0;font-weight:900;font-style:italic}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column;background:
+  radial-gradient(ellipse 80% 50% at 20% -10%,rgba(255,79,163,.12),transparent 50%),
+  radial-gradient(ellipse 60% 40% at 90% 10%,rgba(56,217,255,.08),transparent 45%),
+  var(--bg)}
+header,#tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(180deg,var(--panel2),var(--panel));border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+h1{font-size:18px;margin:0 12px 0 0;font-weight:900;font-style:italic;letter-spacing:-.02em;text-shadow:0 0 24px var(--pink-glow)}
 h1 span{color:var(--pink)}
-button,select,input[type=text],input[type=number]{font:inherit;color:var(--ink);background:#2a2358;border:1px solid var(--line);border-radius:7px;padding:5px 10px}
+button,select,input[type=text],input[type=number]{
+  font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);
+  border-radius:8px;padding:6px 12px;transition:border-color .15s,background .15s,transform .12s,box-shadow .15s
+}
 button{cursor:pointer;font-weight:600}
-button:hover{border-color:var(--cyan)}
-:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
-button.go{background:var(--green);color:#072b17;border-color:var(--green)}
-button.hot{background:var(--pink);color:#2b0416;border-color:var(--pink)}
-button.on{background:var(--cyan);color:#04222b;border-color:var(--cyan)}
-label{color:var(--dim);display:flex;gap:5px;align-items:center}
+button:hover{border-color:var(--cyan);background:#2c2460;box-shadow:0 0 12px var(--cyan-glow)}
+button:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.go{background:linear-gradient(135deg,#3ddc84,#2bb86a);color:#052016;border-color:transparent;box-shadow:0 2px 12px rgba(61,220,132,.3)}
+button.go:hover{box-shadow:0 4px 18px rgba(61,220,132,.45);border-color:transparent}
+button.hot{background:linear-gradient(135deg,#ff4fa3,#e83a8a);color:#2b0416;border-color:transparent;box-shadow:0 2px 14px var(--pink-glow)}
+button.hot:hover{box-shadow:0 4px 22px var(--pink-glow);border-color:transparent}
+button.on{background:var(--cyan);color:#04222b;border-color:transparent;box-shadow:0 0 14px var(--cyan-glow)}
+label{color:var(--dim);display:flex;gap:6px;align-items:center}
 .sp{flex:1}
 main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,38%);min-height:0}
 #blockly{min-height:0;min-width:0}
-aside{display:flex;flex-direction:column;border-left:2px solid var(--line);min-height:0;background:var(--panel)}
-#stageWrap{padding:8px}
-canvas{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;border:2px solid var(--line);touch-action:none}
-.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-#log{height:52px;overflow:auto;font:12px ui-monospace,monospace;color:var(--dim);margin-top:4px}
-nav{display:flex;gap:6px;padding:0 8px 6px}
-.pane{flex:1;overflow:auto;padding:0 8px 8px;min-height:0}
-pre{margin:0;font:12px/1.5 ui-monospace,Consolas,monospace;background:#0c0a1c;padding:10px;border-radius:8px;overflow:auto;white-space:pre}
-#warn{color:#ffd166;margin:0 0 6px;padding-left:18px}
-ul.files{list-style:none;padding:0}
-ul.files li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);word-break:break-all}
+aside{display:flex;flex-direction:column;border-left:1px solid var(--line);min-height:0;background:var(--panel)}
+#stageWrap{padding:10px}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:#05040c;border-radius:12px;border:1px solid var(--line);touch-action:none;box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+#log{height:52px;overflow:auto;font:12px ui-monospace,monospace;color:var(--dim);margin-top:6px;padding:4px 0}
+nav{display:flex;gap:6px;padding:0 10px 8px}
+.pane{flex:1;overflow:auto;padding:0 10px 10px;min-height:0}
+pre{margin:0;font:12px/1.5 ui-monospace,Consolas,monospace;background:#0a0818;padding:12px;border-radius:10px;overflow:auto;white-space:pre;border:1px solid var(--line)}
+#warn{color:var(--amber);margin:0 0 6px;padding-left:18px}
+ul.files{list-style:none;padding:0;margin:0}
+ul.files li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);word-break:break-all}
 p{color:var(--dim)}
-code{color:var(--cyan)}
+code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-radius:4px}
 @media(max-width:820px){html,body{height:auto}main{display:block}#editor{height:70vh}aside{border-left:0}.pane{max-height:60vh}}
 #editor{position:relative;min-height:0;min-width:0}
 #blockly{position:absolute;inset:0}
-#hint{position:absolute;left:150px;right:20px;bottom:20px;max-width:480px;background:var(--cyan);color:#04222b;border-radius:10px;padding:12px 14px;pointer-events:none}
-#banner{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#4a3800;color:#ffe7a3}
-#home{position:fixed;inset:0;z-index:1000;background:#0c0a1cee;overflow:auto;display:flex;padding:16px}
-.box{margin:auto;width:100%;max-width:760px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:22px}
-.box h2{margin:0;font:italic 900 34px system-ui,sans-serif}
-.box h2 span{color:var(--pink)}
-.box h3{margin:18px 0 6px;font-size:15px}
-.box p{margin:4px 0 8px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px}
-.card small{color:var(--dim);font-weight:400}
-#toast{position:fixed;z-index:1001;left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:92vw;background:var(--ink);color:#141029;border-radius:10px;padding:10px 16px;font-weight:600}
+#hint{position:absolute;left:150px;right:20px;bottom:20px;max-width:480px;background:linear-gradient(135deg,var(--cyan),#2bb8e0);color:#04222b;border-radius:12px;padding:14px 16px;pointer-events:none;box-shadow:0 8px 28px var(--cyan-glow);font-weight:500}
+#banner{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(90deg,#4a3800,#3a2c00);color:#ffe7a3;border-bottom:1px solid #6a5200}
+#home{position:fixed;inset:0;z-index:1000;background:rgba(8,6,20,.92);overflow:auto;display:flex;padding:20px;backdrop-filter:blur(12px);animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes lift{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.box{margin:auto;width:100%;max-width:780px;background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:var(--shadow);animation:lift .35s ease}
+.box h2{margin:0;font:italic 900 36px system-ui,sans-serif;letter-spacing:-.03em}
+.box h2 span{color:var(--pink);text-shadow:0 0 28px var(--pink-glow)}
+.box h3{margin:22px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-weight:700}
+.box p{margin:6px 0 10px;line-height:1.5}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{display:flex;flex-direction:column;gap:6px;text-align:left;padding:16px 18px;border-radius:12px;background:rgba(42,35,88,.6);border:1px solid var(--line);transition:transform .18s,border-color .18s,box-shadow .18s}
+.card:hover{transform:translateY(-3px);border-color:var(--cyan);box-shadow:0 8px 24px rgba(56,217,255,.15)}
+.card small{color:var(--dim);font-weight:400;font-size:12px}
+#toast{position:fixed;z-index:1001;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:92vw;background:var(--ink);color:#141029;border-radius:12px;padding:12px 20px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.4);animation:lift .25s ease}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600}
 </style>
 </head>
 <body>
@@ -82,14 +99,16 @@ code{color:var(--cyan)}
     <option value="state">New state</option>
     <option value="substate">New substate (popup)</option>
     <option value="override">Add to an existing state</option>
+    <option value="song">Gameplay (Play State)</option>
   </select></label>
   <label id="ovLab">Existing <select id="stOver"></select></label>
+  <label id="songLab" title="Leave empty to run in every song">Only in song <input type="text" id="stSong" size="12" placeholder="every song"></label>
   <label id="rdLab">Opens instead of <select id="stRedir">
     <option value="">nothing</option><option>TitleState</option><option>MainMenuState</option><option>FreeplayState</option><option>StoryMenuState</option>
   </select></label>
 </div>
 <main>
-  <div id="editor"><div id="blockly"></div><div id="hint" hidden>Start here: open a colour on the left and drag a block inside <b>“when this state opens”</b>.<br>Try <b>Text → create text</b>, then press <b>Run preview</b>.</div></div>
+  <div id="editor"><div id="blockly"></div><div id="hint" hidden>Start here: open a colour on the left and drag a block inside <b>“when this state opens”</b>.<br>Try <b>Sprites → create box</b>, then <b>Motion → bounce in</b> or <b>fade</b>. Press <b>Run preview</b>.</div></div>
   <aside>
     <div id="stageWrap">
       <div class="row">
@@ -111,6 +130,14 @@ code{color:var(--cyan)}
       <pre id="code"></pre>
     </div>
     <div class="pane" id="pAssets" hidden>
+      <p><b>Game assets.</b> Load the default art and sounds from your own copy of Codename Engine, so the preview looks like the game. Pick the game folder or its <code>assets</code> folder (or a .zip of it). Files stay in this browser: they are not uploaded and not put in your mod, because the game already has them.</p>
+      <div class="row">
+        <label class="btn">Choose folder<input type="file" id="gDir" webkitdirectory multiple hidden></label>
+        <label class="btn">Choose .zip<input type="file" id="gZip" accept=".zip" hidden></label>
+        <button id="gClear">Forget game assets</button>
+      </div>
+      <p id="gInfo">No game assets loaded.</p>
+      <p><b>Your own files.</b></p>
       <p>Add your own images (.png, plus .xml for animations) and audio (.ogg). They go into the mod .zip. In blocks, type the file name without the extension. Files in <code>images/</code> and <code>sounds/</code> can use subfolders, like <code>menus/menuBG</code>.</p>
       <div class="row">
         <select id="aKind"><option value="images">images/</option><option value="sounds">sounds/</option><option value="music">music/</option></select>
@@ -121,10 +148,12 @@ code{color:var(--cyan)}
     </div>
     <div class="pane" id="pHelp" hidden>
       <p><b>1.</b> Drag blocks from the left. Every script starts with a yellow-hat <b>Events</b> block.</p>
-      <p><b>2.</b> Press <b>Run preview</b>. The preview is an approximation: game art you have not added shows as a labelled box, and game screens show as a message. Always test in the real engine.</p>
-      <p><b>3.</b> Press <b>Download mod</b>, then unzip it into your Codename Engine <code>mods/</code> folder.</p>
-      <p><b>4.</b> In game, press the Switch Mods key on the main menu and pick your mod. To open a new state, use a “go to my state” block, or set “Opens instead of”.</p>
-      <p>Your blocks save in this browser automatically. Use <b>Save project</b> for a backup.</p>
+      <p><b>2.</b> Use <b>Motion</b> blocks to move, fade, scale, spin, bounce and pulse your sprites.</p>
+      <p><b>3.</b> Press <b>Run preview</b>. The preview is an approximation: missing art shows as a labelled box. Always test in the real engine.</p>
+      <p><b>4.</b> Press <b>Download mod</b>, then unzip it into your Codename Engine <code>mods/</code> folder.</p>
+      <p><b>5.</b> In game, press Switch Mods on the main menu and pick your mod. Use “go to my state” or set “Opens instead of”.</p>
+      <p><b>Gameplay:</b> set Type to “Gameplay (Play State)”. The names <code>boyfriend</code>, <code>dad</code>, <code>girlfriend</code> and <code>camHUD</code> then work in any Motion block.</p>
+      <p>Your blocks save in this browser automatically. Use <b>Save</b> for a backup file.</p>
       <p>Fan-made tool. Not affiliated with Codename Engine or Friday Night Funkin'.</p>
     </div>
   </aside>
@@ -133,7 +162,7 @@ code{color:var(--cyan)}
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together.</p>
+    <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
       <button class="card" id="hContinue"><b>Continue</b><small id="hName"></small></button>
@@ -143,6 +172,7 @@ code{color:var(--cyan)}
     <h3>Examples</h3>
     <p>Just for trying out. They never replace your project unless you choose to keep one.</p>
     <div class="cards">
+      <button class="card" data-ex="song"><b>Gameplay effects</b><small>Make the characters and arrows react to notes</small></button>
       <button class="card" data-ex="menu"><b>Simple menu</b><small>Move with the arrows, pick with Enter</small></button>
       <button class="card" data-ex="clicker"><b>Clicker game</b><small>Click a button to score points</small></button>
       <button class="card" data-ex="popup"><b>Popup window</b><small>Open and close a substate</small></button>
@@ -198,7 +228,7 @@ function def(cat,type,msg,args,kind,gen){
 }
 function cat(name,c){CATS[name]={c,items:[]};}
 cat('Events','#c99400'); cat('Control','#d9822b'); cat('Sprites','#7a5cff'); cat('Text','#b04fd0');
-cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a');
+cat('Motion','#e85d4c'); cat('PlayState','#d6336c'); cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a');
 
 /* ----- events: gen returns [callback, guard] ----- */
 const KEYS=['SPACE','ENTER','ESCAPE','SHIFT','UP','DOWN','LEFT','RIGHT',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),'ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'];
@@ -252,6 +282,19 @@ def('Effects','fx_bump','bump camera zoom by %V',[V('V',0.03)],'st',(f,l)=>`${l=
 def('Effects','fx_zoomback','ease camera zoom back to normal (use in every frame)',[],'st',(f,l)=>l==='hx'?'FlxG.camera.zoom = lerp(FlxG.camera.zoom, 1, 0.05);':'R.camera.zoom += (1 - R.camera.zoom) * 0.05;');
 def('Effects','fx_flicker','flicker %S for %SEC seconds',[T('S','box'),V('SEC',1)],'st',(f,l,g)=>{if(l==='hx')g.imports.add('flixel.effects.FlxFlicker');return `${l==='hx'?'FlxFlicker.flicker':'R.flicker'}(${g.spr(f.S)}, ${f.SEC}, 0.06);`;});
 
+/* ----- motion (movements & tweens for your stuff) ----- */
+const EASES_M=['linear','quadOut','quadInOut','cubeOut','expoOut','quintOut','backOut','elasticOut','bounceOut','sineInOut','circOut'];
+def('Motion','mo_goto','move %S to x %X y %Y over %SEC seconds ease %E',[T('S','box'),V('X',640),V('Y',360),V('SEC',0.5),D('E',EASES_M)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?`FlxTween.tween(${s}, {x: ${f.X}, y: ${f.Y}}, ${f.SEC}, {ease: FlxEase.${f.E}});`:`R.tween(${s},"x",${f.X},${f.SEC},${q(f.E)});\nR.tween(${s},"y",${f.Y},${f.SEC},${q(f.E)});`;});
+def('Motion','mo_moveby','slide %S by x %X y %Y over %SEC seconds ease %E',[T('S','box'),V('X',100),V('Y',0),V('SEC',0.4),D('E',EASES_M)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?`FlxTween.tween(${s}, {x: ${s}.x + (${f.X}), y: ${s}.y + (${f.Y})}, ${f.SEC}, {ease: FlxEase.${f.E}});`:`R.tween(${s},"x",${s}.x+(${f.X}),${f.SEC},${q(f.E)});\nR.tween(${s},"y",${s}.y+(${f.Y}),${f.SEC},${q(f.E)});`;});
+def('Motion','mo_fade','fade %S %D over %SEC seconds',[T('S','box'),D('D',[['in (appear)','1'],['out (vanish)','0']]),V('SEC',0.5)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?`FlxTween.tween(${s}, {alpha: ${f.D}}, ${f.SEC}, {ease: FlxEase.quadOut});`:`R.tween(${s},"alpha",${f.D},${f.SEC},"quadOut");`;});
+def('Motion','mo_scale','scale %S to %V times over %SEC seconds ease %E',[T('S','logo'),V('V',1.2),V('SEC',0.3),D('E',EASES_M)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?`FlxTween.tween(${s}.scale, {x: ${f.V}, y: ${f.V}}, ${f.SEC}, {ease: FlxEase.${f.E}, onUpdate: function(_) { ${s}.updateHitbox(); }});`:`R.tweenScale(${s},${f.V},${f.SEC},${q(f.E)});`;});
+def('Motion','mo_spin','spin %S to angle %A over %SEC seconds ease %E',[T('S','box'),V('A',360),V('SEC',0.6),D('E',EASES_M)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?`FlxTween.tween(${s}, {angle: ${f.A}}, ${f.SEC}, {ease: FlxEase.${f.E}});`:`R.tween(${s},"angle",${f.A},${f.SEC},${q(f.E)});`;});
+def('Motion','mo_pulse','pulse %S size between %A and %B every %SEC seconds',[T('S','logo'),V('A',1),V('B',1.15),V('SEC',0.4)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?`FlxTween.tween(${s}.scale, {x: ${f.B}, y: ${f.B}}, ${f.SEC}, {ease: FlxEase.sineInOut, type: 4 /* ping-pong */});`:`R.pulse(${s},${f.A},${f.B},${f.SEC});`;});
+def('Motion','mo_bounce','bounce %S in from %D over %SEC seconds',[T('S','box'),D('D',[['below','up'],['above','down'],['left','right'],['right','left']]),V('SEC',0.55)],'st',(f,l,g)=>{const s=g.spr(f.S);const map={up:['y',720],down:['y',-200],right:['x',-400],left:['x',1680]};const [p,from]=map[f.D]||['y',720];return l==='hx'?`{ var _t = ${s}.${p}; ${s}.${p} = ${from}; FlxTween.tween(${s}, {${p}: _t}, ${f.SEC}, {ease: FlxEase.backOut}); }`:`R.bounceIn(${s},${q(p)},${from},${f.SEC});`;});
+def('Motion','mo_shake','shake %S strength %V for %SEC seconds',[T('S','box'),V('V',8),V('SEC',0.35)],'st',(f,l,g)=>{const s=g.spr(f.S);if(g.type==='song'&&/^cam(hud|game)$/i.test(f.S))return l==='hx'?`${s}.shake(${f.V}/1000, ${f.SEC});`:`R.shake(${f.V}/1000,${f.SEC});`;return l==='hx'?`FlxTween.shake(${s}, ${f.V/100}, ${f.SEC});`:`R.shakeObj(${s},${f.V},${f.SEC});`;});
+def('Motion','mo_follow','make %S follow the mouse (use in every frame)',[T('S','cursor')],'st',(f,l,g)=>{g.mouse=true;const s=g.spr(f.S);return l==='hx'?`${s}.x = FlxG.mouse.x - ${s}.width / 2;\n${s}.y = FlxG.mouse.y - ${s}.height / 2;`:`${s}.x = R.mouse.x - ${s}.width / 2;\n${s}.y = R.mouse.y - ${s}.height / 2;`;});
+def('Motion','mo_stop','stop all tweens on %S',[T('S','box')],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?`FlxTween.cancelTweensOf(${s});`:`R.stopTweens(${s});`;});
+
 /* ----- sound ----- */
 def('Sound','sd_menu','play menu sound %N',[D('N',['scroll','confirm','cancel'])],'st',(f,l)=>l==='hx'?`FlxG.sound.play(Paths.sound(${q('menu/'+f.N)}));`:`R.sound(${q('menu/'+f.N)});`);
 def('Sound','sd_play','play sound file %N',[T('N','mySound')],'st',(f,l)=>l==='hx'?`FlxG.sound.play(Paths.sound(${q(f.N)}));`:`R.sound(${q(f.N)});`);
@@ -288,13 +331,44 @@ def('Advanced','ad_note','note: %T',[T('T','explain your code')],'st',f=>`// ${f
 def('Advanced','ad_code','custom HScript line %C',[T('C','FlxG.mouse.visible = true;')],'st',(f,l)=>l==='hx'?f.C:'R.log("custom HScript is skipped in the preview");');
 def('Advanced','ad_value','custom HScript value %C',[T('C','FlxG.random.int(1, 10)')],'value',(f,l)=>l==='hx'?`(${f.C})`:'0');
 
+/* ----- movement and tweens ----- */
+const WHO=[['boyfriend','boyfriend'],['opponent','dad'],['girlfriend','girlfriend']];
+const DIRS=[['any','-1'],['left','0'],['down','1'],['up','2'],['right','3']];
+const tw=(l,o,props,sec,ease,extra='')=>`FlxTween.tween(${o}, {${props}}, ${sec}, {ease: FlxEase.${ease}${extra}});`;
+def('Motion','mv_to','move %S to x %X y %Y',[T('S','box'),V('X',100),V('Y',100)],'st',(f,l,g)=>{const s=g.spr(f.S);return `${s}.x = ${f.X};\n${s}.y = ${f.Y};`;});
+def('Motion','mv_then','glide %S %P to %V over %SEC seconds, then %DO',[T('S','box'),D('P',PROPS.slice(0,4)),V('V',500),V('SEC',1),S('DO')],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?tw(l,s,`${f.P}: ${f.V}`,f.SEC,'quadOut',`, onComplete: function(twn) {\n${f.DO}}`):`R.tween(${s},${q(f.P)},${f.V},${f.SEC},"quadOut",function(){\n${f.DO}});`;});
+def('Motion','mv_pop','pop %S (grow by %V then shrink back)',[T('S','box'),V('V',0.2)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?`${s}.scale.x += ${f.V};\n${s}.scale.y += ${f.V};\n`+tw(l,s+'.scale',`x: ${s}.scale.x - (${f.V}), y: ${s}.scale.y - (${f.V})`,'0.3','quadOut'):`R.pop(${s},${f.V});`;});
+def('Motion','mv_float','make %S float up and down %V pixels every %SEC seconds',[T('S','box'),V('V',20),V('SEC',1)],'st',(f,l,g)=>{const s=g.spr(f.S);/* 4 = ping-pong tween */return l==='hx'?tw(l,s,`y: ${s}.y + ${f.V}`,f.SEC,'sineInOut',', type: 4'):`R.tween(${s},"y",${s}.y+${f.V},${f.SEC},"sineInOut",null,true);`;});
+def('Motion','mv_keys','move %S with arrow keys, speed %V (use in every frame)',[T('S','box'),V('V',400)],'st',(f,l,g)=>{const s=g.spr(f.S),K=l==='hx'?k=>`FlxG.keys.pressed.${k}`:k=>`R.key(${q(k)},"pressed")`,e=l==='hx'?'FlxG.elapsed':'R.elapsed';return [['LEFT','x','-'],['RIGHT','x','+'],['UP','y','-'],['DOWN','y','+']].map(([k,p,o])=>`if (${K(k)}) ${s}.${p} ${o}= ${f.V} * ${e};`).join('\n');});
+
+/* ----- play state (gameplay scripts) ----- */
+function song(g){if(g.type!=='song')g.warn('Play State blocks only work when Type is “Gameplay (Play State)”.');}
+const noteHat=cb=>(f,l,g)=>{song(g);return f.D==='-1'?[cb]:[cb,`event.direction == ${f.D}`];};
+def('PlayState','ps_hit','when the player hits a %D note',[D('D',DIRS)],'hat',noteHat('onPlayerHit'));
+def('PlayState','ps_dadhit','when the opponent hits a %D note',[D('D',DIRS)],'hat',noteHat('onDadHit'));
+def('PlayState','ps_miss','when the player misses a %D note',[D('D',DIRS)],'hat',noteHat('onPlayerMiss'));
+def('PlayState','ps_start','when the song starts',[],'hat',(f,l,g)=>{song(g);return ['onSongStart'];});
+def('PlayState','ps_anim','%W plays animation %A',[D('W',WHO),T('A','hey')],'st',(f,l,g)=>{song(g);return `${g.spr(f.W)}.playAnim(${q(f.A)}, true);`;});
+def('PlayState','ps_health','%A health by %V (full is 2)',[D('A',[['change','+='],['set','=']]),V('V',0.1)],'st',(f,l,g)=>{song(g);return `${l==='hx'?'':'R.game.'}health ${f.A} ${f.V};`;});
+def('PlayState','ps_zoom','set game camera zoom to %V',[V('V',1.1)],'st',(f,l,g)=>{song(g);return `${l==='hx'?'':'R.game.'}defaultCamZoom = ${f.V};`;});
+def('PlayState','ps_speed','set scroll speed to %V',[V('V',2)],'st',(f,l,g)=>{song(g);return `${l==='hx'?'':'R.game.'}scrollSpeed = ${f.V};`;});
+def('PlayState','ps_strums','glide %W arrows by x %X y %Y over %SEC seconds ease %E',[D('W',[['player','player'],['opponent','cpu']]),V('X',0),V('Y',50),V('SEC',0.5),D('E',EASES)],'st',(f,l,g)=>{song(g);return l==='hx'?`for (strum in ${f.W}.members) {\n\t`+tw(l,'strum',`x: strum.x + ${f.X}, y: strum.y + ${f.Y}`,f.SEC,f.E)+'\n}':`R.strums(${q(f.W)},${f.X},${f.Y},0,${f.SEC},${q(f.E)});`;});
+def('PlayState','ps_strumspin','spin %W arrows over %SEC seconds',[D('W',[['player','player'],['opponent','cpu']]),V('SEC',0.5)],'st',(f,l,g)=>{song(g);return l==='hx'?`for (strum in ${f.W}.members) {\n\t`+tw(l,'strum','angle: strum.angle + 360',f.SEC,'quadOut')+'\n}':`R.strums(${q(f.W)},0,0,360,${f.SEC},"quadOut");`;});
+def('PlayState','ps_hud','show sprite %S on the HUD (stays on screen)',[T('S','box')],'st',(f,l,g)=>{song(g);return l==='hx'?`${g.spr(f.S)}.cameras = [camHUD];`:`R.hud(${g.spr(f.S)});`;});
+def('PlayState','ps_behind','put sprite %S behind the characters',[T('S','box')],'st',(f,l,g)=>{song(g);const s=g.spr(f.S);return l==='hx'?`remove(${s});\ninsert(members.indexOf(gf != null ? gf : dad), ${s});`:`R.behind(${s});`;});
+def('PlayState','ps_info','song %A',[D('A',[['score','songScore'],['misses','misses'],['combo','combo'],['health','health']])],'value',(f,l,g)=>{song(g);return l==='hx'?f.A:`R.game.${f.A}`;});
+
 /* ---------- code generation ---------- */
 const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
+const ENGINE={boyfriend:'boyfriend',bf:'boyfriend',dad:'dad',opponent:'dad',girlfriend:'gf',gf:'gf',camhud:'camHUD',camgame:'camGame'};
 const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
+const CALLBACKS=['create','postCreate','onSongStart','update','beatHit','stepHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
 function generate(ws,st,lang){
   const g={type:st.type,sprites:new Map(),made:new Set(),imports:new Set(),mouse:false,warnings:new Set(),loops:0,
-    spr(n,make){const id=ident(n,'s_');g.sprites.set(id,n);if(make)g.made.add(id);return id;},
+    spr(n,make){
+      if(st.type==='song'){const e=ENGINE[String(n).toLowerCase()];if(e){if(make)g.warn(`“${n}” already exists in a song. Use another sprite name.`);else return hx?e:`R.engine(${q(e)})`;}}
+      const id=ident(n,'s_');g.sprites.set(id,n);if(make)g.made.add(id);return id;},
     col(c){const m=/^#?([0-9a-f]{6})$/i.exec(c.trim());if(!m){g.warn(`“${c}” is not a colour. Use a code like #ff4fa3.`);return '0xFFFFFFFF';}return '0xFF'+m[1].toUpperCase();},
     warn(m){g.warnings.add(m);}};
   const hx=lang==='hx';
@@ -368,7 +442,7 @@ function generate(ws,st,lang){
     if(DEFS[b.type]?.kind==='hat'){
       let [cb,guard]=custom_hat(b);
       /* engine states build their own objects after "create", so additions go in postCreate */
-      if(st.type==='override'&&cb==='create')cb='postCreate';
+      if((st.type==='override'||st.type==='song')&&cb==='create')cb='postCreate';
       let body=stmts(b,'DO');
       if(!body)continue;
       if(guard)body=`if (${guard}) {\n${indent(body)}}\n`;
@@ -399,11 +473,11 @@ function generate(ws,st,lang){
   if(st.type==='substate'&&hx)decl.push('var subCam;');
   for(const v of vars)decl.push(`${hx?'var':'let'} ${v} = 0;`);
   for(const s of g.sprites.keys())decl.push(`${hx?'var':'let'} ${s};`);
-  const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep'};
-  const fns=['create','postCreate','update','beatHit','stepHit','destroy'].filter(k=>events[k]).map(k=>`function ${k}(${sig[k]||''}) {\n${indent(events[k].join(''))}}`);
+  const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep',onPlayerHit:'event',onDadHit:'event',onPlayerMiss:'event'};
+  const fns=CALLBACKS.filter(k=>events[k]).map(k=>`function ${k}(${sig[k]||''}) {\n${indent(events[k].join(''))}}`);
   const head=hx?[`// ${st.name}.hx  (made with Blockname)`,...[...g.imports].map(i=>`import ${i};`)].join('\n'):'"use strict";';
   let code=[head,decl.join('\n'),...funcs,...fns].filter(Boolean).join('\n\n')+'\n';
-  if(!hx)code+=`return {${['create','postCreate','update','beatHit','stepHit','destroy'].filter(k=>events[k]).join(',')}};`;
+  if(!hx)code+=`return {${CALLBACKS.filter(k=>events[k]).join(',')}};`;
   return {code,warnings:[...g.warnings]};
 }
 
@@ -414,7 +488,7 @@ const custom=(name,c,extra=[])=>({kind:'category',name,colour:c,contents:[...CAT
 const toolbox={kind:'categoryToolbox',contents:[
   custom('Events',CATS.Events.c),
   custom('Control',CATS.Control.c,[bl('controls_if'),bl('controls_if',{extraState:{hasElse:true}}),bl('controls_repeat_ext',{inputs:{TIMES:num(5)}})]),
-  custom('Sprites',CATS.Sprites.c),custom('Text',CATS.Text.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),
+  custom('Sprites',CATS.Sprites.c),custom('Motion',CATS.Motion.c),{...custom('PlayState',CATS.PlayState.c),name:'Play State'},custom('Text',CATS.Text.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),
   custom('Game',CATS.Game.c),custom('Sensing',CATS.Sensing.c),
   {kind:'category',name:'Operators',colour:'#3d9a3d',contents:[bl('math_number'),bl('math_arithmetic',{inputs:{A:num(1),B:num(1)}}),bl('math_random_int',{inputs:{FROM:num(1),TO:num(10)}}),bl('math_modulo'),bl('math_round'),bl('logic_compare'),bl('logic_operation'),bl('logic_negate'),bl('logic_boolean'),bl('text'),bl('text_join')]},
   {kind:'category',name:'Variables',colour:'#e06a2c',custom:'VARIABLE'},
@@ -425,12 +499,14 @@ const theme=Blockly.Theme.defineTheme('fnf',{name:'fnf',base:Blockly.Themes.Zelo
 const ws=Blockly.inject('blockly',{media:'https://unpkg.com/blockly@13.5.1/media/',toolbox,theme,renderer:'zelos',grid:{spacing:28,length:2,colour:'#342d66'},zoom:{controls:true,wheel:true,startScale:.65},trashcan:true,move:{scrollbars:true,drag:true,wheel:false}});
 
 /* ---------- project ---------- */
-const OVERRIDES=['MainMenuState','TitleState','FreeplayState','StoryMenuState','PauseSubState','OptionsMenu','GameOverSubstate','PlayState'];
+const OVERRIDES=['MainMenuState','TitleState','FreeplayState','StoryMenuState','PauseSubState','OptionsMenu','GameOverSubstate'];
 $('stOver').innerHTML=OVERRIDES.map(o=>`<option>${o}</option>`).join('');
 const clean=s=>String(s||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40)||'MyState';
 let project,cur=0,loading=false;
 const fileName=s=>s.type==='override'?s.over:s.name;
-const blank=name=>({name,type:'state',over:'MainMenuState',redirect:'',blocks:{}});
+const cleanSong=v=>String(v||'').toLowerCase().replace(/[^a-z0-9 _-]/g,'').trim().slice(0,60);
+const modPath=s=>s.type!=='song'?`data/states/${fileName(s)}.hx`:s.song?`songs/${s.song}/scripts/${s.name}.hx`:`songs/${s.name}.hx`;
+const blank=name=>({name,type:'state',over:'MainMenuState',redirect:'',song:'',blocks:{}});
 
 function hat(type,y,x,list,fields){
   let first=null,prev=null;
@@ -497,6 +573,20 @@ function popupExample(){
 }
 
 let trying=false;
+function songExample(){
+  const b=(type,fields={},inputs={})=>({type,fields,inputs});
+  return {mod:'Example Gameplay',states:[{...blank('MyEffects'),type:'song',blocks:{blocks:{languageVersion:0,blocks:[
+    hat('ev_create',20,20,[
+      b('sp_rect',{S:'light',COL:'#ff4fa3'},{W:num(220),H:num(60),X:num(30),Y:num(620)}),
+      b('ps_hud',{S:'light'}),
+      b('mv_float',{S:'light'},{V:num(25),SEC:num(1)}),
+    ]),
+    hat('ps_hit',240,20,[b('mv_pop',{S:'boyfriend'},{V:num(.08)})],{D:'-1'}),
+    hat('ps_hit',360,20,[b('ps_anim',{W:'boyfriend',A:'hey'}),b('ps_strumspin',{W:'player'},{SEC:num(.5)})],{D:'2'}),
+    hat('ps_miss',520,20,[b('mo_shake',{S:'camHUD'},{V:num(8),SEC:num(.2)})],{D:'-1'}),
+    hat('ev_nbeat',640,20,[b('fx_bump',{},{V:num(.04)}),b('mo_spin',{S:'light'},{A:num(360),SEC:num(.5)})],{N:4}),
+  ]}}}]};
+}
 function store(){if(trying)return;try{localStorage.setItem('stateblocks',JSON.stringify(project));}catch(e){}}
 function snapshot(){if(!loading)project.states[cur].blocks=Blockly.serialization.workspaces.save(ws);}
 function withState(i,fn){ /* generate code for a state that may not be on screen */
@@ -512,6 +602,7 @@ function show(i){
   $('stateSel').innerHTML='';project.states.forEach((x,n)=>$('stateSel').add(new Option(fileName(x)+'.hx',n,false,n===i)));
   $('modName').value=project.mod;$('stName').value=s.name;$('stType').value=s.type;$('stOver').value=s.over;$('stRedir').value=s.redirect;
   $('stName').parentElement.hidden=s.type==='override';
+  $('songLab').hidden=s.type!=='song';$('stSong').value=s.song||'';
   $('ovLab').hidden=s.type!=='override';$('rdLab').hidden=s.type!=='state';
   refresh();
 }
@@ -533,12 +624,13 @@ $('modName').onchange=e=>{project.mod=e.target.value;store();};
 $('stName').onchange=e=>{project.states[cur].name=clean(e.target.value);snapshot();show(cur);};
 $('stType').onchange=e=>{const s=project.states[cur];s.type=e.target.value;if(s.type!=='state')s.redirect='';snapshot();show(cur);};
 $('stOver').onchange=e=>{project.states[cur].over=e.target.value;snapshot();show(cur);};
+$('stSong').onchange=e=>{project.states[cur].song=cleanSong(e.target.value);e.target.value=project.states[cur].song;store();};
 $('stRedir').onchange=e=>{project.states.forEach(s=>{if(e.target.value&&s.redirect===e.target.value)s.redirect='';});project.states[cur].redirect=e.target.value;store();};
 $('bAdd').onclick=()=>{snapshot();let n=2;while(project.states.some(s=>s.name==='State'+n))n++;project.states.push(blank('State'+n));show(project.states.length-1);};
 $('bDel').onclick=()=>{if(project.states.length<2){alert('A project needs at least one state.');return;}if(!confirm('Delete this state and its blocks?'))return;project.states.splice(cur,1);show(0);};
 
 /* ---------- home, new project, examples ---------- */
-const EXAMPLES={menu:example,clicker:clickerExample,popup:popupExample};
+const EXAMPLES={song:songExample,menu:example,clicker:clickerExample,popup:popupExample};
 const starter=()=>({mod:'My Mod',states:[{...blank('MyMenu'),blocks:{blocks:{languageVersion:0,blocks:[{type:'ev_create',x:40,y:40}]}}}]});
 function saved(){try{return valid(JSON.parse(localStorage.getItem('stateblocks')));}catch(e){return null;}}
 /* "has work" = anything beyond the empty starter, so we only ask before real loss */
@@ -570,7 +662,7 @@ $('bSave').onclick=()=>{snapshot();download(safeMod()+'.blockname.json',new Blob
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
   if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
-  return {mod:String(p.mod||'My Mod'),states:p.states.map(s=>({name:clean(s.name),type:['state','substate','override'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
+  return {mod:String(p.mod||'My Mod'),states:p.states.map(s=>({name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -585,7 +677,7 @@ async function buildZip(){
   const names=project.states.map(fileName);
   if(new Set(names).size!==names.length)throw new Error('Two states have the same file name. Rename one first.');
   const zip=new JSZip(),root=zip.folder(safeMod());
-  project.states.forEach((s,i)=>root.file(`data/states/${fileName(s)}.hx`,withState(i,w=>generate(w,{...s,name:fileName(s)},'hx').code)));
+  project.states.forEach((s,i)=>root.file(modPath(s),withState(i,w=>generate(w,{...s,name:fileName(s)},'hx').code)));
   const one=v=>v.replace(/["\r\n]/g,"'");
   let ini=`[Common]\nNAME="${one(project.mod)}"\nDESCRIPTION="Made with Blockname"\nVERSION="1.0"\nAPI_VERSION=4\n`;
   const rd=project.states.filter(s=>s.type==='state'&&s.redirect);
@@ -597,7 +689,47 @@ async function buildZip(){
 $('bZip').onclick=async()=>{try{download(safeMod()+'.zip',await buildZip());toast('Downloaded! Unzip it into your Codename Engine mods folder.');}catch(e){alert(e.message);}};
 
 /* ---------- assets (kept in IndexedDB) ---------- */
-const assets=new Map(),media=new Map();
+const assets=new Map(),media=new Map(),game=new Map(),gameMedia=new Map(),gameText=new Map();
+/* your own files win over the game's; game images are only decoded when used */
+function find(path){
+  if(media.has(path))return media.get(path);
+  if(!game.has(path))return;
+  if(!gameMedia.has(path)){
+    const url=URL.createObjectURL(game.get(path));
+    if(path.endsWith('.png')){const img=new Image();img.src=url;gameMedia.set(path,img);}else gameMedia.set(path,url);
+  }
+  return gameMedia.get(path);
+}
+const frames=x=>[...x.querySelectorAll('SubTexture')].map(e=>{const a=n=>+e.getAttribute(n)||0;return {name:e.getAttribute('name')||'',x:a('x'),y:a('y'),w:a('width'),h:a('height'),fx:a('frameX'),fy:a('frameY'),fw:a('frameWidth'),fh:a('frameHeight')};});
+const parseXml=t=>new DOMParser().parseFromString(t.replace(/^\uFEFF/,''),'text/xml');
+const WANTED=/^(images\/(?!editors\/).+\.(png|xml)|sounds\/(?!editors\/).+\.ogg|music\/.+\.ogg|data\/(characters|stages)\/[^/]+\.xml)$/;
+/* "Codename Engine/assets/images/x.png" or "images/x.png" both become "images/x.png" */
+const gamePath=p=>{const m=/(?:^|\/)((?:images|sounds|music|data)\/.*)$/.exec(p.replace(/\\/g,'/'));return m&&WANTED.test(m[1])&&!/(^|\/)mods\//.test(p)?m[1]:null;};
+async function addGame(path,blob){
+  game.set(path,blob);gameMedia.delete(path);
+  if(path.endsWith('.xml')){const x=parseXml(await blob.text());gameText.set(path,x);if(path.startsWith('images/'))gameMedia.set(path,frames(x));}
+}
+function gameInfo(){
+  const n=k=>[...game.keys()].filter(p=>p.startsWith(k)).length;
+  $('gInfo').textContent=game.size?`Loaded ${game.size} game files, including ${n('data/characters/')} characters and ${n('data/stages/')} stages.`:'No game assets loaded.';
+}
+async function importGame(list){
+  $('gInfo').textContent='Loading…';let found=0;
+  try{
+    for(const [name,get] of list){
+      const path=gamePath(name);if(!path)continue;
+      const blob=await get();found++;await addGame(path,blob);tx()?.put(blob,'game:'+path);
+    }
+    gameInfo();toast(found?`Added ${found} game files. Run the preview to see them.`:'No game files found there. Pick the Codename Engine folder or its assets folder.');
+  }catch(e){gameInfo();toast('Could not load those files: '+e.message);}
+}
+$('gDir').onchange=e=>{importGame([...e.target.files].map(f=>[f.webkitRelativePath||f.name,async()=>f]));e.target.value='';};
+$('gZip').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const z=await JSZip.loadAsync(f);importGame(Object.values(z.files).filter(x=>!x.dir).map(x=>[x.name,()=>x.async('blob')]));}
+  catch(err){toast('That .zip could not be opened.');}
+};
+$('gClear').onclick=()=>{for(const p of game.keys())tx()?.delete('game:'+p);game.clear();gameMedia.clear();gameText.clear();gameInfo();};
 let db=null;
 function idb(){return new Promise(res=>{try{const r=indexedDB.open('stateblocks',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});}
 const tx=()=>db&&db.transaction('a','readwrite').objectStore('a');
@@ -636,7 +768,7 @@ const cv=$('stage'),cx=cv.getContext('2d');
 const keys={down:new Set(),just:new Set(),up:new Set()},mouse={x:0,y:0,just:false};
 let run=null,raf=0,music=null;
 function log(m){const d=document.createElement('div');d.textContent=String(m);$('log').append(d);while($('log').children.length>40)$('log').firstChild.remove();$('log').scrollTop=1e6;}
-const keyName=e=>{const c=e.code;if(/^Key[A-Z]$/.test(c))return c[3];if(/^Digit\d$/.test(c))return ['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'][+c[5]];return {Space:'SPACE',Enter:'ENTER',Escape:'ESCAPE',Backspace:'ESCAPE',ShiftLeft:'SHIFT',ShiftRight:'SHIFT',ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT'}[c];};
+const keyName=e=>{const c=e.code;if(/^Key[A-Z]$/.test(c))return c[3];if(/^Digit\d$/.test(c))return ['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'][+c[5]];return {Space:'SPACE',Enter:'ENTER',Escape:'ESCAPE',Backspace:'ESCAPE',KeyM:'M',ShiftLeft:'SHIFT',ShiftRight:'SHIFT',ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT'}[c];};
 cv.addEventListener('keydown',e=>{const k=keyName(e);if(!k)return;e.preventDefault();if(!e.repeat)keys.just.add(k);keys.down.add(k);});
 cv.addEventListener('keyup',e=>{const k=keyName(e);if(!k)return;keys.down.delete(k);keys.up.add(k);});
 cv.addEventListener('blur',()=>keys.down.clear());
@@ -652,7 +784,7 @@ function obj(kind,x,y,w,h,extra){
     size(){if(this.img&&this.img.naturalWidth){const f=this.frame();return f?[f.fw||f.w,f.fh||f.h]:[this.img.naturalWidth,this.img.naturalHeight];}
       if(this.kind==='text'){cx.font=this.font();return [cx.measureText(String(this.text)).width,this._h*1.2];}return [this._w,this._h];},
     font(){return this.style?`italic 900 ${this._h}px Impact, "Arial Black", sans-serif`:`${this._h}px Tahoma, sans-serif`;},
-    frame(){if(!this.atlas)return null;const fr=media.get(this.atlas);if(!fr||!fr.length)return null;const a=this.anims[this.anim];if(!a)return fr[0];const l=fr.filter(f=>f.name.startsWith(a.prefix));if(!l.length)return fr[0];const i=Math.floor(this.time*a.fps);return l[a.loop?i%l.length:Math.min(i,l.length-1)];},
+    frame(){if(!this.atlas)return null;const fr=find(this.atlas);if(!fr||!fr.length)return null;const a=this.anims[this.anim];if(!a)return fr[0];let l=fr.filter(f=>f.name.startsWith(a.prefix));if(a.indices)l=a.indices.map(i=>l[i]).filter(Boolean);if(!l.length)return fr[0];const i=Math.floor(this.time*a.fps);return l[a.loop?i%l.length:Math.min(i,l.length-1)];},
     get scale(){const o=this;return {set(v){o._s=v;}};},
     get scrollFactor(){const o=this;return {set(v){o.scroll=v;}};},
     get animation(){const o=this;return {addByPrefix(n,prefix,fps,loop){o.anims[n]={prefix,fps,loop};},play(n){if(!o.anims[n])log(`no animation called "${n}"`);o.anim=n;o.time=0;}};},
@@ -664,7 +796,8 @@ function draw(o){
   if(!o||!o.visible||o.alpha<=0||o.flickOff)return;
   const [w,h]=o.size();
   cx.save();cx.globalAlpha=Math.min(1,o.alpha);
-  cx.translate(o.x+w*o._s/2,o.y+h*o._s/2);cx.rotate(o.angle*Math.PI/180);cx.scale(o._s,o._s);cx.translate(-w/2,-h/2);
+  const jx=o.jig?(Math.random()-.5)*o.jig.v*w:0;
+  cx.translate(o.x-(o.offX||0)+jx+w*o._s/2,o.y-(o.offY||0)+h*o._s/2);cx.rotate(o.angle*Math.PI/180);cx.scale(o._s*(o.flip?-1:1),o._s);cx.translate(-w/2,-h/2);
   if(o.img&&o.img.complete&&o.img.naturalWidth){
     const f=o.frame();
     if(f)cx.drawImage(o.img,f.x,f.y,f.w,f.h,-f.fx,-f.fy,f.w,f.h);else cx.drawImage(o.img,0,0);
@@ -679,26 +812,115 @@ function draw(o){
   cx.restore();
 }
 
+/* ---------- pretend Play State ---------- */
+function character(id,x,y,label){
+  const xml=gameText.get(`data/characters/${id}.xml`),el=xml&&xml.querySelector('character');
+  const sheet=el&&`images/characters/${el.getAttribute('sprite')||id}`,img=el&&find(sheet+'.png');
+  let o;
+  if(img){
+    o=obj('image',x+(+el.getAttribute('x')||0),y+(+el.getAttribute('y')||0),300,400,{img,atlas:sheet+'.xml',flip:el.getAttribute('flipX')==='true'});
+    for(const a of el.querySelectorAll('anim')){
+      const idx=a.getAttribute('indices');
+      o.anims[a.getAttribute('name')]={prefix:a.getAttribute('anim'),fps:+a.getAttribute('fps')||24,loop:a.getAttribute('loop')==='true',ox:+a.getAttribute('x')||0,oy:+a.getAttribute('y')||0,
+        indices:idx?idx.split(',').flatMap(p=>{const [from,to]=p.split('..').map(Number);return to===undefined?[from]:Array.from({length:Math.abs(to-from)+1},(_,i)=>from+i*Math.sign(to-from));}):null};
+    }
+  } else o=obj('rect',x,y+(label==='girlfriend'?0:200),250,label==='girlfriend'?450:400,{label,fill:label==='boyfriend'?'#1f7a8c':label==='dad'?'#6b3fa0':'#8c2f4f'});
+  o.playAnim=name=>{const a=o.anims[name];if(img&&!a)log(`${label} has no animation "${name}"`);else if(!img)log(`${label} plays ${name}`);if(a){o.anim=name;o.time=0;o.offX=a.ox;o.offY=a.oy;}o.hold=name==='idle'?0:.6;};
+  if(o.anims.idle){o.anim='idle';o.offX=o.anims.idle.ox;o.offY=o.anims.idle.oy;}
+  return o;
+}
+function setupSong(layer){
+  const stage=gameText.get('data/stages/stage.xml'),folder=stage?.querySelector('stage')?.getAttribute('folder')||'stages/default/';
+  const back=[],front=[];let list=back;
+  for(const e of stage?.querySelector('stage')?.children||[]){
+    if(e.tagName!=='sprite'){list=front;continue;}
+    const name=`images/${folder}${e.getAttribute('sprite')}`,img=find(name+'.png');
+    if(img){const o=obj('image',+e.getAttribute('x')||0,+e.getAttribute('y')||0,100,100,{img,atlas:name+'.xml'});(e.getAttribute('name')==='stageCurtains'?front:back).push(o);}
+  }
+  const gf=character('gf',400,130,'girlfriend'),dad=character('dad',100,100,'dad'),boyfriend=character('bf',770,100,'boyfriend');
+  layer.game={health:1,defaultCamZoom:0.75,scrollSpeed:2,songScore:0,misses:0,combo:0};
+  layer.engine={gf,dad,boyfriend,camHUD:{alpha:1,x:0,y:0,angle:0},camGame:{alpha:1,x:0,y:0,angle:0}};
+  layer.arrows={cpu:[0,1,2,3].map(i=>arrow(90+i*112,i)),player:[0,1,2,3].map(i=>arrow(730+i*112,i))};
+  layer.objs=[...back,gf,dad,boyfriend,...front];
+}
+function arrow(x,dir){return obj('rect',x,40,96,96,{fill:['#ff4fa3','#38d9ff','#3ddc84','#ffd166'][dir],dir,press:0});}
+const SING=['singLEFT','singDOWN','singUP','singRIGHT'];
+function playStep(l){
+  const g=l.game,e=l.engine;
+  ['LEFT','DOWN','UP','RIGHT'].forEach((k,d)=>{
+    if(!keys.just.has(k))return;
+    e.boyfriend.playAnim(SING[d]);l.arrows.player[d].press=.15;g.combo++;g.songScore+=350;g.health=Math.min(2,g.health+.023);
+    l.s.onPlayerHit?.({direction:d});
+  });
+  if(keys.just.has('M')){const d=Math.floor(Math.random()*4);g.combo=0;g.misses++;g.health=Math.max(0,g.health-.0475);e.boyfriend.playAnim(SING[d]+'miss');l.s.onPlayerMiss?.({direction:d});}
+  for(const c of [e.gf,e.dad,e.boyfriend])if(c.hold>0&&(c.hold-=l.R.elapsed)<=0)c.playAnim('idle');
+  for(const a of [...l.arrows.cpu,...l.arrows.player]){a.time+=l.R.elapsed;a.press=Math.max(0,a.press-l.R.elapsed);}
+  l.R.camera.zoom+=(g.defaultCamZoom-l.R.camera.zoom)*.08;
+}
+function playBeat(l,beat){
+  const e=l.engine,d=Math.floor(Math.random()*4);
+  e.dad.playAnim(SING[d]);l.arrows.cpu[d].press=.15;l.s.onDadHit?.({direction:d});
+  for(const c of [e.gf,e.boyfriend])if(!(c.hold>0)&&c.anims.idle){c.anim='idle';c.time=0;}
+}
+/* plain practice markers: a circle with a small pointer showing the direction */
+function drawArrow(a){
+  cx.save();cx.translate(a.x+48,a.y+48);cx.rotate((a.angle+[-90,180,0,90][a.dir])*Math.PI/180);
+  const s=a.press>0?.85:1;cx.scale(s,s);cx.globalAlpha=Math.max(0,Math.min(1,a.alpha));
+  cx.fillStyle=a.press>0?a.fill:'#2c2460';cx.strokeStyle=a.fill;cx.lineWidth=6;
+  cx.beginPath();cx.arc(0,0,40,0,Math.PI*2);cx.fill();cx.stroke();
+  cx.fillStyle='#fff';cx.beginPath();cx.moveTo(0,-26);cx.lineTo(18,8);cx.lineTo(-18,8);cx.closePath();cx.fill();cx.restore();
+}
+function drawSong(l,sx,sy){
+  const z=l.R.camera.zoom,cg=l.engine.camGame,hud=l.engine.camHUD;
+  cx.save();cx.globalAlpha=1;cx.translate(640+sx+cg.x,360+sy+cg.y);cx.rotate(cg.angle*Math.PI/180);cx.scale(z,z);cx.translate(-690,-470);
+  for(const o of l.objs)if(!o.hud){const a=o.alpha;o.alpha=a*cg.alpha;draw(o);o.alpha=a;}
+  cx.restore();
+  cx.save();cx.translate(hud.x,hud.y);cx.translate(640,360);cx.rotate(hud.angle*Math.PI/180);cx.translate(-640,-360);
+  for(const o of l.objs)if(o.hud){const a=o.alpha;o.alpha=a*hud.alpha;draw(o);o.alpha=a;}
+  if(hud.alpha>0){
+    for(const a of [...l.arrows.cpu,...l.arrows.player]){const o=a.alpha;a.alpha=o*hud.alpha;drawArrow(a);a.alpha=o;}
+    cx.globalAlpha=Math.min(1,hud.alpha);const g=l.game;
+    cx.fillStyle='#000';cx.fillRect(336,646,608,22);cx.fillStyle='#f33';cx.fillRect(340,650,600,14);
+    cx.fillStyle='#6f3';const w=600*Math.max(0,Math.min(2,g.health))/2;cx.fillRect(940-w,650,w,14);
+    cx.fillStyle='#fff';cx.font='20px sans-serif';cx.textAlign='center';cx.fillText(`Score: ${g.songScore}   Misses: ${g.misses}`,640,695);cx.textAlign='start';
+  }
+  cx.restore();
+}
+
 function api(layer){
   const R={width:1280,height:720,mouse,camera:{zoom:1},curBeat:0,curStep:0,data:layer.data,save:run.save,
     key:(k,m)=>m==='pressed'?keys.down.has(k):m==='justReleased'?keys.up.has(k):keys.just.has(k),
     control:c=>keys.just.has({ACCEPT:'ENTER',BACK:'ESCAPE',UP_P:'UP',DOWN_P:'DOWN',LEFT_P:'LEFT',RIGHT_P:'RIGHT'}[c]),
     over:o=>!!o&&o.visible&&mouse.x>=o.x&&mouse.x<=o.x+o.width&&mouse.y>=o.y&&mouse.y<=o.y+o.height,
     rect:(x,y,w,h,fill)=>obj('rect',x,y,w,h,{fill}),
-    image(x,y,name){const p=`images/${name}`,img=media.get(p+'.png');return img?obj('image',x,y,400,250,{img,atlas:p+'.xml'}):obj('rect',x,y,name==='menus/menuBG'?1280:400,name==='menus/menuBG'?720:250,{label:name});},
+    image(x,y,name){const p=`images/${name}`,img=find(p+'.png');return img?obj('image',x,y,400,250,{img,atlas:p+'.xml'}):obj('rect',x,y,name==='menus/menuBG'?1280:400,name==='menus/menuBG'?720:250,{label:name});},
     char:(x,y,n)=>obj('rect',x,y,250,350,{label:'character: '+n,fill:'#1f7a8c'}),
     icon:n=>obj('rect',0,0,150,150,{label:'icon: '+n,fill:'#8c5a1f'}),
     text:(x,y,t,sz)=>obj('text',x,y,0,sz,{text:t}),
     alphabet:(x,y,t,style)=>obj('text',x,y,0,70,{text:t,style}),
     random:(a,b)=>Math.floor(Math.random()*(Math.floor(b)-Math.floor(a)+1))+Math.floor(a),
     timer(sec,fn,loops=1){layer.timers.push({left:+sec,sec:Math.max(.02,+sec),fn,loops});},
-    tween(o,p,to,sec,ease){if(!o)return;layer.tweens=layer.tweens.filter(t=>!(t.o===o&&t.p===p));layer.tweens.push({o,p,from:o[p],to,t:0,sec:Math.max(.001,sec),ease:EASE[ease]});},
+    tween(o,p,to,sec,ease,done,loop){if(!o)return;layer.tweens=layer.tweens.filter(t=>!(t.o===o&&t.p===p));layer.tweens.push({o,p,from:o[p],to,t:0,sec:Math.max(.001,sec),ease:EASE[ease]||EASE.linear,done,loop});},
+    tweenScale(o,to,sec,ease){if(!o)return;R.tween(o,'_s',to,sec,ease);},
+    pulse(o,a,b,sec){if(!o)return;o._s=a;layer.tweens=layer.tweens.filter(t=>!(t.o===o&&t.p==='_s'));layer.tweens.push({o,p:'_s',from:a,to:b,t:0,sec:Math.max(.05,sec),ease:EASE.sineInOut,loop:true});},
+    bounceIn(o,p,from,sec){if(!o)return;const dest=o[p];o[p]=from;R.tween(o,p,dest,sec,'backOut');},
+    shakeObj(o,v,sec){if(!o)return;const ox=o.x,oy=o.y;layer.tweens.push({o,p:'__shake',from:0,to:1,t:0,sec:Math.max(.05,sec),ease:EASE.linear,ox,oy,v});},
+    stopTweens(o){if(!o)return;layer.tweens=layer.tweens.filter(t=>t.o!==o);},
+    cancel(o){layer.tweens=layer.tweens.filter(t=>t.o!==o);},
+    jiggle(o,v,sec){if(o)o.jig={v,left:sec};},
+    pop(o,v){if(!o)return;const b=o._s;o._s=b+v;R.tween(o,'_s',b,.3,'quadOut');},
+    elapsed:0,
+    engine:n=>layer.engine?.[n],
+    get game(){return layer.game||{};},
+    hud(o){if(o)o.hud=true;},
+    behind(o){const i=layer.objs.indexOf(o),j=layer.objs.indexOf(layer.engine?.gf);if(i<0||j<0)return;layer.objs.splice(i,1);layer.objs.splice(j,0,o);},
+    strums(who,x,y,angle,sec,ease){for(const a of layer.arrows?.[who]||[]){if(x)R.tween(a,'x',a.x+x,sec,ease);if(y)R.tween(a,'y',a.y+y,sec,ease);if(angle)R.tween(a,'angle',a.angle+angle,sec,ease);}},
     flicker(o,sec){layer.flickers.push({o,left:sec});},
     flash(c,s){run.fx.push({c,t:0,s:Math.max(.01,s),out:false});},
     fade(c,s){run.fx.push({c,t:0,s:Math.max(.01,s),out:true});},
     shake(v,s){run.shake={v,s};},
-    sound(n){const u=media.get(`sounds/${n}.ogg`);log('♪ '+n);if(u)new Audio(u).play().catch(()=>{});},
-    music(n,bpm){R.stopMusic();run.bpm=bpm>0?bpm:100;run.clock=0;run.step=-1;const u=media.get(`music/${n}.ogg`);if(u){music=new Audio(u);music.loop=true;music.play().catch(()=>{});}log(`♫ music: ${n} (${run.bpm} BPM)`);},
+    sound(n){const u=find(`sounds/${n}.ogg`);log('♪ '+n);if(u)new Audio(u).play().catch(()=>{});},
+    music(n,bpm){R.stopMusic();run.bpm=bpm>0?bpm:100;run.clock=0;run.step=-1;const u=find(`music/${n}.ogg`);if(u){music=new Audio(u);music.loop=true;music.play().catch(()=>{});}log(`♫ music: ${n} (${run.bpm} BPM)`);},
     stopMusic(){if(music){music.pause();music=null;}},
     screen(n){run.next={message:n};},
     goto(n,data){run.next={state:n,data};},
@@ -709,18 +931,20 @@ function api(layer){
   };
   return R;
 }
-function makeLayer(name,data){
-  const i=project.states.findIndex(s=>fileName(s)===name);
-  if(i<0){log(`No state called "${name}" in this project.`);return null;}
-  const s=project.states[i];
+function makeLayer(name,data,index){
+  const i=project.states.findIndex(s=>s.type==='song'?false:fileName(s)===name);
+  if(i<0&&index===undefined){log(`No state called "${name}" in this project.`);return null;}
+  const at=index===undefined?i:index;
+  const s=project.states[at];
   const layer={name,data,objs:[],timers:[],tweens:[],flickers:[]};
   layer.R=api(layer);
-  const js=withState(i,w=>generate(w,s,'js').code);
+  const js=withState(at,w=>generate(w,s,'js').code);
+  if(s.type==='song')setupSong(layer);
   layer.s=new Function('R','add','remove','Std',js)(layer.R,o=>{if(o&&!layer.objs.includes(o))layer.objs.push(o);},o=>{layer.objs=layer.objs.filter(x=>x!==o);},{string:String,int:Math.trunc});
   layer.type=s.type;
   return layer;
 }
-function start(layer){layer.s.create?.();layer.s.postCreate?.();}
+function start(layer){layer.s.create?.();layer.s.postCreate?.();layer.s.onSongStart?.();}
 function stop(){
   cancelAnimationFrame(raf);run=null;if(music){music.pause();music=null;}
   keys.down.clear();keys.just.clear();keys.up.clear();mouse.just=false;
@@ -730,8 +954,9 @@ function play(){
   stop();snapshot();$('log').innerHTML='';
   run={layers:[],fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
   try{
-    const l=makeLayer(fileName(project.states[cur]),null);
+    const l=makeLayer(fileName(project.states[cur]),null,cur);
     run.layers.push(l);
+    if(l.type==='song')log('Practice mode: arrow keys hit notes, M misses. The opponent hits on each beat.');
     if(l.type==='override')log(`Your additions to ${l.name} are shown on a blank screen.`);
     start(l);
   }catch(e){return fail(e);}
@@ -747,15 +972,23 @@ function frame(now){
     while(run.step<step){
       run.step++;R.curStep=run.step;R.curBeat=Math.floor(run.step/4);
       top.s.stepHit?.(run.step);
-      if(run.step%4===0)top.s.beatHit?.(R.curBeat);
+      if(run.step%4===0){top.s.beatHit?.(R.curBeat);if(top.game)playBeat(top,R.curBeat);}
     }
     for(const t of [...top.timers]){
       t.left-=dt;if(t.left>0)continue;
       t.left+=t.sec;if(t.loops>0&&--t.loops===0)top.timers.splice(top.timers.indexOf(t),1);
       t.fn();
     }
-    for(const t of top.tweens){t.t=Math.min(1,t.t+dt/t.sec);t.o[t.p]=t.from+(t.to-t.from)*t.ease(t.t);}
-    top.tweens=top.tweens.filter(t=>t.t<1);
+    for(const t of [...top.tweens]){
+      t.t=Math.min(1,t.t+dt/t.sec);
+      if(t.p==='__shake'){const d=t.t<1?2*t.v*(1-t.t):0;t.o.x=t.ox+(Math.random()-.5)*d;t.o.y=t.oy+(Math.random()-.5)*d;}
+      else t.o[t.p]=t.from+(t.to-t.from)*t.ease(t.t);
+      if(t.t<1)continue;
+      if(t.loop){[t.from,t.to]=[t.to,t.from];t.t=0;}else{top.tweens.splice(top.tweens.indexOf(t),1);t.done?.();}
+    }
+    for(const o of top.objs)if(o.jig&&(o.jig.left-=dt)<=0)o.jig=null;
+    R.elapsed=dt;
+    if(top.game)playStep(top);
     for(const f of top.flickers){f.left-=dt;f.o.flickOff=f.left>0&&Math.floor(f.left/.06)%2===0;}
     top.flickers=top.flickers.filter(f=>f.left>0);
     top.objs.forEach(o=>o.time+=dt);
@@ -780,6 +1013,7 @@ function render(dt){
   let sx=0,sy=0;
   if(run.shake){run.shake.s-=dt;if(run.shake.s>0){sx=(Math.random()-.5)*2*run.shake.v*1280;sy=(Math.random()-.5)*2*run.shake.v*720;}else run.shake=null;}
   for(const l of run.layers){
+    if(l.game){drawSong(l,sx,sy);continue;}
     const z=l.R.camera.zoom;
     cx.save();cx.translate(640+sx,360+sy);cx.scale(z,z);cx.translate(-640,-360);
     l.objs.forEach(draw);cx.restore();
@@ -803,7 +1037,7 @@ trying=true; /* do not save the placeholder behind the home screen */
 project=saved()||starter();show(0);trying=false;
 home();
 cx.fillStyle='#fff';cx.font='44px sans-serif';cx.textAlign='center';cx.fillText('Press Run preview',640,370);cx.textAlign='start';
-idb().then(d=>{db=d;if(!db){listAssets();return;}const r=tx().openCursor();r.onsuccess=()=>{const c=r.result;if(c){register(c.key,c.value);c.continue();}else listAssets();};});
+idb().then(d=>{db=d;if(!db){listAssets();return;}const r=tx().openCursor();r.onsuccess=()=>{const c=r.result;if(c){if(String(c.key).startsWith('game:'))addGame(c.key.slice(5),c.value);else register(c.key,c.value);c.continue();}else{listAssets();gameInfo();}};});
 </script>
 </body>
 </html>
