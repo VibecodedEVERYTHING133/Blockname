@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>State Blocks for Codename Engine</title>
+<title>Blockname - block coding for Codename Engine</title>
 <style>
 :root{--bg:#141029;--panel:#1e1940;--line:#342d66;--ink:#f3f0ff;--dim:#a9a2d6;--pink:#ff4fa3;--cyan:#38d9ff;--green:#3ddc84}
 *{box-sizing:border-box}
@@ -37,26 +37,47 @@ ul.files{list-style:none;padding:0}
 ul.files li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);word-break:break-all}
 p{color:var(--dim)}
 code{color:var(--cyan)}
-@media(max-width:820px){html,body{height:auto}main{display:block}#blockly{height:70vh}aside{border-left:0}.pane{max-height:60vh}}
+@media(max-width:820px){html,body{height:auto}main{display:block}#editor{height:70vh}aside{border-left:0}.pane{max-height:60vh}}
+#editor{position:relative;min-height:0;min-width:0}
+#blockly{position:absolute;inset:0}
+#hint{position:absolute;left:150px;right:20px;bottom:20px;max-width:480px;background:var(--cyan);color:#04222b;border-radius:10px;padding:12px 14px;pointer-events:none}
+#banner{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#4a3800;color:#ffe7a3}
+#home{position:fixed;inset:0;z-index:1000;background:#0c0a1cee;overflow:auto;display:flex;padding:16px}
+.box{margin:auto;width:100%;max-width:760px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:22px}
+.box h2{margin:0;font:italic 900 34px system-ui,sans-serif}
+.box h2 span{color:var(--pink)}
+.box h3{margin:18px 0 6px;font-size:15px}
+.box p{margin:4px 0 8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px}
+.card small{color:var(--dim);font-weight:400}
+#toast{position:fixed;z-index:1001;left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:92vw;background:var(--ink);color:#141029;border-radius:10px;padding:10px 16px;font-weight:600}
 </style>
 </head>
 <body>
 <header>
-  <h1>State <span>Blocks</span></h1>
+  <h1>Block<span>name</span></h1>
+  <button id="bHome" title="Start a new project or try an example">⌂ Home</button>
   <label>Mod name <input type="text" id="modName" size="14"></label>
   <span class="sp"></span>
-  <button id="bExample">Load example</button>
-  <button id="bNewProj">New project</button>
-  <button id="bOpen">Open project</button>
-  <button id="bSave">Save project</button>
-  <button id="bZip" class="hot">Download mod .zip</button>
+  <button id="bUndo" title="Undo (Ctrl+Z)">↶ Undo</button>
+  <button id="bRedo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+  <button id="bOpen" title="Open a project file you saved before">Open</button>
+  <button id="bSave" title="Save a backup of your project to a file">Save</button>
+  <button id="bZip" class="hot" title="Get a .zip to put in your mods folder">⬇ Download mod</button>
   <input type="file" id="fOpen" accept=".json" hidden>
 </header>
+<div id="banner" hidden>
+  <b>You are trying an example.</b> <span>Change anything you like. Your own project is safe.</span>
+  <span class="sp"></span>
+  <button id="bKeep">Keep as my project</button>
+  <button id="bBack" class="go">Back to my project</button>
+</div>
 <div id="tabs">
   <select id="stateSel" aria-label="State"></select>
-  <button id="bAdd">+ State</button>
+  <button id="bAdd" title="Add another screen to your mod">+ Add state</button>
   <button id="bDel">Delete</button>
-  <label>File name <input type="text" id="stName" size="16"></label>
+  <label title="Also the name of the .hx file">State name <input type="text" id="stName" size="16"></label>
   <label>Type <select id="stType">
     <option value="state">New state</option>
     <option value="substate">New substate (popup)</option>
@@ -68,7 +89,7 @@ code{color:var(--cyan)}
   </select></label>
 </div>
 <main>
-  <div id="blockly"></div>
+  <div id="editor"><div id="blockly"></div><div id="hint" hidden>Start here: open a colour on the left and drag a block inside <b>“when this state opens”</b>.<br>Try <b>Text → create text</b>, then press <b>Run preview</b>.</div></div>
   <aside>
     <div id="stageWrap">
       <div class="row">
@@ -101,13 +122,34 @@ code{color:var(--cyan)}
     <div class="pane" id="pHelp" hidden>
       <p><b>1.</b> Drag blocks from the left. Every script starts with a yellow-hat <b>Events</b> block.</p>
       <p><b>2.</b> Press <b>Run preview</b>. The preview is an approximation: game art you have not added shows as a labelled box, and game screens show as a message. Always test in the real engine.</p>
-      <p><b>3.</b> Press <b>Download mod .zip</b>, then unzip it into your Codename Engine <code>mods/</code> folder.</p>
+      <p><b>3.</b> Press <b>Download mod</b>, then unzip it into your Codename Engine <code>mods/</code> folder.</p>
       <p><b>4.</b> In game, press the Switch Mods key on the main menu and pick your mod. To open a new state, use a “go to my state” block, or set “Opens instead of”.</p>
       <p>Your blocks save in this browser automatically. Use <b>Save project</b> for a backup.</p>
       <p>Fan-made tool. Not affiliated with Codename Engine or Friday Night Funkin'.</p>
     </div>
   </aside>
 </main>
+
+<div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
+  <div class="box">
+    <h2 id="homeTitle">Block<span>name</span></h2>
+    <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together.</p>
+    <h3>Your project</h3>
+    <div class="cards">
+      <button class="card" id="hContinue"><b>Continue</b><small id="hName"></small></button>
+      <button class="card" id="hNew"><b>＋ New project</b><small>Start with an empty screen</small></button>
+      <button class="card" id="hOpen"><b>Open a file</b><small>Load a project you saved</small></button>
+    </div>
+    <h3>Examples</h3>
+    <p>Just for trying out. They never replace your project unless you choose to keep one.</p>
+    <div class="cards">
+      <button class="card" data-ex="menu"><b>Simple menu</b><small>Move with the arrows, pick with Enter</small></button>
+      <button class="card" data-ex="clicker"><b>Clicker game</b><small>Click a button to score points</small></button>
+      <button class="card" data-ex="popup"><b>Popup window</b><small>Open and close a substate</small></button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
 
 <script src="https://unpkg.com/blockly@13.5.1/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@13.5.1/blocks_compressed.js"></script>
@@ -359,7 +401,7 @@ function generate(ws,st,lang){
   for(const s of g.sprites.keys())decl.push(`${hx?'var':'let'} ${s};`);
   const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep'};
   const fns=['create','postCreate','update','beatHit','stepHit','destroy'].filter(k=>events[k]).map(k=>`function ${k}(${sig[k]||''}) {\n${indent(events[k].join(''))}}`);
-  const head=hx?[`// ${st.name}.hx  (made with State Blocks)`,...[...g.imports].map(i=>`import ${i};`)].join('\n'):'"use strict";';
+  const head=hx?[`// ${st.name}.hx  (made with Blockname)`,...[...g.imports].map(i=>`import ${i};`)].join('\n'):'"use strict";';
   let code=[head,decl.join('\n'),...funcs,...fns].filter(Boolean).join('\n\n')+'\n';
   if(!hx)code+=`return {${['create','postCreate','update','beatHit','stepHit','destroy'].filter(k=>events[k]).join(',')}};`;
   return {code,warnings:[...g.warnings]};
@@ -419,10 +461,43 @@ function example(){
     hat('ev_nbeat',640,20,[b('fx_bump',{},{V:num(.03)})],{N:1}),
     hat('ev_update',640,420,[b('fx_zoomback')]),
   ]}};
-  return {mod:'My Cool Mod',states:[{...blank('MyMenu'),redirect:'',blocks:state}]};
+  return {mod:'Example Menu',states:[{...blank('MyMenu'),blocks:state}]};
+}
+function clickerExample(){
+  const b=(type,fields={},inputs={})=>({type,fields,inputs});
+  const score={type:'variables_get',fields:{VAR:{id:'score'}}};
+  return {mod:'Example Clicker',states:[{...blank('Clicker'),blocks:{variables:[{name:'score',id:'score'}],blocks:{languageVersion:0,blocks:[
+    hat('ev_create',20,20,[
+      b('sp_rect',{S:'button',COL:'#ff4fa3'},{W:num(400),H:num(200),X:num(440),Y:num(300)}),
+      b('tx_new',{S:'label'},{TXT:txt('Click the pink box!'),SZ:num(48),X:num(410),Y:num(150)}),
+    ]),
+    hat('ev_click',260,20,[
+      {type:'math_change',fields:{VAR:{id:'score'}},inputs:{DELTA:num(1)}},
+      b('tx_set',{S:'label'},{TXT:{block:{type:'text_join',extraState:{itemCount:2},inputs:{ADD0:{block:{type:'text',fields:{TEXT:'Score: '}}},ADD1:{block:score}}}}}),
+      b('sd_menu',{N:'scroll'}),
+    ],{S:'button'}),
+  ]}}}]};
+}
+function popupExample(){
+  const b=(type,fields={},inputs={})=>({type,fields,inputs});
+  const screen=list=>({blocks:{languageVersion:0,blocks:list}});
+  return {mod:'Example Popup',states:[
+    {...blank('Home'),blocks:screen([
+      hat('ev_create',20,20,[b('tx_new',{S:'help'},{TXT:txt('Press Enter to open the popup'),SZ:num(48),X:num(250),Y:num(80)})]),
+      hat('ev_control',200,20,[b('gm_open',{N:'PopUp'})],{C:'ACCEPT'}),
+    ])},
+    {...blank('PopUp'),type:'substate',blocks:screen([
+      hat('ev_create',20,20,[
+        b('sp_rect',{S:'panel',COL:'#7a5cff'},{W:num(700),H:num(300),X:num(290),Y:num(220)}),
+        b('tx_new',{S:'msg'},{TXT:txt('Hi! Press Esc to close.'),SZ:num(40),X:num(400),Y:num(345)}),
+      ]),
+      hat('ev_control',260,20,[b('gm_close')],{C:'BACK'}),
+    ])},
+  ]};
 }
 
-function store(){try{localStorage.setItem('stateblocks',JSON.stringify(project));}catch(e){}}
+let trying=false;
+function store(){if(trying)return;try{localStorage.setItem('stateblocks',JSON.stringify(project));}catch(e){}}
 function snapshot(){if(!loading)project.states[cur].blocks=Blockly.serialization.workspaces.save(ws);}
 function withState(i,fn){ /* generate code for a state that may not be on screen */
   if(i===cur)return fn(ws);
@@ -446,6 +521,7 @@ function refresh(){
   const names=project.states.map(fileName);
   if(names.filter(n=>n===fileName(s)).length>1)out.warnings.push('Two states have the same file name. Rename one.');
   $('code').textContent=out.code;
+  $('hint').hidden=/\bfunction /.test(out.code);
   $('warn').innerHTML='';out.warnings.forEach(w=>{const li=document.createElement('li');li.textContent=w;$('warn').append(li);});
   $('stateSel').options[cur].text=fileName(s)+'.hx';
   store();
@@ -460,23 +536,46 @@ $('stOver').onchange=e=>{project.states[cur].over=e.target.value;snapshot();show
 $('stRedir').onchange=e=>{project.states.forEach(s=>{if(e.target.value&&s.redirect===e.target.value)s.redirect='';});project.states[cur].redirect=e.target.value;store();};
 $('bAdd').onclick=()=>{snapshot();let n=2;while(project.states.some(s=>s.name==='State'+n))n++;project.states.push(blank('State'+n));show(project.states.length-1);};
 $('bDel').onclick=()=>{if(project.states.length<2){alert('A project needs at least one state.');return;}if(!confirm('Delete this state and its blocks?'))return;project.states.splice(cur,1);show(0);};
-$('bNewProj').onclick=()=>{if(!confirm('Start a new project? Save the current one first if you want to keep it.'))return;stop();project={mod:'My Mod',states:[blank('MyMenu')]};show(0);};
-$('bExample').onclick=()=>{if(!confirm('Replace the current project with the example?'))return;stop();project=example();show(0);};
+
+/* ---------- home, new project, examples ---------- */
+const EXAMPLES={menu:example,clicker:clickerExample,popup:popupExample};
+const starter=()=>({mod:'My Mod',states:[{...blank('MyMenu'),blocks:{blocks:{languageVersion:0,blocks:[{type:'ev_create',x:40,y:40}]}}}]});
+function saved(){try{return valid(JSON.parse(localStorage.getItem('stateblocks')));}catch(e){return null;}}
+/* "has work" = anything beyond the empty starter, so we only ask before real loss */
+const hasWork=p=>!!p&&(p.states.length>1||(p.states[0].blocks.blocks?.blocks||[]).some(b=>b.type!=='ev_create'||b.inputs));
+const mayReplace=()=>!hasWork(saved())||confirm('This replaces your current project. Press “Save” first if you want to keep a copy. Continue?');
+function use(p,isExample){stop();trying=isExample;project=p;$('banner').hidden=!isExample;$('home').hidden=true;show(0);}
+let toastTimer;
+function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,6000);}
+function home(){
+  stop();const p=saved();
+  $('hContinue').hidden=!p;if(p)$('hName').textContent=p.mod;
+  $('home').hidden=false;$(p?'hContinue':'hNew').focus();
+}
+$('bHome').onclick=home;
+$('hContinue').onclick=()=>use(saved(),false);
+$('hNew').onclick=()=>{if(mayReplace())use(starter(),false);};
+$('hOpen').onclick=()=>$('fOpen').click();
+document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>use(EXAMPLES[b.dataset.ex](),true));
+$('bBack').onclick=()=>{const p=saved();if(p)use(p,false);else home();};
+$('bKeep').onclick=()=>{if(!mayReplace())return;snapshot();trying=false;$('banner').hidden=true;store();toast('Saved as your project.');};
+$('home').addEventListener('keydown',e=>{if(e.key==='Escape'&&saved())use(saved(),false);});
+$('bUndo').onclick=()=>ws.undo(false);
+$('bRedo').onclick=()=>ws.undo(true);
 
 /* ---------- files ---------- */
 function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 const safeMod=()=>project.mod.replace(/[^A-Za-z0-9 _-]/g,'').trim()||'MyMod';
-$('bSave').onclick=()=>{snapshot();download(safeMod()+'.stateblocks.json',new Blob([JSON.stringify(project,null,1)],{type:'application/json'}));};
+$('bSave').onclick=()=>{snapshot();download(safeMod()+'.blockname.json',new Blob([JSON.stringify(project,null,1)],{type:'application/json'}));};
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
-  if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a State Blocks project');
+  if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
   return {mod:String(p.mod||'My Mod'),states:p.states.map(s=>({name:clean(s.name),type:['state','substate','override'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
-  const old=project;
-  try{stop();project=valid(JSON.parse(await file.text()));show(0);}
-  catch(err){project=old;show(0);alert('Could not open that file: '+err.message);}
+  try{const p=valid(JSON.parse(await file.text()));if(mayReplace())use(p,false);}
+  catch(err){alert('Could not open that file: '+err.message);}
 };
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('bCopy').textContent='Copied';}catch(e){$('bCopy').textContent='Select the code to copy';}setTimeout(()=>$('bCopy').textContent='Copy code',1500);};
 $('bHx').onclick=()=>download(fileName(project.states[cur])+'.hx',new Blob([$('code').textContent]));
@@ -488,14 +587,14 @@ async function buildZip(){
   const zip=new JSZip(),root=zip.folder(safeMod());
   project.states.forEach((s,i)=>root.file(`data/states/${fileName(s)}.hx`,withState(i,w=>generate(w,{...s,name:fileName(s)},'hx').code)));
   const one=v=>v.replace(/["\r\n]/g,"'");
-  let ini=`[Common]\nNAME="${one(project.mod)}"\nDESCRIPTION="Made with State Blocks"\nVERSION="1.0"\nAPI_VERSION=4\n`;
+  let ini=`[Common]\nNAME="${one(project.mod)}"\nDESCRIPTION="Made with Blockname"\nVERSION="1.0"\nAPI_VERSION=4\n`;
   const rd=project.states.filter(s=>s.type==='state'&&s.redirect);
   if(rd.length)ini+='\n[StateRedirects]\n'+rd.map(s=>`${s.redirect}="${s.name}"`).join('\n')+'\n';
   root.file('data/config/modpack.ini',ini);
   for(const [path,blob] of assets)root.file(path,await blob.arrayBuffer());
   return zip.generateAsync({type:'blob'});
 }
-$('bZip').onclick=async()=>{try{download(safeMod()+'.zip',await buildZip());}catch(e){alert(e.message);}};
+$('bZip').onclick=async()=>{try{download(safeMod()+'.zip',await buildZip());toast('Downloaded! Unzip it into your Codename Engine mods folder.');}catch(e){alert(e.message);}};
 
 /* ---------- assets (kept in IndexedDB) ---------- */
 const assets=new Map(),media=new Map();
@@ -617,7 +716,7 @@ function makeLayer(name,data){
   const layer={name,data,objs:[],timers:[],tweens:[],flickers:[]};
   layer.R=api(layer);
   const js=withState(i,w=>generate(w,s,'js').code);
-  layer.s=new Function('R','add','remove',js)(layer.R,o=>{if(o&&!layer.objs.includes(o))layer.objs.push(o);},o=>{layer.objs=layer.objs.filter(x=>x!==o);});
+  layer.s=new Function('R','add','remove','Std',js)(layer.R,o=>{if(o&&!layer.objs.includes(o))layer.objs.push(o);},o=>{layer.objs=layer.objs.filter(x=>x!==o);},{string:String,int:Math.trunc});
   layer.type=s.type;
   return layer;
 }
@@ -700,8 +799,9 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==b.dataset.p);
 });
 new ResizeObserver(()=>Blockly.svgResize(ws)).observe($('blockly'));
-try{project=valid(JSON.parse(localStorage.getItem('stateblocks')));show(0);}
-catch(e){project=example();show(0);}
+trying=true; /* do not save the placeholder behind the home screen */
+project=saved()||starter();show(0);trying=false;
+home();
 cx.fillStyle='#fff';cx.font='44px sans-serif';cx.textAlign='center';cx.fillText('Press Run preview',640,370);cx.textAlign='start';
 idb().then(d=>{db=d;if(!db){listAssets();return;}const r=tx().openCursor();r.onsuccess=()=>{const c=r.result;if(c){register(c.key,c.value);c.continue();}else listAssets();};});
 </script>
