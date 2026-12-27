@@ -81,6 +81,16 @@ ul.files .name{flex:1;min-width:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
 .grid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-weight:400;font-size:11px;word-break:break-all;content-visibility:auto;contain-intrinsic-size:96px 100px}
 .grid img{width:100%;height:64px;object-fit:contain}
+#tools{position:absolute;top:10px;right:24px;z-index:40;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 180px)}
+#tools input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:190px}
+#found{position:absolute;top:100%;left:0;right:0;margin-top:4px;max-height:50vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px}
+#found button{display:block;width:100%;text-align:left;border:0;border-left:6px solid;border-radius:4px;margin:2px 0;font-weight:400;font-size:13px}
+.ln{display:block;min-height:1.5em;cursor:pointer}
+.ln.hl{background:rgba(255,209,102,.22);box-shadow:inset 3px 0 0 var(--amber)}
+.ck{color:#ff7ab8}.cs{color:#8fe3a0}.cn{color:#ffd166}.cc{color:#8b84b8;font-style:italic}
+#warn li.go{cursor:pointer;text-decoration:underline dotted}
+#watch{font:12px ui-monospace,monospace;background:#0a0818;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-top:6px;max-height:84px;overflow:auto;word-break:break-all}
+#watch b{color:var(--cyan);font-weight:600}
 #tl{border-top:1px solid var(--line);background:var(--panel);padding:8px 10px}
 #tl .row{margin-bottom:6px}
 #tCanvas{height:128px;aspect-ratio:auto;cursor:pointer}
@@ -133,7 +143,14 @@ ul.files .name{flex:1;min-width:0}
   </select></label>
 </div>
 <main>
-  <div id="editor"><div id="blockly"></div><div id="hint" hidden>Start here: open a colour on the left and drag a block inside <b>“when this state opens”</b>.<br>Try <b>Sprites → create box</b>, then <b>Motion → bounce in</b> or <b>fade</b>. Press <b>Run preview</b>.</div></div>
+  <div id="editor"><div id="blockly"></div>
+    <div id="tools">
+      <div style="position:relative">
+        <input type="search" id="find" placeholder="Search blocks (Ctrl+F)" autocomplete="off" aria-label="Search blocks">
+        <div id="found" hidden></div>
+      </div>
+      <select id="ready" aria-label="Add a ready-made script"><option value="">+ Ready-made script…</option></select>
+    </div><div id="hint" hidden>Start here: open a colour on the left and drag a block inside <b>“when this state opens”</b>.<br>Try <b>Sprites → create box</b>, then <b>Motion → bounce in</b> or <b>fade</b>. Press <b>Run preview</b>.</div></div>
   <aside>
     <div id="stageWrap">
       <div class="row">
@@ -147,6 +164,7 @@ ul.files .name{flex:1;min-width:0}
         <canvas id="stage" width="1280" height="720" tabindex="0" aria-label="Preview stage"></canvas>
         <button id="bFsExit">✕ Exit</button>
       </div>
+      <div id="watch" hidden title="Your variables and lists, live while the preview runs"></div>
       <div id="log" aria-live="polite"></div>
     </div>
     <nav>
@@ -190,8 +208,11 @@ ul.files .name{flex:1;min-width:0}
       <p><b>5.</b> In game, press Switch Mods on the main menu and pick your mod. Use “go to my state” or set “Opens instead of”.</p>
       <p><b>Gameplay:</b> set Type to “Gameplay (Play State)”. The names <code>boyfriend</code>, <code>dad</code>, <code>girlfriend</code> and <code>camHUD</code> then work in any Motion block.</p>
       <p><b>Songs:</b> press <b>♪ Timeline</b>. Click to place the white line, press <b>+ Event here</b>, and drag the yellow marker to move it. Add your own music with <b>Music</b>.</p>
+      <p><b>Finding things:</b> press Ctrl+F to search blocks. If a block is selected, the new one is put right after it.</p>
+      <p><b>Learning the code:</b> click a block to light up its lines in <b>Code</b>, or click a line to find its block. Click an underlined warning to jump to the problem.</p>
       <p><b>Lists:</b> give a list a name, then add, change and read items. Items are numbered from 1.</p>
       <p><b>Video:</b> add an .mp4 in <b>Assets</b> under <code>videos/</code>, then use <b>Video</b> blocks with the file name. In a song, the video does not pause with the game.</p>
+      <p><b>Show pieces:</b> <b>Text</b> has lyrics and typed-out text, <b>Effects</b> has cinematic bars, and <b>Play State</b> can change characters or hide the HUD. A character changed mid-song may stutter for a moment in game.</p>
       <p><b>Shortcuts:</b> Ctrl+Enter runs the preview, Ctrl+S saves your project with its files.</p>
       <p>Your blocks save in this browser automatically. Use <b>Save</b> for a backup file.</p>
       <p>Fan-made tool. Not affiliated with Codename Engine or Friday Night Funkin'.</p>
@@ -207,6 +228,7 @@ ul.files .name{flex:1;min-width:0}
     <label>Snap <select id="tSnap"><option value="1">step</option><option value="4" selected>beat</option><option value="16">measure</option></select></label>
     <button id="tAdd" class="hot" title="Add an event block at the white line">+ Event here</button>
     <button id="tCam" title="Add a camera move at the white line">+ Camera here</button>
+    <button id="tLyr" title="Add a line of lyrics at the white line">+ Lyric here</button>
     <button id="tOut" title="Zoom out">－</button><button id="tIn" title="Zoom in">＋</button>
     <span class="sp"></span>
     <label>Song <input type="text" id="tSong" size="11" placeholder="name" list="tSongs"></label><datalist id="tSongs"></datalist>
@@ -224,7 +246,7 @@ ul.files .name{flex:1;min-width:0}
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 8 (lists, video, pictures in Assets, full screen)</small></p>
+    <p><small>Build 9 (block search, code highlighting, lyrics, cinematic bars)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -235,6 +257,7 @@ ul.files .name{flex:1;min-width:0}
     <h3>Examples</h3>
     <p>Just for trying out. They never replace your project unless you choose to keep one.</p>
     <div class="cards">
+      <button class="card" data-ex="show"><b>Big moment</b><small>Lyrics, cinematic bars and a character change</small></button>
       <button class="card" data-ex="song"><b>Gameplay effects</b><small>Make the characters and arrows react to notes</small></button>
       <button class="card" data-ex="camera"><b>Camera moves</b><small>Pan, zoom and tilt the camera during a song</small></button>
       <button class="card" data-ex="menu"><b>Simple menu</b><small>Move with the arrows, pick with Enter</small></button>
@@ -292,7 +315,7 @@ function def(cat,type,msg,args,kind,gen){
 }
 function cat(name,c){CATS[name]={c,items:[]};}
 cat('Events','#c99400'); cat('Control','#d9822b'); cat('Sprites','#7a5cff'); cat('Text','#b04fd0');
-cat('Motion','#e85d4c'); cat('Camera','#0f9d9a'); cat('PlayState','#d6336c'); cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a'); cat('Lists','#cc5b22'); cat('Video','#5661c9');
+cat('Motion','#e85d4c'); cat('Camera','#0f9d9a'); cat('PlayState','#d6336c'); cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a'); cat('Lists','#cc5b22'); cat('Video','#5661c9'); cat('Chance','#3d9a3d');
 
 /* ----- events: gen returns [callback, guard] ----- */
 const KEYS=['SPACE','ENTER','ESCAPE','SHIFT','UP','DOWN','LEFT','RIGHT',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),'ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'];
@@ -394,6 +417,8 @@ def('Sensing','sn_click','mouse just clicked?',[],'value',(f,l,g)=>{g.mouse=true
 def('Sensing','sn_screen','screen %A',[D('A',['width','height'])],'value',(f,l)=>`${l==='hx'?'FlxG':'R'}.${f.A}`);
 def('Sensing','sn_beat','current %A',[D('A',[['beat','curBeat'],['step','curStep'],['measure','curMeasure']])],'value',(f,l)=>l==='hx'?f.A:`R.${f.A}`);
 
+def('Chance','op_chance','%V percent chance?',[V('V',50)],'value',(f,l)=>l==='hx'?`FlxG.random.bool(${f.V})`:`(Math.random() * 100 < ${f.V})`);
+
 /* ----- advanced ----- */
 def('Advanced','ad_trace','print %V to console',[V('V','hello')],'st',(f,l)=>`${l==='hx'?'trace':'R.log'}(${f.V});`);
 def('Advanced','ad_note','note: %T',[T('T','explain your code')],'st',f=>`// ${f.T.replace(/[\r\n\u2028\u2029]+/g,' ')}`);
@@ -486,25 +511,75 @@ def('Video','vd_play','play video %F as %S at x %X y %Y width %W height %H',[T('
 def('Video','vd_end','when video %S ends %DO',[T('S','video'),S('DO')],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?`${s}.bitmap.onEndReached.add(function() {\n${f.DO}});`:`R.videoEnd(${s}, function() {\n${f.DO}});`;});
 def('Video','vd_ctrl','%A video %S',[D('A',[['pause','pause'],['resume','resume'],['stop and hide','stop']]),T('S','video')],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return `R.videoDo(${s},${q(f.A)});`;return f.A==='stop'?`${s}.stop();\n${s}.visible = false;`:`${s}.${f.A}();`;});
 
+/* ----- show pieces: helpers written once into the script ----- */
+const onHud=(g,x)=>g.type==='song'?`\n\t\t${x}.cameras = [camHUD];`:'';
+def('Effects','fx_bars','cinematic bars %V pixels tall over %SEC seconds (0 removes)',[V('V',90),V('SEC',0.6)],'st',(f,l,g)=>{
+  if(l==='js')return `R.bars(${f.V},${f.SEC});`;
+  g.helpers.set('cinemaBars',{vars:['barTop','barBottom'],code:`function cinemaBars(size, secs) {
+\tif (barTop == null) {
+\t\tbarTop = new FlxSprite(-160, -460).makeGraphic(1600, 460, 0xFF000000);
+\t\tbarBottom = new FlxSprite(-160, 720).makeGraphic(1600, 460, 0xFF000000);
+\t\tfor (bar in [barTop, barBottom]) {
+\t\t\tbar.scrollFactor.set(0, 0);${g.type==='song'?'\n\t\t\tbar.cameras = [camHUD];\n\t\t\tinsert(0, bar);':'\n\t\t\tadd(bar);'}
+\t\t}
+\t}
+\tFlxTween.cancelTweensOf(barTop);
+\tFlxTween.cancelTweensOf(barBottom);
+\tFlxTween.tween(barTop, {y: size - 460}, secs, {ease: FlxEase.quadOut});
+\tFlxTween.tween(barBottom, {y: 720 - size}, secs, {ease: FlxEase.quadOut});
+}`});
+  return `cinemaBars(${f.V}, ${f.SEC});`;});
+def('Text','tx_lyric','show lyric %TXT for %SEC seconds',[V('TXT','Here we go!'),V('SEC',2)],'st',(f,l,g)=>{
+  if(l==='js')return `R.lyric(${f.TXT},${f.SEC});`;
+  g.helpers.set('showLyric',{vars:['lyricText','lyricTimer'],code:`function showLyric(words, secs) {
+\tif (lyricText == null) {
+\t\tlyricText = new FunkinText(0, 540, FlxG.width, "", 36);
+\t\tlyricText.alignment = "center";
+\t\tlyricText.scrollFactor.set(0, 0);${onHud(g,'lyricText')}
+\t\tadd(lyricText);
+\t}
+\tlyricText.text = words;
+\tlyricText.visible = true;
+\tif (lyricTimer != null) lyricTimer.cancel();
+\tlyricTimer = new FlxTimer().start(secs, function(tmr) {
+\t\tlyricText.visible = false;
+\t});
+}`});
+  return `showLyric(Std.string(${f.TXT}), ${f.SEC});`;});
+def('Text','tx_type','type out %TXT as %S size %SZ at x %X y %Y, %D seconds per letter',[V('TXT','Hey there.'),T('S','talk'),V('SZ',32),V('X',100),V('Y',500),V('D',0.05)],'st',(f,l,g)=>{
+  const x=g.spr(f.S,true),hud=g.type==='song';
+  if(l==='js')return `${x} = R.typeText(${f.X},${f.Y},${f.TXT},${f.SZ},${f.D});\nadd(${x});`+(hud?`\nR.hud(${x});`:'');
+  return `${x} = new FlxTypeText(${f.X}, ${f.Y}, 0, Std.string(${f.TXT}), Std.int(${f.SZ}));\n${x}.font = Paths.font("vcr.ttf");${hud?`\n${x}.cameras = [camHUD];`:''}\nadd(${x});\n${x}.start(${f.D});`;});
+def('PlayState','ps_swap','change %W to character %I',[D('W',WHO),T('I','bf')],'st',(f,l,g)=>{
+  song(g);if(g.type!=='song')return '';
+  if(l==='js')return `R.swap(${q(f.W)},${q(assetName(f.I))});`;
+  g.swap=true;return `useCharacter(${{dad:0,boyfriend:1,girlfriend:2}[f.W]}, ${q(assetName(f.I))});`;});
+def('PlayState','ps_ui','%A the %P',[D('A',[['hide','false'],['show','true']]),D('P',[['health bar and icons','health'],['score text','score'],['opponent arrows','cpu'],['player arrows','player'],['whole HUD','hud']])],'st',(f,l,g)=>{
+  song(g);if(g.type!=='song')return '';
+  if(l==='js')return `R.ui(${q(f.P)},${f.A});`;
+  const set=list=>list.map(x=>`if (${x} != null) ${x}.visible = ${f.A};`).join('\n');
+  return set({health:['healthBarBG','healthBar','iconP1','iconP2'],score:['scoreTxt','missesTxt','accuracyTxt'],cpu:['cpu'],player:['player'],hud:['camHUD']}[f.P]);});
+
 /* ---------- code generation ---------- */
 const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
 const ENGINE={boyfriend:'boyfriend',bf:'boyfriend',dad:'dad',opponent:'dad',girlfriend:'gf',gf:'gf',camhud:'camHUD',camgame:'camGame'};
 const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
 const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
-function generate(ws,st,lang){
-  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),block:null,imports:new Set(),mouse:false,warnings:new Set(),loops:0,
+function generate(ws,st,lang,mark){
+  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),swap:false,block:null,imports:new Set(),mouse:false,warnings:new Set(),where:new Map(),used:new Map(),loops:0,
     spr(n,make){
       if(st.type==='song'){const e=ENGINE[String(n).toLowerCase()];if(e){if(make)g.warn(`“${n}” already exists in a song. Use another sprite name.`);else return hx?e:`R.engine(${q(e)})`;}}
-      const id=ident(n,'s_');g.sprites.set(id,n);if(make)g.made.add(id);return id;},
+      const id=ident(n,'s_');g.sprites.set(id,n);if(g.block&&!g.used.has(id))g.used.set(id,g.block.id);if(make)g.made.add(id);return id;},
     col(c){const m=/^#?([0-9a-f]{6})$/i.exec(c.trim());if(!m){g.warn(`“${c}” is not a colour. Use a code like #ff4fa3.`);return '0xFFFFFFFF';}return '0xFF'+m[1].toUpperCase();},
-    warn(m){g.warnings.add(m);}};
+    warn(m,at){g.warnings.add(m);const id=at||g.block?.id;if(id&&!g.where.has(m))g.where.set(m,id);}};
+  const tag=(b,c)=>mark&&c?`\x01${b.id}\x02${c}\x03`:c;
   const hx=lang==='hx';
   const vname=id=>{const v=ws.getVariableMap().getVariableById(id);return ident(v?v.getName():id,'v_');};
   const fname=n=>ident(n,'f_');
   const val=(b,n,d='0')=>{const t=b.getInputTargetBlock(n);return t?expr(t):d;};
   const stmts=(b,n)=>chain(b.getInputTargetBlock(n));
-  function chain(b){let out='';for(;b;b=b.getNextBlock()){if(!b.isEnabled())continue;const c=stmt(b);if(c)out+=c+'\n';}return out;}
+  function chain(b){let out='';for(;b;b=b.getNextBlock()){if(!b.isEnabled())continue;const c=stmt(b);if(c)out+=tag(b,c)+'\n';}return out;}
   function custom(b){
     const d=DEFS[b.type],f={};
     for(const a of d.args){
@@ -565,7 +640,7 @@ function generate(ws,st,lang){
   }
 
   const events={},funcs=[];
-  let loose=0;
+  let loose=0,looseAt;
   for(const b of ws.getTopBlocks(true)){
     if(!b.isEnabled())continue;
     if(DEFS[b.type]?.kind==='hat'){
@@ -577,13 +652,13 @@ function generate(ws,st,lang){
       if(!body)continue;
       g.note=false;
       if(guard)body=`if (${guard}) {\n${indent(body)}}\n`;
-      (events[cb]=events[cb]||[]).push(body);
+      (events[cb]=events[cb]||[]).push(tag(b,body.replace(/\n$/,''))+'\n');
     } else if(b.type==='procedures_defnoreturn'||b.type==='procedures_defreturn'){
       const args=b.getVarModels().map(v=>ident(v.getName(),'v_'));
       let body=stmts(b,'STACK');
       if(b.type==='procedures_defreturn')body+=`return ${val(b,'RETURN','null')};\n`;
       funcs.push(`function ${fname(b.getFieldValue('NAME'))}(${args.join(', ')}) {\n${indent(body)}}`);
-    } else loose++;
+    } else {loose++;looseAt=looseAt||b.id;}
   }
   function custom_hat(b){
     const d=DEFS[b.type],f={};
@@ -591,8 +666,9 @@ function generate(ws,st,lang){
     return d.gen(f,lang,g);
   }
   if(g.camLock&&hx){(events.onCameraMove=events.onCameraMove||[]).push('if (camLock) event.cancel();\n');}
-  if(loose)g.warn(`${loose} block stack(s) are not under an Events block, so they never run.`);
-  for(const [id,name] of g.sprites)if(!g.made.has(id))g.warn(`Sprite “${name}” is used but this state never creates it.`);
+  if(loose)g.warn(`${loose} block stack(s) are not under an Events block, so they never run.`,looseAt);
+  g.block=null;
+  for(const [id,name] of g.sprites)if(!g.made.has(id))g.warn(`Sprite “${name}” is used but this state never creates it.`,g.used.get(id));
 
   if(st.type==='substate'){
     const open=hx?'subCam = new FlxCamera();\nsubCam.bgColor = 0;\nFlxG.cameras.add(subCam, false);\ncameras = [subCam];\n':'';
@@ -602,7 +678,7 @@ function generate(ws,st,lang){
 
   /* the pickers */
   const picks=st.type==='song'&&hx?[[1,st.cast?.bf],[0,st.cast?.dad],[2,st.cast?.gf]].filter(x=>x[1]):[];
-  if(picks.length){
+  if(picks.length||g.swap){
     funcs.push(`/* swap one side's character. 0 = opponent, 1 = player, 2 = girlfriend */
 function useCharacter(kind, id) {
 \tfor (line in strumLines.members) {
@@ -613,9 +689,11 @@ function useCharacter(kind, id) {
 \t\tstage.applyCharStuff(next, spot, 0);
 \t\tremove(old);
 \t\tline.characters[0] = next;
+\t\tvar icon = kind == 1 ? iconP1 : (kind == 0 ? iconP2 : null);
+\t\tif (icon != null) icon.setIcon(next.icon != null ? next.icon : next.curCharacter);
 \t}
 }`);
-    (events.postCreate=events.postCreate||[]).unshift(picks.map(([k,id])=>`useCharacter(${k}, ${q(id)});\n`).join(''));
+    if(picks.length)(events.postCreate=events.postCreate||[]).unshift(picks.map(([k,id])=>`useCharacter(${k}, ${q(id)});\n`).join(''));
   }
   if(st.bg&&(st.type==='state'||st.type==='substate')){
     const bg=hx?`var pickedBg = new FunkinSprite().loadGraphic(Paths.image(${q(st.bg)}));\nadd(pickedBg);\n`:'';
@@ -626,6 +704,7 @@ function useCharacter(kind, id) {
   const decl=[];
   if(g.camLock&&hx)decl.push('var camLock = false;');
   if(st.type==='substate'&&hx)decl.push('var subCam;');
+  for(const h of g.helpers.values()){for(const v of h.vars)decl.push(`var ${v};`);funcs.push(h.code);}
   for(const x of g.lists)decl.push(`${hx?'var':'let'} ${x} = [];`);
   for(const v of vars)decl.push(`${hx?'var':'let'} ${v} = 0;`);
   for(const s of g.sprites.keys())decl.push(`${hx?'var':'let'} ${s};`);
@@ -633,8 +712,11 @@ function useCharacter(kind, id) {
   const fns=CALLBACKS.filter(k=>events[k]).map(k=>`function ${k}(${sig[k]||''}) {\n${indent(events[k].join(''))}}`);
   const head=hx?[`// ${st.name}.hx  (made with Blockname)`,...[...g.imports].map(i=>`import ${i};`)].join('\n'):'"use strict";';
   let code=[head,decl.join('\n'),...funcs,...fns].filter(Boolean).join('\n\n')+'\n';
-  if(!hx)code+=`return {${CALLBACKS.filter(k=>events[k]).join(',')}};`;
-  return {code,warnings:[...g.warnings]};
+  if(!hx){
+    const watch=[...ws.getVariableMap().getAllVariables().map(v=>[v.getName(),ident(v.getName(),'v_')]),...[...g.lists].map(x=>['list '+x.slice(2),x])];
+    code+=`return {${[...CALLBACKS.filter(k=>events[k]),`__vars:()=>[${watch.map(([n,id])=>`[${q(n)},${id}]`).join(',')}]`].join(',')}};`;
+  }
+  return {code,warnings:[...g.warnings],where:g.where};
 }
 
 /* ---------- workspace ---------- */
@@ -646,7 +728,7 @@ const toolbox={kind:'categoryToolbox',contents:[
   custom('Control',CATS.Control.c,[bl('controls_if'),bl('controls_if',{extraState:{hasElse:true}}),bl('controls_repeat_ext',{inputs:{TIMES:num(5)}})]),
   custom('Sprites',CATS.Sprites.c),custom('Motion',CATS.Motion.c),custom('Camera',CATS.Camera.c),{...custom('PlayState',CATS.PlayState.c),name:'Play State'},custom('Text',CATS.Text.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),custom('Video',CATS.Video.c),
   custom('Game',CATS.Game.c),custom('Sensing',CATS.Sensing.c),
-  {kind:'category',name:'Operators',colour:'#3d9a3d',contents:[bl('math_number'),bl('math_arithmetic',{inputs:{A:num(1),B:num(1)}}),bl('math_random_int',{inputs:{FROM:num(1),TO:num(10)}}),bl('math_modulo'),bl('math_round'),bl('logic_compare'),bl('logic_operation'),bl('logic_negate'),bl('logic_boolean'),bl('text'),bl('text_join')]},
+  {kind:'category',name:'Operators',colour:'#3d9a3d',contents:[bl('math_number'),bl('math_arithmetic',{inputs:{A:num(1),B:num(1)}}),bl('math_random_int',{inputs:{FROM:num(1),TO:num(10)}}),bl('math_modulo'),bl('math_round'),bl('logic_compare'),bl('logic_operation'),bl('logic_negate'),bl('logic_boolean'),...CATS.Chance.items,bl('text'),bl('text_join')]},
   {kind:'category',name:'Variables',colour:'#e06a2c',custom:'VARIABLE'},
   custom('Lists',CATS.Lists.c),
   {kind:'category',name:'My Blocks',colour:'#e0506e',custom:'PROCEDURE'},
@@ -780,18 +862,53 @@ function show(i){
 }
 function refresh(){
   const s=project.states[cur];
-  const out=generate(ws,{...s,name:fileName(s)},'hx');
+  const out=generate(ws,{...s,name:fileName(s)},'hx',true);
+  const marked=out.code;out.code=marked.replace(/\x01[^\x02]*\x02|\x03/g,'');
   const names=project.states.map(fileName);
   if(names.filter(n=>n===fileName(s)).length>1)out.warnings.push('Two states have the same file name. Rename one.');
   if(s.type==='song'&&s.stage&&!(s.song&&assets.has(`songs/${s.song}/song/Inst.ogg`)))out.warnings.push('The background choice shows in the preview. In the game it only changes for your own song.');
-  $('code').textContent=out.code;
+  showCode(marked);
   $('hint').hidden=/\bfunction /.test(out.code);
-  $('warn').innerHTML='';out.warnings.forEach(w=>{const li=document.createElement('li');li.textContent=w;$('warn').append(li);});
+  if(s.type==='state'&&out.code.includes('function ')&&!ws.getAllBlocks(false).some(b=>/^(gm_screen|gm_state|gm_statedata|gm_song|ad_code)$/.test(b.type)))
+    out.warnings.push('Players cannot leave this screen. Pick “Back to main menu” in Ready-made script.');
+  $('warn').innerHTML='';out.warnings.forEach(w=>{
+    const li=document.createElement('li'),at=out.where.get(w);li.textContent=w;
+    if(at){li.className='go';li.title='Show the block';li.onclick=()=>goTo(at);}
+    $('warn').append(li);
+  });
   $('stateSel').options[cur].text=fileName(s)+'.hx';
   store();
   drawTimeline();
 }
-ws.addChangeListener(e=>{if(e.isUiEvent||loading)return;snapshot();refresh();});
+/* ---------- code view: colours, and which block made which line ---------- */
+let picked=null;
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const colour=line=>line.split(/(\/\/.*|\/\*.*?\*\/|"(?:\\.|[^"\\])*"|\b(?:import|var|function|new|if|else|for|in|return|true|false|null)\b|\b\d+(?:\.\d+)?\b)/).map((t,i)=>
+  i%2===0?esc(t):`<span class="${t[0]==='/'?'cc':t[0]==='"'?'cs':/\d/.test(t[0])?'cn':'ck'}">${esc(t)}</span>`).join('');
+function showCode(marked){
+  const open=[];
+  $('code').innerHTML=marked.replace(/\n$/,'').split('\n').map(line=>{
+    const here=[...open];let text='';
+    for(const part of line.split(/(\x01[^\x02]*\x02|\x03)/)){
+      if(part[0]==='\x01'){open.push(part.slice(1,-1));here.push(open[open.length-1]);}
+      else if(part==='\x03')open.pop();else text+=part;
+    }
+    return `<span class="ln" data-ids="${esc(here.join(' ')).replace(/"/g,'&quot;')}">${colour(text)}\n</span>`;
+  }).join('');
+  light(false);
+}
+function light(scroll){
+  const lines=[...$('code').children];lines.forEach(l=>l.classList.remove('hl'));
+  /* a value block has no line of its own: use the block around it */
+  for(let b=picked&&ws.getBlockById(picked);b;b=b.getParent()){
+    const hit=lines.filter(l=>l.dataset.ids.split(' ').includes(b.id));
+    if(!hit.length)continue;
+    hit.forEach(l=>l.classList.add('hl'));if(scroll)hit[0].scrollIntoView({block:'nearest'});return;
+  }
+}
+function goTo(id){const b=ws.getBlockById(id);if(!b)return;ws.centerOnBlock(id);b.select();picked=id;light(false);}
+$('code').onclick=e=>{if(String(getSelection()))return;const id=e.target.closest('.ln')?.dataset.ids.split(' ').pop();if(id)goTo(id);};
+ws.addChangeListener(e=>{if(e.type===Blockly.Events.SELECTED){if(e.newElementId){picked=e.newElementId;light(true);}return;}if(e.isUiEvent||loading)return;snapshot();refresh();});
 
 $('stateSel').onchange=e=>{snapshot();show(+e.target.value);};
 $('modName').onchange=e=>{project.mod=e.target.value;store();};
@@ -811,7 +928,18 @@ $('bDup').onclick=()=>{
 $('bDel').onclick=()=>{if(project.states.length<2){alert('A project needs at least one state.');return;}if(!confirm('Delete this state and its blocks?'))return;project.states.splice(cur,1);show(0);};
 
 /* ---------- home, new project, examples ---------- */
-const EXAMPLES={camera:cameraExample,song:songExample,menu:example,clicker:clickerExample,popup:popupExample};
+function showExample(){
+  const b=(type,fields={},inputs={})=>({type,fields,inputs});
+  const at=(step,y,list)=>hat('ev_atstep',y,20,list,{N:step});
+  const say=(t,sec)=>b('tx_lyric',{},{TXT:txt(t),SEC:num(sec)});
+  return {mod:'Example Show',song:{name:'',bpm:120},states:[{...blank('BigMoment'),type:'song',blocks:{blocks:{languageVersion:0,blocks:[
+    at(8,20,[say('Ready?',1.5)]),
+    at(16,160,[b('fx_bars',{},{V:num(90),SEC:num(.6)}),b('ps_ui',{A:'false',P:'score'}),say('Here we go!',2)]),
+    at(48,340,[b('fx_flash',{COL:'#ffffff'},{SEC:num(.4)}),b('ps_swap',{W:'dad',I:'bf'}),say('Surprise!',2)]),
+    at(80,540,[b('fx_bars',{},{V:num(0),SEC:num(.6)}),b('ps_ui',{A:'true',P:'score'})]),
+  ]}}}]};
+}
+const EXAMPLES={show:showExample,camera:cameraExample,song:songExample,menu:example,clicker:clickerExample,popup:popupExample};
 const starter=()=>({mod:'My Mod',song:{name:'',bpm:120},states:[{...blank('MyMenu'),blocks:{blocks:{languageVersion:0,blocks:[{type:'ev_create',x:40,y:40}]}}}]});
 function saved(){try{return valid(JSON.parse(localStorage.getItem('stateblocks')));}catch(e){return null;}}
 /* "has work" = anything beyond the empty starter, so we only ask before real loss */
@@ -1191,6 +1319,7 @@ function setupSong(layer,state){
   const gf=character(cast.gf||'gf',...spots.girlfriend,'girlfriend',false),dad=character(cast.dad||'dad',...spots.dad,'dad',false),boyfriend=character(cast.bf||'bf',...spots.boyfriend,'boyfriend',true);
   const zoom=(+root?.getAttribute('zoom')||0.9)*0.83;
   layer.game={health:1,defaultCamZoom:zoom,scrollSpeed:2,songScore:0,misses:0,combo:0};
+  layer.spots=spots;layer.ui={health:true,score:true,cpu:true,player:true,hud:true};
   layer.engine={gf,dad,boyfriend,camHUD:{alpha:1,x:0,y:0,angle:0},camGame:{alpha:1,x:0,y:0,angle:0}};
   layer.arrows={cpu:[0,1,2,3].map(i=>arrow(90+i*112,i)),player:[0,1,2,3].map(i=>arrow(730+i*112,i))};
   layer.objs=[...back,gf,dad,boyfriend,...front];
@@ -1264,13 +1393,16 @@ function drawSong(l,sx,sy){
   for(const o of l.objs)if(!o.hud){const a=o.alpha;o.alpha=a*cg.alpha;drawWorld(l,[o]);o.alpha=a;}
   cx.restore();
   cx.save();cx.translate(hud.x,hud.y);cx.translate(640,360);cx.rotate(hud.angle*Math.PI/180);cx.translate(-640,-360);
+  if(!l.ui.hud){cx.restore();return;}
   for(const o of l.objs)if(o.hud){const a=o.alpha;o.alpha=a*hud.alpha;draw(o);o.alpha=a;}
   if(hud.alpha>0){
-    for(const a of [...l.arrows.cpu,...l.arrows.player]){const o=a.alpha;a.alpha=o*hud.alpha;drawArrow(a);a.alpha=o;}
+    for(const a of [...(l.ui.cpu?l.arrows.cpu:[]),...(l.ui.player?l.arrows.player:[])]){const o=a.alpha;a.alpha=o*hud.alpha;drawArrow(a);a.alpha=o;}
     cx.globalAlpha=Math.min(1,hud.alpha);const g=l.game;
+    if(l.ui.health){
     cx.fillStyle='#000';cx.fillRect(336,646,608,22);cx.fillStyle='#f33';cx.fillRect(340,650,600,14);
     cx.fillStyle='#6f3';const w=600*Math.max(0,Math.min(2,g.health))/2;cx.fillRect(940-w,650,w,14);
-    cx.fillStyle='#fff';cx.font='20px sans-serif';cx.textAlign='center';cx.fillText(`Score: ${g.songScore}   Misses: ${g.misses}`,640,695);cx.textAlign='start';
+    }
+    if(l.ui.score){cx.fillStyle='#fff';cx.font='20px sans-serif';cx.textAlign='center';cx.fillText(`Score: ${g.songScore}   Misses: ${g.misses}`,640,695);cx.textAlign='start';}
   }
   cx.restore();
 }
@@ -1347,6 +1479,28 @@ function api(layer){
     },
     videoEnd(o,fn){o?.ends?.push(fn);},
     videoDo(o,a){if(!o)return;if(a==='stop'){o.vid?.pause();o.visible=false;o.stopped=true;}else if(a==='pause')o.vid?.pause();else o.vid?.play().catch(()=>{});},
+    bars(size,sec){
+      if(!layer.bars){layer.bars=[-460,720].map(y=>obj('rect',-160,y,1600,460,{fill:'#000',hud:true,scroll:0}));
+        if(layer.game)layer.objs.unshift(...layer.bars);else layer.objs.push(...layer.bars);}
+      R.tween(layer.bars[0],'y',size-460,sec,'quadOut');R.tween(layer.bars[1],'y',720-size,sec,'quadOut');
+    },
+    lyric(words,sec){
+      let o=layer.lyric;
+      if(!o){o=layer.lyric=obj('text',0,540,0,36,{text:'',style:'bold',hud:true,scroll:0});layer.objs.push(o);}
+      o.text=String(words);o.visible=true;o.x=(1280-o.width)/2;
+      layer.timers=layer.timers.filter(t=>t!==o.timer);layer.timers.push(o.timer={left:+sec,sec:Math.max(.02,+sec),loops:1,fn:()=>{o.visible=false;}});
+    },
+    typeText(x,y,t,sz,delay){
+      const full=String(t),o=obj('text',x,y,0,sz,{text:''});let n=0;
+      if(full)layer.timers.push({left:+delay,sec:Math.max(.02,+delay),loops:full.length,fn:()=>{o.text=full.slice(0,++n);}});
+      return o;
+    },
+    swap(who,id){
+      const key=who==='girlfriend'?'gf':who,old=layer.engine?.[key];if(!old)return;
+      const next=character(id,...layer.spots[who],who,who==='boyfriend');
+      layer.objs=layer.objs.map(o=>o===old?next:o);layer.engine[key]=next;
+    },
+    ui(part,on){if(layer.ui)layer.ui[part]=on;},
     log
   };
   return R;
@@ -1374,7 +1528,7 @@ function stop(){
 function fail(e){log('Preview error: '+e.message);stop();}
 function play(){
   stop();snapshot();$('log').innerHTML='';
-  run={layers:[],videos:[],fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
+  $('watch').hidden=true;run={layers:[],videos:[],fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
   try{
     const l=makeLayer(fileName(project.states[cur]),null,cur);
     run.layers.push(l);
@@ -1420,6 +1574,7 @@ function frame(now){
     top.objs.forEach(o=>o.time+=dt);
     top.s.update?.(dt);
     render(dt);
+    if(now-(run.watched||0)>150){run.watched=now;watch(top);}
     keys.just.clear();keys.up.clear();mouse.just=false;
 
     if(run.next){
@@ -1433,6 +1588,11 @@ function frame(now){
     if(run.open){const l=makeLayer(run.open,null);run.open=null;if(l){run.layers.push(l);start(l);}}
   }catch(e){return fail(e);}
   raf=requestAnimationFrame(frame);
+}
+function watch(l){
+  const list=l.s.__vars?.()||[];$('watch').hidden=!list.length;
+  const show=v=>Array.isArray(v)?'['+v.slice(0,30).map(show).join(', ')+(v.length>30?', …':'')+']':typeof v==='number'?String(Math.round(v*1000)/1000):String(v).slice(0,80);
+  $('watch').innerHTML=list.map(([n,v])=>`<div><b>${esc(n)}</b> = ${esc(show(v))}</div>`).join('');
 }
 function render(dt){
   cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#000';cx.fillRect(0,0,1280,720);
@@ -1660,6 +1820,7 @@ const addEvent=(child,what)=>{
 };
 const n=v=>({shadow:{type:'math_number',fields:{NUM:v}}});
 $('tAdd').onclick=()=>addEvent({type:'fx_bump',inputs:{V:n(.05)}},'Event');
+$('tLyr').onclick=()=>addEvent({type:'tx_lyric',inputs:{TXT:txt('Type your lyric'),SEC:n(2)}},'Lyric');
 $('tCam').onclick=()=>addEvent({type:'cam_glidewho',fields:{W:'boyfriend',E:'quadOut'},inputs:{SEC:n(.6)}},'Camera move');
 $('tSong').onchange=e=>setSongName(e.target.value);
 $('tBpm').onchange=e=>{project.song.bpm=Math.min(400,Math.max(20,+e.target.value||120));store();if(run?.song)stop();songChanged();};
@@ -1706,9 +1867,95 @@ $('mute').onchange=e=>{
 };
 document.addEventListener('keydown',e=>{
   if(!(e.ctrlKey||e.metaKey)||!$('home').hidden)return;
+  if(e.key.toLowerCase()==='f'){e.preventDefault();$('find').focus();$('find').select();return;}
   if(e.key.toLowerCase()==='s'){e.preventDefault();saveProject().catch(err=>alert(err.message));}
   else if(e.key==='Enter'){e.preventDefault();play();}
 });
+
+/* ---------- block search ---------- */
+let index=null;
+function buildIndex(){
+  const w=new Blockly.Workspace();index=[];
+  Blockly.Events.disable();
+  try{
+    for(const c of toolbox.contents)for(const item of c.contents||[]){
+      const b=Blockly.serialization.blocks.append({type:item.type,inputs:item.inputs,extraState:item.extraState},w);
+      const label=b.toString().replace(/\s+/g,' ');
+      index.push({item,label,colour:b.getColour(),text:(c.name+' '+label+' '+item.type).toLowerCase()});
+      b.dispose();
+    }
+  }finally{Blockly.Events.enable();w.dispose();}
+}
+function search(){
+  if(!index)buildIndex();
+  const words=$('find').value.toLowerCase().split(/\s+/).filter(Boolean),box=$('found');
+  box.innerHTML='';box.hidden=!words.length;if(!words.length)return;
+  const hits=index.filter(x=>words.every(w=>x.text.includes(w))).slice(0,30);
+  if(!hits.length)box.textContent='No block matches. Try a word like move, text or sound.';
+  for(const h of hits){const b=document.createElement('button');b.textContent=h.label;b.style.borderLeftColor=h.colour;b.onclick=()=>insert(h.item);box.append(b);}
+}
+/* put the block after the selected one, inside the selected event, or in the middle of the view */
+function insert(item){
+  const at=picked&&ws.getBlockById(picked);
+  Blockly.Events.setGroup(true);
+  const b=Blockly.serialization.blocks.append({type:item.type,inputs:item.inputs,extraState:item.extraState},ws,{recordUndo:true});
+  let joined=false;
+  if(at&&b.previousConnection){
+    const into=at.getInput('DO')?.connection,c=DEFS[at.type]?.kind==='hat'?into:at.nextConnection;
+    if(c){const after=c.targetBlock();c.connect(b.previousConnection);if(after&&b.nextConnection)b.nextConnection.connect(after.previousConnection);joined=true;}
+  }
+  if(!joined){const v=ws.getMetricsManager().getViewMetrics(true),xy=b.getRelativeToSurfaceXY();b.moveBy(v.left+v.width*.3-xy.x,v.top+v.height*.3-xy.y);}
+  Blockly.Events.setGroup(false);
+  $('find').value='';$('found').hidden=true;snapshot();refresh();b.select();picked=b.id;
+  if(!joined&&DEFS[item.type]?.kind!=='hat')toast(b.previousConnection?'Block added. Drag it under a yellow event block so it runs.':'Block added. Drag it into a round or pointed hole.');
+}
+$('find').oninput=search;
+$('find').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('found').querySelector('button')?.click();}else if(e.key==='Escape'){$('find').value='';search();$('find').blur();}};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#found,#find'))$('found').hidden=true;});
+
+/* ---------- ready-made scripts ---------- */
+const blk=(type,fields={},inputs={},extra={})=>({type,fields,inputs,...extra});
+const vr=name=>({id:(ws.getVariableMap().getVariable(name)||ws.getVariableMap().createVariable(name)).getId()});
+const getv=v=>({block:blk('variables_get',{VAR:v})});
+const nb=v=>({block:blk('math_number',{NUM:v})});
+const str=v=>({block:blk('text',{TEXT:v})});
+const join=(a,b)=>({block:blk('text_join',{},{ADD0:a,ADD1:b},{extraState:{itemCount:2}})});
+const stack=(type,list,fields={})=>hat(type,0,0,list,fields);
+const READY={
+  back:['Back to main menu (Esc)',()=>[stack('ev_control',[blk('sd_menu',{N:'cancel'}),blk('gm_screen',{S:'MainMenuState'})],{C:'BACK'})]],
+  menu:['Menu from a list (arrows + Enter)',()=>{
+    const pick=vr('choice'),item=()=>({block:blk('ls_get',{L:'options'},{I:getv(pick)})});
+    const show=()=>blk('tx_set',{S:'menuText'},{TXT:join(str('> '),item())});
+    const move=(key,by,edge,to,op)=>stack('ev_control',[blk('math_change',{VAR:pick},{DELTA:nb(by)}),
+      blk('controls_if',{},{IF0:{block:blk('logic_compare',{OP:op},{A:getv(pick),B:edge})},DO0:{block:blk('variables_set',{VAR:pick},{VALUE:to})}}),
+      show(),blk('sd_menu',{N:'scroll'})],{C:key});
+    const count=()=>({block:blk('ls_len',{L:'options'})});
+    return [stack('ev_create',[blk('ls_fill',{L:'options'},{V:str('play,options,credits')}),blk('variables_set',{VAR:pick},{VALUE:nb(1)}),
+        blk('tx_new',{S:'menuText'},{TXT:str(''),SZ:nb(64),X:nb(420),Y:nb(330)}),show()]),
+      move('UP_P',-1,nb(1),count(),'LT'),move('DOWN_P',1,count(),nb(1),'GT'),
+      stack('ev_control',[blk('sd_menu',{N:'confirm'}),blk('ad_note',{T:'do something with the picked item here'}),blk('ad_trace',{},{V:item()})],{C:'ACCEPT'})];
+  }],
+  score:['Score counter (press Space)',()=>{
+    const v=vr('score');
+    return [stack('ev_create',[blk('variables_set',{VAR:v},{VALUE:nb(0)}),blk('tx_new',{S:'scoreText'},{TXT:str('Score: 0'),SZ:nb(40),X:nb(40),Y:nb(40)})]),
+      stack('ev_key',[blk('math_change',{VAR:v},{DELTA:nb(1)}),blk('tx_set',{S:'scoreText'},{TXT:join(str('Score: '),getv(v))})],{K:'SPACE',H:'justPressed'})];
+  }],
+  beat:['Bump the camera on the beat',()=>[stack('ev_beat',[blk('fx_bump',{},{V:nb(.03)})]),...(project.states[cur].type==='song'?[]:[stack('ev_update',[blk('fx_zoomback')])])]],
+  hey:['Boyfriend says hey (gameplay)',()=>[stack('ev_nbeat',[blk('ps_anim',{W:'boyfriend',A:'hey'})],{N:16})],true]
+};
+for(const [k,[label]] of Object.entries(READY))$('ready').add(new Option(label,k));
+$('ready').onchange=e=>{
+  const [label,make,needsSong]=READY[e.target.value]||[];e.target.value='';if(!make)return;
+  if(needsSong)ensureSongState();
+  Blockly.Events.setGroup(true);
+  let y=Math.max(0,...ws.getTopBlocks(false).map(b=>b.getBoundingRectangle().bottom))+40,first=null;
+  for(const json of make()){
+    const b=Blockly.serialization.blocks.append({...json,x:20,y},ws,{recordUndo:true});
+    first=first||b;y=b.getBoundingRectangle().bottom+40;
+  }
+  Blockly.Events.setGroup(false);
+  snapshot();refresh();ws.centerOnBlock(first.id);toast(`Added “${label}”. Change anything you like, or press Undo.`);
+};
 
 /* ---------- tabs and startup ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
