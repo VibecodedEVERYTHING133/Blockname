@@ -173,10 +173,12 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
     <output id="tPos">step 0</output>
     <label>Snap <select id="tSnap"><option value="1">step</option><option value="4" selected>beat</option><option value="16">measure</option></select></label>
     <button id="tAdd" class="hot" title="Add an event block at the white line">+ Event here</button>
+    <button id="tCam" title="Add a camera move at the white line">+ Camera here</button>
     <button id="tOut" title="Zoom out">－</button><button id="tIn" title="Zoom in">＋</button>
     <span class="sp"></span>
     <label>Song <input type="text" id="tSong" size="11" placeholder="name" list="tSongs"></label><datalist id="tSongs"></datalist>
     <label>BPM <input type="number" id="tBpm" min="20" max="400" step="any" style="width:76px"></label>
+    <button id="tTap" title="Play the song and click in time to set the BPM">Tap BPM</button>
     <label class="btn" title="Your song's instrumental (.ogg)">Music<input type="file" id="tInst" accept=".ogg" hidden></label>
     <label class="btn" title="Optional vocals (.ogg)">Voices<input type="file" id="tVoices" accept=".ogg" hidden></label>
     <label class="btn" title="Optional Codename Engine chart (.json)">Chart<input type="file" id="tChart" accept=".json" hidden></label>
@@ -200,6 +202,7 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
     <p>Just for trying out. They never replace your project unless you choose to keep one.</p>
     <div class="cards">
       <button class="card" data-ex="song"><b>Gameplay effects</b><small>Make the characters and arrows react to notes</small></button>
+      <button class="card" data-ex="camera"><b>Camera moves</b><small>Pan, zoom and tilt the camera during a song</small></button>
       <button class="card" data-ex="menu"><b>Simple menu</b><small>Move with the arrows, pick with Enter</small></button>
       <button class="card" data-ex="clicker"><b>Clicker game</b><small>Click a button to score points</small></button>
       <button class="card" data-ex="popup"><b>Popup window</b><small>Open and close a substate</small></button>
@@ -255,7 +258,7 @@ function def(cat,type,msg,args,kind,gen){
 }
 function cat(name,c){CATS[name]={c,items:[]};}
 cat('Events','#c99400'); cat('Control','#d9822b'); cat('Sprites','#7a5cff'); cat('Text','#b04fd0');
-cat('Motion','#e85d4c'); cat('PlayState','#d6336c'); cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a');
+cat('Motion','#e85d4c'); cat('Camera','#0f9d9a'); cat('PlayState','#d6336c'); cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a');
 
 /* ----- events: gen returns [callback, guard] ----- */
 const KEYS=['SPACE','ENTER','ESCAPE','SHIFT','UP','DOWN','LEFT','RIGHT',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),'ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'];
@@ -390,12 +393,31 @@ def('PlayState','ps_hud','show sprite %S on the HUD (stays on screen)',[T('S','b
 def('PlayState','ps_behind','put sprite %S behind the characters',[T('S','box')],'st',(f,l,g)=>{song(g);const s=g.spr(f.S);return l==='hx'?`remove(${s});\ninsert(members.indexOf(gf != null ? gf : dad), ${s});`:`R.behind(${s});`;});
 def('PlayState','ps_info','song %A',[D('A',[['score','songScore'],['misses','misses'],['combo','combo'],['health','health']])],'value',(f,l,g)=>{song(g);return l==='hx'?f.A:`R.game.${f.A}`;});
 
+/* ----- camera ----- */
+const isSong=g=>g.type==='song';
+const camWho=(g,l,w)=>g.spr(w);
+const lockCam=(g,l)=>{if(!isSong(g))return '';g.camLock=true;return l==='hx'?'camLock = true;\n':'';};
+const songOnly=(g,what)=>{if(!isSong(g))g.warn(`“${what}” only works when Type is “Gameplay (Play State)”.`);};
+/* x, y = the point shown in the middle of the screen */
+def('Camera','cam_look','camera look at %W',[D('W',WHO)],'st',(f,l,g)=>{songOnly(g,'camera look at');const w=camWho(g,l,f.W);if(l==='js')return `R.cam.look(${w});`;return lockCam(g,l)+`if (${w} != null) {\n\tvar point = ${w}.getCameraPosition();\n\tcamFollow.setPosition(point.x, point.y);\n}`;});
+def('Camera','cam_glidewho','camera glide to %W over %SEC seconds ease %E',[D('W',WHO),V('SEC',0.6),D('E',EASES)],'st',(f,l,g)=>{songOnly(g,'camera glide to');const w=camWho(g,l,f.W);if(l==='js')return `R.cam.glideTo(${w},${f.SEC},${q(f.E)});`;return lockCam(g,l)+`if (${w} != null) {\n\tvar point = ${w}.getCameraPosition();\n\tFlxTween.tween(camFollow, {x: point.x, y: point.y}, ${f.SEC}, {ease: FlxEase.${f.E}});\n}`;});
+def('Camera','cam_to','camera move to x %X y %Y',[V('X',640),V('Y',360)],'st',(f,l,g)=>{if(l==='js')return `R.cam.to(${f.X},${f.Y});`;return isSong(g)?lockCam(g,l)+`camFollow.setPosition(${f.X}, ${f.Y});`:`FlxG.camera.scroll.set((${f.X}) - FlxG.width / 2, (${f.Y}) - FlxG.height / 2);`;});
+def('Camera','cam_by','camera move by x %X y %Y',[V('X',100),V('Y',0)],'st',(f,l,g)=>{if(l==='js')return `R.cam.by(${f.X},${f.Y});`;return isSong(g)?lockCam(g,l)+`camFollow.setPosition(camFollow.x + (${f.X}), camFollow.y + (${f.Y}));`:`FlxG.camera.scroll.set(FlxG.camera.scroll.x + (${f.X}), FlxG.camera.scroll.y + (${f.Y}));`;});
+def('Camera','cam_glide','camera glide to x %X y %Y over %SEC seconds ease %E',[V('X',900),V('Y',360),V('SEC',1),D('E',EASES)],'st',(f,l,g)=>{if(l==='js')return `R.cam.glide(${f.X},${f.Y},${f.SEC},${q(f.E)});`;return isSong(g)?lockCam(g,l)+`FlxTween.tween(camFollow, {x: ${f.X}, y: ${f.Y}}, ${f.SEC}, {ease: FlxEase.${f.E}});`:`FlxTween.tween(FlxG.camera.scroll, {x: (${f.X}) - FlxG.width / 2, y: (${f.Y}) - FlxG.height / 2}, ${f.SEC}, {ease: FlxEase.${f.E}});`;});
+def('Camera','cam_zoom','camera zoom to %V over %SEC seconds ease %E',[V('V',1.3),V('SEC',0.5),D('E',EASES)],'st',(f,l,g)=>{if(l==='js')return `R.cam.zoom(${f.V},${f.SEC},${q(f.E)});`;return isSong(g)?`FlxTween.tween(PlayState.instance, {defaultCamZoom: ${f.V}}, ${f.SEC}, {ease: FlxEase.${f.E}, onUpdate: function(twn) { FlxG.camera.zoom = defaultCamZoom; }});`:`FlxTween.tween(FlxG.camera, {zoom: ${f.V}}, ${f.SEC}, {ease: FlxEase.${f.E}});`;});
+def('Camera','cam_rotate','camera tilt to %V degrees over %SEC seconds ease %E',[V('V',10),V('SEC',0.5),D('E',EASES)],'st',(f,l)=>l==='js'?`R.cam.rotate(${f.V},${f.SEC},${q(f.E)});`:`FlxTween.tween(FlxG.camera, {angle: ${f.V}}, ${f.SEC}, {ease: FlxEase.${f.E}});`);
+def('Camera','cam_speed','camera follow speed %V (small = smooth, 1 = instant)',[V('V',0.04)],'st',(f,l)=>l==='js'?`R.cam.speed(${f.V});`:`FlxG.camera.followLerp = ${f.V};`);
+def('Camera','cam_lean','camera lean toward the note by %V pixels (inside a note event)',[V('V',30)],'st',(f,l,g)=>{songOnly(g,'camera lean');if(!g.note)g.warn('“camera lean” must be inside a “hits a note” or “misses a note” event.');if(l==='js')return g.note?`R.cam.lean(event.direction,${f.V});`:'';return g.note?`cameraFocusOffset.set([-1, 0, 0, 1][event.direction] * (${f.V}), [0, 1, -1, 0][event.direction] * (${f.V}));`:'';});
+def('Camera','cam_follow','camera follow sprite %S',[T('S','box')],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return `R.cam.follow(${s});`;return isSong(g)?lockCam(g,l)+`camFollow.setPosition(${s}.x + ${s}.width / 2, ${s}.y + ${s}.height / 2);`:`FlxG.camera.follow(${s});`;});
+def('Camera','cam_release','give the camera back (stop controlling it)',[],'st',(f,l,g)=>{if(l==='js')return 'R.cam.release();';if(isSong(g)){g.camLock=true;return 'camLock = false;\ncameraFocusOffset.set(0, 0);';}return 'FlxG.camera.follow(null);';});
+def('Camera','cam_reset','reset the camera (position, tilt, zoom)',[],'st',(f,l,g)=>{if(l==='js')return 'R.cam.reset();';return isSong(g)?(g.camLock=true,'camLock = false;\ncameraFocusOffset.set(0, 0);\nFlxG.camera.angle = 0;'):'FlxG.camera.follow(null);\nFlxG.camera.scroll.set(0, 0);\nFlxG.camera.angle = 0;\nFlxG.camera.zoom = 1;';});
+
 /* ---------- code generation ---------- */
 const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
 const ENGINE={boyfriend:'boyfriend',bf:'boyfriend',dad:'dad',opponent:'dad',girlfriend:'gf',gf:'gf',camhud:'camHUD',camgame:'camGame'};
 const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
-const CALLBACKS=['create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
+const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
 function generate(ws,st,lang){
   const g={type:st.type,sprites:new Map(),made:new Set(),imports:new Set(),mouse:false,warnings:new Set(),loops:0,
     spr(n,make){
@@ -475,8 +497,10 @@ function generate(ws,st,lang){
       let [cb,guard]=custom_hat(b);
       /* engine states build their own objects after "create", so additions go in postCreate */
       if((st.type==='override'||st.type==='song')&&cb==='create')cb='postCreate';
+      g.note=['onPlayerHit','onDadHit','onPlayerMiss'].includes(cb);
       let body=stmts(b,'DO');
       if(!body)continue;
+      g.note=false;
       if(guard)body=`if (${guard}) {\n${indent(body)}}\n`;
       (events[cb]=events[cb]||[]).push(body);
     } else if(b.type==='procedures_defnoreturn'||b.type==='procedures_defreturn'){
@@ -491,6 +515,7 @@ function generate(ws,st,lang){
     for(const a of d.args)f[a.n]=a.t==='field_number'?Number(b.getFieldValue(a.n))||0:String(b.getFieldValue(a.n));
     return d.gen(f,lang,g);
   }
+  if(g.camLock&&hx){(events.onCameraMove=events.onCameraMove||[]).push('if (camLock) event.cancel();\n');}
   if(loose)g.warn(`${loose} block stack(s) are not under an Events block, so they never run.`);
   for(const [id,name] of g.sprites)if(!g.made.has(id))g.warn(`Sprite “${name}” is used but this state never creates it.`);
 
@@ -502,10 +527,11 @@ function generate(ws,st,lang){
 
   const vars=ws.getVariableMap().getAllVariables().map(v=>ident(v.getName(),'v_'));
   const decl=[];
+  if(g.camLock&&hx)decl.push('var camLock = false;');
   if(st.type==='substate'&&hx)decl.push('var subCam;');
   for(const v of vars)decl.push(`${hx?'var':'let'} ${v} = 0;`);
   for(const s of g.sprites.keys())decl.push(`${hx?'var':'let'} ${s};`);
-  const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep',measureHit:'curMeasure',onPlayerHit:'event',onDadHit:'event',onPlayerMiss:'event'};
+  const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep',measureHit:'curMeasure',onPlayerHit:'event',onDadHit:'event',onPlayerMiss:'event',onCameraMove:'event'};
   const fns=CALLBACKS.filter(k=>events[k]).map(k=>`function ${k}(${sig[k]||''}) {\n${indent(events[k].join(''))}}`);
   const head=hx?[`// ${st.name}.hx  (made with Blockname)`,...[...g.imports].map(i=>`import ${i};`)].join('\n'):'"use strict";';
   let code=[head,decl.join('\n'),...funcs,...fns].filter(Boolean).join('\n\n')+'\n';
@@ -520,7 +546,7 @@ const custom=(name,c,extra=[])=>({kind:'category',name,colour:c,contents:[...CAT
 const toolbox={kind:'categoryToolbox',contents:[
   custom('Events',CATS.Events.c),
   custom('Control',CATS.Control.c,[bl('controls_if'),bl('controls_if',{extraState:{hasElse:true}}),bl('controls_repeat_ext',{inputs:{TIMES:num(5)}})]),
-  custom('Sprites',CATS.Sprites.c),custom('Motion',CATS.Motion.c),{...custom('PlayState',CATS.PlayState.c),name:'Play State'},custom('Text',CATS.Text.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),
+  custom('Sprites',CATS.Sprites.c),custom('Motion',CATS.Motion.c),custom('Camera',CATS.Camera.c),{...custom('PlayState',CATS.PlayState.c),name:'Play State'},custom('Text',CATS.Text.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),
   custom('Game',CATS.Game.c),custom('Sensing',CATS.Sensing.c),
   {kind:'category',name:'Operators',colour:'#3d9a3d',contents:[bl('math_number'),bl('math_arithmetic',{inputs:{A:num(1),B:num(1)}}),bl('math_random_int',{inputs:{FROM:num(1),TO:num(10)}}),bl('math_modulo'),bl('math_round'),bl('logic_compare'),bl('logic_operation'),bl('logic_negate'),bl('logic_boolean'),bl('text'),bl('text_join')]},
   {kind:'category',name:'Variables',colour:'#e06a2c',custom:'VARIABLE'},
@@ -621,6 +647,16 @@ function songExample(){
     hat('ev_nbeat',640,20,[b('fx_bump',{},{V:num(.04)}),b('mo_spin',{S:'light'},{A:num(360),SEC:num(.5)})],{N:4}),
   ]}}}]};
 }
+function cameraExample(){
+  const b=(type,fields={},inputs={})=>({type,fields,inputs});
+  const at=(step,y,list)=>hat('ev_atstep',y,20,list,{N:step});
+  return {mod:'Example Camera',song:{name:'',bpm:120},states:[{...blank('CameraMoves'),type:'song',blocks:{blocks:{languageVersion:0,blocks:[
+    at(16,20,[b('cam_glidewho',{W:'dad',E:'quadOut'},{SEC:num(.8)}),b('cam_zoom',{E:'quadOut'},{V:num(1.1),SEC:num(.8)})]),
+    at(32,180,[b('cam_glidewho',{W:'boyfriend',E:'quadOut'},{SEC:num(.8)}),b('cam_rotate',{E:'quadOut'},{V:num(6),SEC:num(.8)})]),
+    at(48,340,[b('cam_rotate',{E:'quadOut'},{V:num(0),SEC:num(.5)}),b('cam_zoom',{E:'quadOut'},{V:num(.75),SEC:num(.5)}),b('cam_release')]),
+    hat('ps_hit',500,20,[b('cam_lean',{},{V:num(30)})],{D:'-1'}),
+  ]}}}]};
+}
 function store(){if(trying)return;try{localStorage.setItem('stateblocks',JSON.stringify(project));}catch(e){}}
 function snapshot(){if(!loading)project.states[cur].blocks=Blockly.serialization.workspaces.save(ws);}
 function withState(i,fn){ /* generate code for a state that may not be on screen */
@@ -666,7 +702,7 @@ $('bAdd').onclick=()=>{snapshot();let n=2;while(project.states.some(s=>s.name===
 $('bDel').onclick=()=>{if(project.states.length<2){alert('A project needs at least one state.');return;}if(!confirm('Delete this state and its blocks?'))return;project.states.splice(cur,1);show(0);};
 
 /* ---------- home, new project, examples ---------- */
-const EXAMPLES={song:songExample,menu:example,clicker:clickerExample,popup:popupExample};
+const EXAMPLES={camera:cameraExample,song:songExample,menu:example,clicker:clickerExample,popup:popupExample};
 const starter=()=>({mod:'My Mod',song:{name:'',bpm:120},states:[{...blank('MyMenu'),blocks:{blocks:{languageVersion:0,blocks:[{type:'ev_create',x:40,y:40}]}}}]});
 function saved(){try{return valid(JSON.parse(localStorage.getItem('stateblocks')));}catch(e){return null;}}
 /* "has work" = anything beyond the empty starter, so we only ask before real loss */
@@ -833,6 +869,10 @@ function obj(kind,x,y,w,h,extra){
     screenCenter(a){if(a!=='Y')this.x=(1280-this.width)/2;if(a!=='X')this.y=(720-this.height)/2;}
   };
 }
+function drawWorld(l,list){
+  const dx=l.R.camera.x-l.R.home.x,dy=l.R.camera.y-l.R.home.y;
+  for(const o of list){const k=1-(o.scroll??1);cx.save();cx.translate(dx*k,dy*k);draw(o);cx.restore();}
+}
 function draw(o){
   if(!o||!o.visible||o.alpha<=0||o.flickOff)return;
   const [w,h]=o.size();
@@ -876,16 +916,27 @@ function setupSong(layer){
   for(const e of stage?.querySelector('stage')?.children||[]){
     if(e.tagName!=='sprite'){list=front;continue;}
     const name=`images/${folder}${e.getAttribute('sprite')}`,img=find(name+'.png');
-    if(img){const o=obj('image',+e.getAttribute('x')||0,+e.getAttribute('y')||0,100,100,{img,atlas:name+'.xml'});(e.getAttribute('name')==='stageCurtains'?front:back).push(o);}
+    if(img){const o=obj('image',+e.getAttribute('x')||0,+e.getAttribute('y')||0,100,100,{img,atlas:name+'.xml',scroll:+(e.getAttribute('scroll')??1)});(e.getAttribute('name')==='stageCurtains'?front:back).push(o);}
   }
   const gf=character('gf',400,130,'girlfriend'),dad=character('dad',100,100,'dad'),boyfriend=character('bf',770,100,'boyfriend');
   layer.game={health:1,defaultCamZoom:0.75,scrollSpeed:2,songScore:0,misses:0,combo:0};
   layer.engine={gf,dad,boyfriend,camHUD:{alpha:1,x:0,y:0,angle:0},camGame:{alpha:1,x:0,y:0,angle:0}};
   layer.arrows={cpu:[0,1,2,3].map(i=>arrow(90+i*112,i)),player:[0,1,2,3].map(i=>arrow(730+i*112,i))};
   layer.objs=[...back,gf,dad,boyfriend,...front];
+  layer.turn=-1;Object.assign(layer.R.home,{x:690,y:470});Object.assign(layer.R.camera,{x:690,y:470,zoom:layer.game.defaultCamZoom});
 }
 function arrow(x,dir){return obj('rect',x,40,96,96,{fill:['#ff4fa3','#38d9ff','#3ddc84','#ffd166'][dir],dir,press:0});}
 const SING=['singLEFT','singDOWN','singUP','singRIGHT'];
+/* like the game: the camera trails a point, and the chart says whose turn it is */
+function moveCam(l,dt){
+  const R=l.R,c=R.cam,cm=R.camera,k=1-Math.pow(1-Math.min(.999,c.lerp),dt*60);
+  if(l.game){
+    const who=[l.engine.dad,l.engine.boyfriend,l.engine.gf][l.turn];
+    if(!c.locked)c.target=who?c.centre(who):{...R.home};
+    const t=c.sprite?c.centre(c.sprite):c.target||R.home;
+    cm.x+=(t.x+c.off.x-cm.x)*k;cm.y+=(t.y+c.off.y-cm.y)*k;
+  } else if(c.sprite){const t=c.centre(c.sprite);cm.x+=(t.x-cm.x)*k;cm.y+=(t.y-cm.y)*k;}
+}
 function playStep(l){
   const g=l.game,e=l.engine;
   ['LEFT','DOWN','UP','RIGHT'].forEach((k,d)=>{
@@ -902,6 +953,7 @@ function playerHit(l,d){
   l.s.onPlayerHit?.({direction:d});
 }
 function playBeat(l,beat){
+  if(!tl.cams.length)l.turn=Math.floor(beat/8)%2; /* no chart: swap sides every two measures */
   const e=l.engine,d=Math.floor(Math.random()*4);
   if(!tl.notes.length){e.dad.playAnim(SING[d]);l.arrows.cpu[d].press=.15;l.s.onDadHit?.({direction:d});}
   for(const c of [e.gf,e.boyfriend])if(!(c.hold>0)&&c.anims.idle){c.anim='idle';c.time=0;}
@@ -916,8 +968,8 @@ function drawArrow(a){
 }
 function drawSong(l,sx,sy){
   const z=l.R.camera.zoom,cg=l.engine.camGame,hud=l.engine.camHUD;
-  cx.save();cx.globalAlpha=1;cx.translate(640+sx+cg.x,360+sy+cg.y);cx.rotate(cg.angle*Math.PI/180);cx.scale(z,z);cx.translate(-690,-470);
-  for(const o of l.objs)if(!o.hud){const a=o.alpha;o.alpha=a*cg.alpha;draw(o);o.alpha=a;}
+  cx.save();cx.globalAlpha=1;cx.translate(640+sx+cg.x,360+sy+cg.y);cx.rotate(cg.angle*Math.PI/180);cx.rotate(l.R.camera.angle*Math.PI/180);cx.scale(z,z);cx.translate(-l.R.camera.x,-l.R.camera.y);
+  for(const o of l.objs)if(!o.hud){const a=o.alpha;o.alpha=a*cg.alpha;drawWorld(l,[o]);o.alpha=a;}
   cx.restore();
   cx.save();cx.translate(hud.x,hud.y);cx.translate(640,360);cx.rotate(hud.angle*Math.PI/180);cx.translate(-640,-360);
   for(const o of l.objs)if(o.hud){const a=o.alpha;o.alpha=a*hud.alpha;draw(o);o.alpha=a;}
@@ -932,10 +984,10 @@ function drawSong(l,sx,sy){
 }
 
 function api(layer){
-  const R={width:1280,height:720,mouse,camera:{zoom:1},curBeat:0,curStep:0,curMeasure:0,data:layer.data,save:run.save,
+  const R={width:1280,height:720,mouse,camera:{zoom:1,angle:0,x:640,y:360},curBeat:0,curStep:0,curMeasure:0,home:{x:640,y:360},data:layer.data,save:run.save,
     key:(k,m)=>m==='pressed'?keys.down.has(k):m==='justReleased'?keys.up.has(k):keys.just.has(k),
     control:c=>keys.just.has({ACCEPT:'ENTER',BACK:'ESCAPE',UP_P:'UP',DOWN_P:'DOWN',LEFT_P:'LEFT',RIGHT_P:'RIGHT'}[c]),
-    over:o=>!!o&&o.visible&&mouse.x>=o.x&&mouse.x<=o.x+o.width&&mouse.y>=o.y&&mouse.y<=o.y+o.height,
+    over:o=>{if(!o||!o.visible)return false;const c=R.camera,k=o.hud?0:(o.scroll??1),x=o.hud?mouse.x:(mouse.x-640)/c.zoom+640+(c.x-R.home.x)*k,y=o.hud?mouse.y:(mouse.y-360)/c.zoom+360+(c.y-R.home.y)*k;return x>=o.x&&x<=o.x+o.width&&y>=o.y&&y<=o.y+o.height;},
     rect:(x,y,w,h,fill)=>obj('rect',x,y,w,h,{fill}),
     image(x,y,name){const p=`images/${name}`,img=find(p+'.png');return img?obj('image',x,y,400,250,{img,atlas:p+'.xml'}):obj('rect',x,y,name==='menus/menuBG'?1280:400,name==='menus/menuBG'?720:250,{label:name});},
     char:(x,y,n)=>obj('rect',x,y,250,350,{label:'character: '+n,fill:'#1f7a8c'}),
@@ -954,6 +1006,24 @@ function api(layer){
     jiggle(o,v,sec){if(o)o.jig={v,left:sec};},
     pop(o,v){if(!o)return;const b=o._s;o._s=b+v;R.tween(o,'_s',b,.3,'quadOut');},
     elapsed:0,
+    cam:{locked:false,target:null,lerp:.04,off:{x:0,y:0},sprite:null,
+      centre:o=>({x:o.x+o.width/2,y:o.y+o.height/2}),
+      take(){this.locked=true;this.sprite=null;R.cancel(this.aim());},
+      /* songs glide an aim point the camera trails; menus move the camera itself */
+      aim(){return layer.game?(this.target=this.target||{x:R.camera.x,y:R.camera.y}):R.camera;},
+      to(x,y){this.take();Object.assign(this.aim(),{x:+x,y:+y});},
+      by(x,y){const a=this.aim();this.to(a.x+ +x,a.y+ +y);},
+      glide(x,y,sec,ease){this.take();const a=this.aim();R.tween(a,'x',+x,sec,ease);R.tween(a,'y',+y,sec,ease);},
+      look(o){if(!o)return;const p=this.centre(o);this.to(p.x,p.y);},
+      glideTo(o,sec,ease){if(!o)return;const p=this.centre(o);this.glide(p.x,p.y,sec,ease);},
+      zoom(v,sec,ease){if(layer.game)R.tween(layer.game,'defaultCamZoom',+v,sec,ease);else R.tween(R.camera,'zoom',+v,sec,ease);},
+      rotate(v,sec,ease){R.tween(R.camera,'angle',+v,sec,ease);},
+      speed(v){this.lerp=Math.min(1,Math.max(.001,+v));},
+      lean(d,v){this.off={x:[-1,0,0,1][d]*v,y:[0,1,-1,0][d]*v};},
+            follow(o){this.release();this.sprite=o;},
+      release(){this.locked=false;this.sprite=null;this.off={x:0,y:0};},
+      reset(){this.release();R.cancel(R.camera);R.camera.angle=0;if(!layer.game)Object.assign(R.camera,{x:640,y:360,zoom:1});}
+    },
     engine:n=>layer.engine?.[n],
     get game(){return layer.game||{};},
     hud(o){if(o)o.hud=true;},
@@ -1037,6 +1107,7 @@ function frame(now){
     for(const o of top.objs)if(o.jig&&(o.jig.left-=dt)<=0)o.jig=null;
     R.elapsed=dt;
     if(top.game)playStep(top);
+    moveCam(top,dt);
     for(const f of top.flickers){f.left-=dt;f.o.flickOff=f.left>0&&Math.floor(f.left/.06)%2===0;}
     top.flickers=top.flickers.filter(f=>f.left>0);
     top.objs.forEach(o=>o.time+=dt);
@@ -1063,8 +1134,9 @@ function render(dt){
   for(const l of run.layers){
     if(l.game){drawSong(l,sx,sy);continue;}
     const z=l.R.camera.zoom;
-    cx.save();cx.translate(640+sx,360+sy);cx.scale(z,z);cx.translate(-640,-360);
-    l.objs.forEach(draw);cx.restore();
+    const cm=l.R.camera;
+    cx.save();cx.translate(640+sx,360+sy);cx.rotate(cm.angle*Math.PI/180);cx.scale(z,z);cx.translate(-cm.x,-cm.y);
+    drawWorld(l,l.objs);cx.restore();
   }
   for(const f of run.fx){
     f.t=Math.min(1,f.t+dt/f.s);
@@ -1076,9 +1148,31 @@ $('bRun').onclick=play;
 $('bStop').onclick=()=>{stop();log('stopped');};
 
 /* ---------- song timeline ---------- */
-const tl={t:0,view:0,span:12,audio:null,voices:null,notes:[],changes:[],length:60,wave:null,key:'',markers:[],drag:null};
+const tl={t:0,view:0,span:12,audio:null,notes:[],cams:[],changes:[],length:60,wave:null,key:'',markers:[],drag:null};
 let tlWanted=false,ac=null;
 const songFile=p=>assets.get(p)||game.get(p);
+/* music and vocals start on the same sample of one audio clock, so they cannot drift apart,
+   and the playhead is read from that same clock */
+function songPlayer(blobs){
+  ac=ac||new AudioContext();
+  let buffers=[],sources=[],offset=0,startedAt=null,token=0;
+  const player={
+    duration:0,first:null,
+    ready:Promise.all(blobs.map(b=>b.arrayBuffer().then(a=>ac.decodeAudioData(a)))).then(d=>{buffers=d;player.first=d[0];player.duration=d[0].duration;}),
+    play(t){
+      this.stop();offset=t;const mine=token;
+      Promise.all([ac.resume(),this.ready]).then(()=>{
+        if(mine!==token)return;
+        startedAt=ac.currentTime+.05;
+        sources=buffers.map(buf=>{const src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start(startedAt,Math.min(offset,buf.duration));return src;});
+      }).catch(()=>toast('This browser could not play that audio file.'));
+    },
+    stop(){token++;startedAt=null;sources.forEach(x=>{try{x.stop();}catch(e){}});sources=[];},
+    /* stays put until the sound really starts; allows for the delay to the speakers */
+    get currentTime(){return startedAt===null?offset:offset+Math.max(0,ac.currentTime-startedAt-(ac.outputLatency||ac.baseLatency||0));}
+  };
+  return player;
+}
 const readJson=async p=>{const b=songFile(p);if(!b)return null;try{return JSON.parse((await b.text()).replace(/^\uFEFF/,''));}catch(e){return null;}};
 function tempo(chart){
   const list=[{time:0,step:0,bpm:project.song.bpm}];
@@ -1102,23 +1196,24 @@ async function songChanged(){
   if(meta&&!assets.has(dir+'song/Inst.ogg')&&+meta.bpm)project.song.bpm=+meta.bpm;
   const chart=name?await readJson(dir+'charts/normal.json')||await readJson(dir+'charts/hard.json'):null;
   if(id!==loadId)return;
-  tempo(chart);
+  tl.chart=chart;tempo(chart);
+  tl.cams=(chart?.events||[]).filter(e=>e.name==='Camera Movement').map(e=>({time:e.time/1000,who:+e.params?.[0]||0})).sort((a,b)=>a.time-b.time);
   tl.notes=(chart?.strumLines||[]).filter(x=>x.type===0||x.type===1).flatMap(x=>(x.notes||[]).map(n=>({time:n.time/1000,len:(n.sLen||0)/1000,dir:((n.id%4)+4)%4,player:x.type===1}))).sort((a,b)=>a.time-b.time);
   const inst=name&&songFile(dir+'song/Inst.ogg'),voices=name&&songFile(dir+'song/Voices.ogg');
   const key=[name,inst?.size,voices?.size].join('|');
   if(key!==tl.key){
     if(run?.song)stop();
     tl.key=key;tl.wave=null;tl.t=0;tl.view=0;tl.length=60;
-    const make=b=>{if(!b)return null;const a=new Audio(URL.createObjectURL(b));a.preload='auto';return a;};
-    tl.audio=make(inst);tl.voices=make(voices);
+    tl.audio?.stop();
+    tl.audio=inst?songPlayer(voices?[inst,voices]:[inst]):null;
     if(tl.audio){
-      const a=tl.audio;a.onloadedmetadata=()=>{if(a===tl.audio&&Number.isFinite(a.duration)){tl.length=a.duration;drawTimeline();}};
-      inst.arrayBuffer().then(buf=>(ac=ac||new AudioContext()).decodeAudioData(buf)).then(d=>{
-        if(key!==tl.key)return;
-        const ch=d.getChannelData(0),per=Math.floor(d.sampleRate/50),w=[];
+      const player=tl.audio;
+      player.ready.then(()=>{
+        if(player!==tl.audio)return;
+        const d=player.first,ch=d.getChannelData(0),per=Math.floor(d.sampleRate/50),w=[];
         for(let i=0;i<ch.length;i+=per){let m=0;for(let j=i;j<i+per&&j<ch.length;j+=8)m=Math.max(m,Math.abs(ch[j]));w.push(m);}
         tl.wave=w;tl.length=d.duration;drawTimeline();
-      }).catch(()=>{});
+      }).catch(()=>{if(player===tl.audio){tl.audio=null;toast('That audio file could not be read. Use an .ogg file.');}});
     }
   }
   if(!tl.audio)tl.length=Math.max(timeAt(512),(tl.notes[tl.notes.length-1]?.time||0)+4);
@@ -1154,15 +1249,16 @@ function cueSong(){
   if(tl.t>=tl.length-.05)tl.t=0;
   run.song={t:tl.t,note:tl.notes.findIndex(n=>n.time>=tl.t-.02)};if(run.song.note<0)run.song.note=tl.notes.length;
   run.step=Math.ceil(stepAt(tl.t)-.01)-1;
-  for(const a of [tl.audio,tl.voices])if(a){a.currentTime=tl.t;a.play().catch(()=>{});}
+  run.song.from=performance.now()-tl.t*1000;tl.audio?.play(tl.t);
   $('tPlay').textContent='❚❚ Pause';
 }
-function pauseSong(){tl.audio?.pause();tl.voices?.pause();$('tPlay').textContent='▶ Play';}
+function pauseSong(){tl.audio?.stop();$('tPlay').textContent='▶ Play';}
 function songTick(layer,dt){
   const s=run.song;
-  s.t=tl.audio&&!tl.audio.paused?tl.audio.currentTime:s.t+dt;
+  s.t=tl.audio?tl.audio.currentTime:(performance.now()-s.from)/1000; /* never add up frame times: slow frames would lose time */
   tl.t=s.t;
-  if(s.t>=tl.length||tl.audio?.ended){stop();log('song finished');return null;}
+  if(s.t>=tl.length){stop();log('song finished');return null;}
+  if(layer.game){let turn=-1;for(const c of tl.cams){if(c.time>s.t)break;turn=c.who;}layer.turn=turn;}
   while(s.note<tl.notes.length&&tl.notes[s.note].time<=s.t){
     const n=tl.notes[s.note++];if(!layer.game)continue;
     if(n.player){if($('tAuto').checked)playerHit(layer,n.dir);}
@@ -1249,14 +1345,26 @@ $('tPlay').onclick=()=>{if(run?.song){stop();return;}ensureSongState();play();};
 $('tStart').onclick=()=>{tl.view=0;seek(0);};
 $('tIn').onclick=()=>{tl.span=Math.max(3,tl.span/1.6);tl.view=Math.max(0,tl.t-tl.span*.3);drawTimeline();};
 $('tOut').onclick=()=>{tl.span=Math.min(120,tl.span*1.6);tl.view=Math.max(0,tl.t-tl.span*.3);drawTimeline();};
-$('tAdd').onclick=()=>{
+const addEvent=(child,what)=>{
   const step=snapStep(tl.t);ensureSongState();
   const low=Math.max(0,...ws.getTopBlocks(false).map(b=>b.getBoundingRectangle().bottom));
-  const b=Blockly.serialization.blocks.append({type:'ev_atstep',fields:{N:step},x:20,y:low+40,inputs:{DO:{block:{type:'fx_bump',inputs:{V:{shadow:{type:'math_number',fields:{NUM:0.05}}}}}}}},ws,{recordUndo:true});
-  snapshot();refresh();ws.centerOnBlock(b.id);toast(`Event added at step ${step}. Put any blocks inside it.`);
+  const b=Blockly.serialization.blocks.append({type:'ev_atstep',fields:{N:step},x:20,y:low+40,inputs:{DO:{block:child}}},ws,{recordUndo:true});
+  snapshot();refresh();ws.centerOnBlock(b.id);toast(`${what} added at step ${step}.`);
 };
+const n=v=>({shadow:{type:'math_number',fields:{NUM:v}}});
+$('tAdd').onclick=()=>addEvent({type:'fx_bump',inputs:{V:n(.05)}},'Event');
+$('tCam').onclick=()=>addEvent({type:'cam_glidewho',fields:{W:'boyfriend',E:'quadOut'},inputs:{SEC:n(.6)}},'Camera move');
 $('tSong').onchange=e=>setSongName(e.target.value);
 $('tBpm').onchange=e=>{project.song.bpm=Math.min(400,Math.max(20,+e.target.value||120));store();if(run?.song)stop();songChanged();};
+let taps=[];
+$('tTap').onclick=()=>{
+  const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];
+  taps.push(now);taps=taps.slice(-12);
+  if(taps.length<4){toast(`Keep tapping on the beat (${4-taps.length} more)`);return;}
+  const bpm=Math.round(60000*(taps.length-1)/(now-taps[0]));
+  project.song.bpm=Math.min(400,Math.max(20,bpm));$('tBpm').value=project.song.bpm;tempo(tl.chart);store();drawTimeline();
+  toast(`BPM set to ${project.song.bpm}. Keep tapping to fine-tune.`);
+};
 function addSongFile(input,target){
   $(input).onchange=async e=>{
     const f=e.target.files[0];e.target.value='';if(!f)return;
