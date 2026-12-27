@@ -109,6 +109,12 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
   </select></label>
   <label id="ovLab">Existing <select id="stOver"></select></label>
   <label id="songLab" title="Leave empty to run in every song">Only in song <input type="text" id="stSong" size="12" placeholder="every song"></label>
+  <span id="cast" style="display:contents">
+    <label>Player <select id="pBf"></select></label>
+    <label>Opponent <select id="pDad"></select></label>
+    <label>Girlfriend <select id="pGf"></select></label>
+  </span>
+  <label id="bgLab">Background <select id="pBg"></select></label>
   <label id="rdLab">Opens instead of <select id="stRedir">
     <option value="">nothing</option><option>TitleState</option><option>MainMenuState</option><option>FreeplayState</option><option>StoryMenuState</option>
   </select></label>
@@ -146,9 +152,9 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
       <p><b>Your own files.</b></p>
       <p>Add your own images (.png, plus .xml for animations) and audio (.ogg). They go into the mod .zip. In blocks, type the file name without the extension. Files in <code>images/</code> and <code>sounds/</code> can use subfolders, like <code>menus/menuBG</code>.</p>
       <div class="row">
-        <select id="aKind"><option value="images">images/</option><option value="sounds">sounds/</option><option value="music">music/</option></select>
+        <select id="aKind"><option value="images">images/</option><option value="sounds">sounds/</option><option value="music">music/</option><option value="data/characters">data/characters/</option><option value="data/stages">data/stages/</option></select>
         <input type="text" id="aSub" placeholder="subfolder (optional)" size="16">
-        <input type="file" id="aFile" multiple accept=".png,.xml,.ogg,.ini">
+        <input type="file" id="aFile" multiple accept=".png,.xml,.json,.ogg,.ini">
       </div>
       <ul class="files" id="aList"></ul>
     </div>
@@ -191,7 +197,7 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 6 (vocal sync fix)</small></p>
+    <p><small>Build 7 (girlfriend, character and background pickers)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -291,7 +297,7 @@ def('Sprites','sp_rect','create box %S width %W height %H colour %COL at x %X y 
 def('Sprites','sp_atlas','create animated sprite %S spritesheet %I at x %X y %Y',[T('S','logo'),T('I','menus/titlescreen/logo'),V('X',0),V('Y',0)],'st',(f,l,g)=>{const s=g.spr(f.S,true);return (l==='hx'?`${s} = new FunkinSprite(${f.X}, ${f.Y});\n${s}.frames = Paths.getFrames(${q(f.I)});`:`${s} = R.image(${f.X},${f.Y},${q(f.I)});`)+`\nadd(${s});`;});
 def('Sprites','sp_addanim','sprite %S add animation %A from prefix %P at %F fps loop %L',[T('S','logo'),T('A','idle'),T('P','logo bumpin'),N('F',24),D('L',[['yes','true'],['no','false']])],'st',(f,l,g)=>`${g.spr(f.S)}.animation.addByPrefix(${q(f.A)}, ${q(f.P)}, ${f.F}, ${f.L});`);
 def('Sprites','sp_play','sprite %S play animation %A',[T('S','logo'),T('A','idle')],'st',(f,l,g)=>`${g.spr(f.S)}.animation.play(${q(f.A)}, true);`);
-def('Sprites','sp_char','create character %S id %I at x %X y %Y facing as %P',[T('S','boyfriend'),T('I','bf'),V('X',700),V('Y',300),D('P',[['player','true'],['opponent','false']])],'st',(f,l,g)=>NEW(l,g,f.S,l==='hx'?`new Character(${f.X}, ${f.Y}, ${q(f.I)}, ${f.P})`:`R.char(${f.X},${f.Y},${q(f.I)})`));
+def('Sprites','sp_char','create character %S id %I at x %X y %Y facing as %P',[T('S','boyfriend'),T('I','bf'),V('X',700),V('Y',300),D('P',[['player','true'],['opponent','false']])],'st',(f,l,g)=>NEW(l,g,f.S,l==='hx'?`new Character(${f.X}, ${f.Y}, ${q(f.I)}, ${f.P})`:`R.char(${f.X},${f.Y},${q(f.I)},${f.P})`));
 def('Sprites','sp_icon','create health icon %S character %I at x %X y %Y',[T('S','icon'),T('I','bf'),V('X',100),V('Y',500)],'st',(f,l,g)=>{const s=g.spr(f.S,true);return (l==='hx'?`${s} = new HealthIcon(${q(f.I)});`:`${s} = R.icon(${q(f.I)});`)+`\n${s}.x = ${f.X};\n${s}.y = ${f.Y};\nadd(${s});`;});
 const PROPS=[['x','x'],['y','y'],['see-through (0 to 1)','alpha'],['angle','angle'],['visible','visible']];
 def('Sprites','sp_set','set %S %P to %V',[T('S','box'),D('P',PROPS),V('V',0)],'st',(f,l,g)=>`${g.spr(f.S)}.${f.P} = ${f.V};`);
@@ -526,6 +532,28 @@ function generate(ws,st,lang){
   }
   if(g.mouse&&hx)(events.create=events.create||[]).unshift('FlxG.mouse.visible = true;\n');
 
+  /* the pickers */
+  const picks=st.type==='song'&&hx?[[1,st.cast?.bf],[0,st.cast?.dad],[2,st.cast?.gf]].filter(x=>x[1]):[];
+  if(picks.length){
+    funcs.push(`/* swap one side's character. 0 = opponent, 1 = player, 2 = girlfriend */
+function useCharacter(kind, id) {
+\tfor (line in strumLines.members) {
+\t\tif (line.data.type != kind || line.characters.length == 0) continue;
+\t\tvar old = line.characters[0];
+\t\tvar spot = line.data.position != null ? line.data.position : ["dad", "boyfriend", "girlfriend"][kind];
+\t\tvar next = new Character(0, 0, id, stage.isCharFlipped(spot, kind == 1));
+\t\tstage.applyCharStuff(next, spot, 0);
+\t\tremove(old);
+\t\tline.characters[0] = next;
+\t}
+}`);
+    (events.postCreate=events.postCreate||[]).unshift(picks.map(([k,id])=>`useCharacter(${k}, ${q(id)});\n`).join(''));
+  }
+  if(st.bg&&(st.type==='state'||st.type==='substate')){
+    const bg=hx?`var pickedBg = new FunkinSprite().loadGraphic(Paths.image(${q(st.bg)}));\nadd(pickedBg);\n`:'';
+    if(bg)(events.create=events.create||[]).splice(st.type==='substate'?1:0,0,bg);
+  }
+
   const vars=ws.getVariableMap().getAllVariables().map(v=>ident(v.getName(),'v_'));
   const decl=[];
   if(g.camLock&&hx)decl.push('var camLock = false;');
@@ -562,6 +590,7 @@ const OVERRIDES=['MainMenuState','TitleState','FreeplayState','StoryMenuState','
 $('stOver').innerHTML=OVERRIDES.map(o=>`<option>${o}</option>`).join('');
 const clean=s=>String(s||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40)||'MyState';
 let project,cur=0,loading=false;
+const assetName=v=>String(v||'').replace(/[^A-Za-z0-9 _\-\/]/g,'').replace(/\.\./g,'').slice(0,80);
 const fileName=s=>s.type==='override'?s.over:s.name;
 const cleanSong=v=>String(v||'').toLowerCase().replace(/[^a-z0-9 _-]/g,'').trim().slice(0,60);
 const modPath=s=>s.type!=='song'?`data/states/${fileName(s)}.hx`:s.song?`songs/${s.song}/scripts/${s.name}.hx`:`songs/${s.name}.hx`;
@@ -673,6 +702,7 @@ function show(i){
   $('stateSel').innerHTML='';project.states.forEach((x,n)=>$('stateSel').add(new Option(fileName(x)+'.hx',n,false,n===i)));
   $('modName').value=project.mod;$('stName').value=s.name;$('stType').value=s.type;$('stOver').value=s.over;$('stRedir').value=s.redirect;
   $('stName').parentElement.hidden=s.type==='override';
+  refreshPickers();
   $('songLab').hidden=s.type!=='song';$('stSong').value=s.song||'';
   $('ovLab').hidden=s.type!=='override';$('rdLab').hidden=s.type!=='state';
   refresh();
@@ -683,6 +713,7 @@ function refresh(){
   const out=generate(ws,{...s,name:fileName(s)},'hx');
   const names=project.states.map(fileName);
   if(names.filter(n=>n===fileName(s)).length>1)out.warnings.push('Two states have the same file name. Rename one.');
+  if(s.type==='song'&&s.stage&&!(s.song&&assets.has(`songs/${s.song}/song/Inst.ogg`)))out.warnings.push('The background choice shows in the preview. In the game it only changes for your own song.');
   $('code').textContent=out.code;
   $('hint').hidden=/\bfunction /.test(out.code);
   $('warn').innerHTML='';out.warnings.forEach(w=>{const li=document.createElement('li');li.textContent=w;$('warn').append(li);});
@@ -735,7 +766,7 @@ $('bSave').onclick=()=>{snapshot();download(safeMod()+'.blockname.json',new Blob
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
   if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
-  return {mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
+  return {mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -760,13 +791,22 @@ async function buildZip(){
   for(const [path,blob] of assets)if(!path.startsWith('songs/')||(song&&path.startsWith(dir)))root.file(path,await blob.arrayBuffer());
   if(song&&assets.has(dir+'song/Inst.ogg')){ /* your own song: make sure the game has all it needs */
     root.file(dir+'meta.json',JSON.stringify({displayName:song,bpm:project.song.bpm,icon:'bf',color:'#FF4FA3',needsVoices:assets.has(dir+'song/Voices.ogg')},null,1));
-    if(!assets.has(dir+'charts/normal.json'))root.file(dir+'charts/normal.json',JSON.stringify(emptyChart()));
+    const chart=(assets.has(dir+'charts/normal.json')&&parseJson(await assets.get(dir+'charts/normal.json').text()))||emptyChart();
+    const picked=project.states.find(x=>x.type==='song'&&x.song===song&&(x.stage||Object.values(x.cast||{}).some(Boolean)));
+    if(picked){
+      if(picked.stage)chart.stage=picked.stage;
+      for(const line of chart.strumLines){const id=picked.cast?.[['dad','bf','gf'][line.type]];if(id)line.characters=[id];}
+    }
+    root.file(dir+'charts/normal.json',JSON.stringify(chart));
   }
   return zip.generateAsync({type:'blob'});
 }
 $('bZip').onclick=async()=>{try{download(safeMod()+'.zip',await buildZip());toast('Downloaded! Unzip it into your Codename Engine mods folder.');}catch(e){alert(e.message);}};
 
 /* ---------- assets (kept in IndexedDB) ---------- */
+const ownText=new Map();
+const parseJson=t=>{try{return JSON.parse(t.replace(/^\uFEFF/,''));}catch(e){return null;}};
+const textOf=p=>ownText.get(p)||gameText.get(p);
 const assets=new Map(),media=new Map(),game=new Map(),gameMedia=new Map(),gameText=new Map();
 /* your own files win over the game's; game images are only decoded when used */
 function find(path){
@@ -780,12 +820,13 @@ function find(path){
 }
 const frames=x=>[...x.querySelectorAll('SubTexture')].map(e=>{const a=n=>+e.getAttribute(n)||0;return {name:e.getAttribute('name')||'',x:a('x'),y:a('y'),w:a('width'),h:a('height'),fx:a('frameX'),fy:a('frameY'),fw:a('frameWidth'),fh:a('frameHeight')};});
 const parseXml=t=>new DOMParser().parseFromString(t.replace(/^\uFEFF/,''),'text/xml');
-const WANTED=/^(songs\/[^/]+\/(song\/(Inst|Voices)\.ogg|meta\.json|charts\/[^/]+\.json)|images\/(?!editors\/).+\.(png|xml)|sounds\/(?!editors\/).+\.ogg|music\/.+\.ogg|data\/(characters|stages)\/[^/]+\.xml)$/;
+const WANTED=/^(songs\/[^/]+\/(song\/(Inst|Voices)\.ogg|meta\.json|charts\/[^/]+\.json)|images\/(?!editors\/).+\.(png|xml|json)|sounds\/(?!editors\/).+\.ogg|music\/.+\.ogg|data\/(characters|stages)\/[^/]+\.xml)$/;
 /* "Codename Engine/assets/images/x.png" or "images/x.png" both become "images/x.png" */
 const gamePath=p=>{const m=/(?:^|\/)((?:images|sounds|music|data|songs)\/.*)$/.exec(p.replace(/\\/g,'/'));return m&&WANTED.test(m[1])&&!/(^|\/)mods\//.test(p)?m[1]:null;};
 async function addGame(path,blob){
   game.set(path,blob);gameMedia.delete(path);
   if(path.endsWith('.xml')){const x=parseXml(await blob.text());gameText.set(path,x);if(path.startsWith('images/'))gameMedia.set(path,frames(x));}
+  else if(path.startsWith('images/')&&path.endsWith('.json'))gameText.set(path,parseJson(await blob.text()));
 }
 function gameInfo(){
   const n=k=>[...game.keys()].filter(p=>p.startsWith(k)).length;
@@ -798,7 +839,7 @@ async function importGame(list){
       const path=gamePath(name);if(!path)continue;
       const blob=await get();found++;await addGame(path,blob);tx()?.put(blob,'game:'+path);
     }
-    gameInfo();songChanged();toast(found?`Added ${found} game files. Run the preview to see them.`:'No game files found there. Pick the Codename Engine folder or its assets folder.');
+    gameInfo();atlases.clear();refreshPickers();songChanged();toast(found?`Added ${found} game files. Run the preview to see them.`:'No game files found there. Pick the Codename Engine folder or its assets folder.');
   }catch(e){gameInfo();toast('Could not load those files: '+e.message);}
 }
 $('gDir').onchange=e=>{importGame([...e.target.files].map(f=>[f.webkitRelativePath||f.name,async()=>f]));e.target.value='';};
@@ -807,7 +848,7 @@ $('gZip').onchange=async e=>{
   try{const z=await JSZip.loadAsync(f);importGame(Object.values(z.files).filter(x=>!x.dir).map(x=>[x.name,()=>x.async('blob')]));}
   catch(err){toast('That .zip could not be opened.');}
 };
-$('gClear').onclick=()=>{for(const p of game.keys())tx()?.delete('game:'+p);game.clear();gameMedia.clear();gameText.clear();gameInfo();};
+$('gClear').onclick=()=>{atlases.clear();for(const p of game.keys())tx()?.delete('game:'+p);game.clear();gameMedia.clear();gameText.clear();gameInfo();};
 let db=null;
 function idb(){return new Promise(res=>{try{const r=indexedDB.open('stateblocks',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});}
 const tx=()=>db&&db.transaction('a','readwrite').objectStore('a');
@@ -816,6 +857,8 @@ function register(path,blob){
   const url=URL.createObjectURL(blob);
   if(path.endsWith('.png')){const img=new Image();img.src=url;media.set(path,img);}
   else if(path.endsWith('.ogg'))media.set(path,url);
+  else if(path.endsWith('.json')&&path.startsWith('images/'))blob.text().then(t=>ownText.set(path,parseJson(t)));
+  else if(path.startsWith('data/'))blob.text().then(t=>{ownText.set(path,parseXml(t));refreshPickers();});
   else if(path.endsWith('.xml'))blob.text().then(t=>{
     const x=new DOMParser().parseFromString(t,'text/xml');
     media.set(path,[...x.querySelectorAll('SubTexture')].map(e=>{const a=n=>+e.getAttribute(n)||0;return {name:e.getAttribute('name')||'',x:a('x'),y:a('y'),w:a('width'),h:a('height'),fx:a('frameX'),fy:a('frameY'),fw:a('frameWidth'),fh:a('frameHeight')};}));
@@ -827,7 +870,7 @@ function listAssets(){
   for(const path of [...assets.keys()].sort()){
     const li=document.createElement('li'),span=document.createElement('span'),btn=document.createElement('button');
     span.textContent=path;btn.textContent='Remove';
-    btn.onclick=()=>{assets.delete(path);media.delete(path);tx()?.delete(path);listAssets();};
+    btn.onclick=()=>{assets.delete(path);media.delete(path);ownText.delete(path);atlases.clear();tx()?.delete(path);listAssets();};
     li.append(span,btn);ul.append(li);
   }
 }
@@ -880,7 +923,8 @@ function draw(o){
   cx.save();cx.globalAlpha=Math.min(1,o.alpha);
   const jx=o.jig?(Math.random()-.5)*o.jig.v*w:0;
   cx.translate(o.x-(o.offX||0)+jx+w*o._s/2,o.y-(o.offY||0)+h*o._s/2);cx.rotate(o.angle*Math.PI/180);cx.scale(o._s*(o.flip?-1:1),o._s);cx.translate(-w/2,-h/2);
-  if(o.img&&o.img.complete&&o.img.naturalWidth){
+  if(o.ani)drawAtlas(o);
+  else if(o.img&&o.img.complete&&o.img.naturalWidth){
     const f=o.frame();
     if(f)cx.drawImage(o.img,f.x,f.y,f.w,f.h,-f.fx,-f.fy,f.w,f.h);else cx.drawImage(o.img,0,0);
   } else if(o.kind==='text'){
@@ -895,37 +939,149 @@ function draw(o){
 }
 
 /* ---------- pretend Play State ---------- */
-function character(id,x,y,label){
-  const xml=gameText.get(`data/characters/${id}.xml`),el=xml&&xml.querySelector('character');
-  const sheet=el&&`images/characters/${el.getAttribute('sprite')||id}`,img=el&&find(sheet+'.png');
+/* Adobe Animate texture atlases: a folder with Animation.json and spritemap*.json + .png */
+const atlases=new Map();
+const mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+function matrix(e){
+  if(e.MX)return e.MX;
+  const m=e.M3D||e.Matrix3D||e.Matrix;
+  if(!m)return [1,0,0,1,0,0];
+  if(Array.isArray(m))return m.length===16?[m[0],m[1],m[4],m[5],m[12],m[13]]:m;
+  return 'm00' in m?[m.m00,m.m01,m.m10,m.m11,m.m30,m.m31]:[m.a,m.b,m.c,m.d,m.tx,m.ty];
+}
+function timeline(t){
+  const layers=(t?.L||t?.LAYERS||[]).map(l=>(l.FR||l.Frames||[]).map(f=>({i:f.I??f.index??0,du:f.DU??f.duration??1,label:f.N??f.name,els:(f.E||f.elements||[]).map(e=>{
+    const si=e.SI||e.SYMBOL_Instance,asi=e.ASI||e.ATLAS_SPRITE_instance;
+    if(asi)return {sprite:String(asi.N??asi.name),m:matrix(asi)};
+    if(!si)return null;
+    const loop=si.LP||{loop:'LP',playonce:'PO',singleframe:'SF'}[si.loop]||'LP',type=si.ST||si.symbolType;
+    return {symbol:si.SN??si.SYMBOL_name,first:si.FF??si.firstFrame??0,loop:type==='G'||type==='graphic'?loop:'SF',m:matrix(si)};
+  }).filter(Boolean)})));
+  return {layers,length:Math.max(1,...layers.flatMap(l=>l.map(f=>f.i+f.du)))};
+}
+function atlasFor(folder){
+  if(atlases.has(folder))return atlases.get(folder);
+  const data=textOf(folder+'/Animation.json'),an=data?.AN||data?.ANIMATION;
+  if(!an)return null;
+  const sprites=new Map();
+  for(let n=1;n<=9;n++){
+    const map=textOf(`${folder}/spritemap${n}.json`);if(!map)continue;
+    const img=find(`${folder}/spritemap${n}.png`);
+    for(const x of map.ATLAS?.SPRITES||[]){const q=x.SPRITE;sprites.set(String(q.name),{...q,img});}
+  }
+  const symbols=new Map(((data.SD||data.SYMBOL_DICTIONARY)?.S||data.SYMBOL_DICTIONARY?.Symbols||[]).map(q=>[q.SN??q.SYMBOL_name,timeline(q.TL||q.TIMELINE)]));
+  const atlas={main:timeline(an.TL||an.TIMELINE),symbols,sprites};
+  atlases.set(folder,atlas);return atlas;
+}
+/* walk one frame, bottom layer first, calling put(sprite, matrix) */
+function walk(atlas,tline,frame,m,put,depth=0){
+  if(depth>24)return;
+  for(let i=tline.layers.length-1;i>=0;i--){
+    const f=tline.layers[i].find(f=>frame>=f.i&&frame<f.i+f.du);if(!f)continue;
+    for(const e of f.els){
+      const mm=mul(m,e.m);
+      if(e.sprite!==undefined){const q=atlas.sprites.get(e.sprite);if(q)put(q,mm);continue;}
+      const child=atlas.symbols.get(e.symbol);if(!child)continue;
+      const t=e.first+(frame-f.i),at=e.loop==='SF'?e.first:e.loop==='PO'?Math.min(t,child.length-1):t%child.length;
+      walk(atlas,child,at,mm,put,depth+1);
+    }
+  }
+}
+/* an animation name is a symbol, or a labelled stretch of the main timeline */
+function clip(atlas,name){
+  if(atlas.symbols.has(name))return {tline:atlas.symbols.get(name),from:0,count:atlas.symbols.get(name).length};
+  for(const layer of atlas.main.layers)for(const f of layer)if(f.label===name)return {tline:atlas.main,from:f.i,count:f.du};
+  return null;
+}
+function bounds(atlas,tline,frame){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  walk(atlas,tline,frame,[1,0,0,1,0,0],(q,m)=>{
+    const w=q.rotated?q.h:q.w,h=q.rotated?q.w:q.h;
+    for(const [u,v] of [[0,0],[w,0],[0,h],[w,h]]){const x=m[0]*u+m[2]*v+m[4],y=m[1]*u+m[3]*v+m[5];x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+  });
+  return x1>x0?{x:x0,y:y0,w:x1-x0,h:y1-y0}:{x:0,y:0,w:300,h:400};
+}
+function drawAtlas(o){
+  const a=o.anims[o.anim]||Object.values(o.anims)[0];if(!a)return;
+  const count=a.indices?a.indices.length:a.clip.count,i=Math.floor(o.time*a.fps),k=a.loop?i%count:Math.min(i,count-1);
+  const frame=a.clip.from+Math.min(a.indices?a.indices[k]:k,a.clip.count-1);
+  cx.translate(-o.box.x,-o.box.y);
+  walk(o.ani,a.clip.tline,frame,[1,0,0,1,0,0],(q,m)=>{
+    if(!q.img?.naturalWidth)return;
+    cx.save();cx.transform(...m);
+    if(q.rotated){cx.translate(0,q.w);cx.rotate(-Math.PI/2);}
+    cx.drawImage(q.img,q.x,q.y,q.w,q.h,0,0,q.w,q.h);cx.restore();
+  });
+}
+function character(id,x,y,label,asPlayer){
+  const xml=textOf(`data/characters/${id}.xml`),el=xml&&xml.querySelector('character');
+  const name=el&&(el.getAttribute('sprite')||id),sheet=`images/characters/${name}`;
+  const img=el&&find(sheet+'.png'),ani=el&&!img&&atlasFor(sheet);
+  const player=asPlayer??(label==='boyfriend');
   let o;
-  if(img){
-    o=obj('image',x+(+el.getAttribute('x')||0),y+(+el.getAttribute('y')||0),300,400,{img,atlas:sheet+'.xml',flip:el.getAttribute('flipX')==='true'});
+  if(img||ani){
+    const px=x+(+el.getAttribute('x')||0),py=y+(+el.getAttribute('y')||0),flip=(el.getAttribute('flipX')==='true')!==(player!==(el.getAttribute('isPlayer')==='true'));
+    o=img?obj('image',px,py,300,400,{img,atlas:sheet+'.xml',flip}):obj('atlas',px,py,300,400,{ani,flip});
     for(const a of el.querySelectorAll('anim')){
-      const idx=a.getAttribute('indices');
-      o.anims[a.getAttribute('name')]={prefix:a.getAttribute('anim'),fps:+a.getAttribute('fps')||24,loop:a.getAttribute('loop')==='true',ox:+a.getAttribute('x')||0,oy:+a.getAttribute('y')||0,
+      const idx=a.getAttribute('indices'),c=ani&&clip(ani,a.getAttribute('anim'));
+      if(ani&&!c)continue;
+      o.anims[a.getAttribute('name')]={prefix:a.getAttribute('anim'),clip:c,fps:+a.getAttribute('fps')||24,loop:a.getAttribute('loop')==='true',ox:+a.getAttribute('x')||0,oy:+a.getAttribute('y')||0,
         indices:idx?idx.split(',').flatMap(p=>{const [from,to]=p.split('..').map(Number);return to===undefined?[from]:Array.from({length:Math.abs(to-from)+1},(_,i)=>from+i*Math.sign(to-from));}):null};
     }
-  } else o=obj('rect',x,y+(label==='girlfriend'?0:200),250,label==='girlfriend'?450:400,{label,fill:label==='boyfriend'?'#1f7a8c':label==='dad'?'#6b3fa0':'#8c2f4f'});
-  o.playAnim=name=>{const a=o.anims[name];if(img&&!a)log(`${label} has no animation "${name}"`);else if(!img)log(`${label} plays ${name}`);if(a){o.anim=name;o.time=0;o.offX=a.ox;o.offY=a.oy;}o.hold=name==='idle'?0:.6;};
-  if(o.anims.idle){o.anim='idle';o.offX=o.anims.idle.ox;o.offY=o.anims.idle.oy;}
+  } else o=obj('rect',x,y+(label==='girlfriend'?0:200),250,label==='girlfriend'?450:400,{label:`${label}: ${id}`,fill:label==='boyfriend'?'#1f7a8c':label==='dad'?'#6b3fa0':'#8c2f4f'});
+  const set=key=>{const a=o.anims[key];if(!a)return false;o.anim=key;o.time=0;o.offX=a.ox;o.offY=a.oy;return true;};
+  o.playAnim=key=>{if(!set(key))log(o.kind==='rect'?`${label} plays ${key}`:`${label} has no animation "${key}"`);o.hold=key==='idle'?0:.6;};
+  o.dance=beat=>{if(o.hold>0)return;set('idle')||set(beat%2?'danceRight':'danceLeft');};
+  o.dance(0);
+  if(o.ani){const a=o.anims[o.anim]||Object.values(o.anims)[0];o.box=a?bounds(o.ani,a.clip.tline,a.clip.from+(a.indices?.[0]??0)):{x:0,y:0,w:300,h:400};o._w=o.box.w;o._h=o.box.h;o.x+=o.box.x;o.y+=o.box.y; /* atlas art is placed from its own origin */}
   return o;
 }
-function setupSong(layer){
-  const stage=gameText.get('data/stages/stage.xml'),folder=stage?.querySelector('stage')?.getAttribute('folder')||'stages/default/';
+function setupSong(layer,state){
+  const cast=state.cast||{},doc=textOf(`data/stages/${state.stage||'stage'}.xml`),root=doc?.querySelector('stage');
+  const folder=root?.getAttribute('folder')||'stages/default/';
+  const spots={girlfriend:[400,130],dad:[100,100],boyfriend:[770,100]};
   const back=[],front=[];let list=back;
-  for(const e of stage?.querySelector('stage')?.children||[]){
-    if(e.tagName!=='sprite'){list=front;continue;}
-    const name=`images/${folder}${e.getAttribute('sprite')}`,img=find(name+'.png');
-    if(img){const o=obj('image',+e.getAttribute('x')||0,+e.getAttribute('y')||0,100,100,{img,atlas:name+'.xml',scroll:+(e.getAttribute('scroll')??1)});(e.getAttribute('name')==='stageCurtains'?front:back).push(o);}
+  for(const e of root?.children||[]){
+    const tag={girlfriend:'girlfriend',gf:'girlfriend',dad:'dad',opponent:'dad',boyfriend:'boyfriend',bf:'boyfriend'}[e.tagName];
+    if(tag){list=front;spots[tag]=[e.hasAttribute('x')?+e.getAttribute('x'):spots[tag][0],e.hasAttribute('y')?+e.getAttribute('y'):spots[tag][1]];continue;}
+    if(e.tagName!=='sprite'&&e.tagName!=='spr')continue;
+    const name=`images/${folder}${e.getAttribute('sprite')||e.getAttribute('name')}`,img=find(name+'.png');
+    if(!img)continue;
+    const o=obj('image',+e.getAttribute('x')||0,+e.getAttribute('y')||0,100,100,{img,atlas:name+'.xml',scroll:+(e.getAttribute('scroll')??1)});
+    o._s=+e.getAttribute('scale')||1;
+    const first=e.querySelector('anim');if(first){o.anims.a={prefix:first.getAttribute('anim'),fps:+first.getAttribute('fps')||24,loop:true};o.anim='a';}
+    list.push(o);
   }
-  const gf=character('gf',400,130,'girlfriend'),dad=character('dad',100,100,'dad'),boyfriend=character('bf',770,100,'boyfriend');
-  layer.game={health:1,defaultCamZoom:0.75,scrollSpeed:2,songScore:0,misses:0,combo:0};
+  if(!root&&state.stage)log(`Stage "${state.stage}" is not loaded.`);
+  const gf=character(cast.gf||'gf',...spots.girlfriend,'girlfriend',false),dad=character(cast.dad||'dad',...spots.dad,'dad',false),boyfriend=character(cast.bf||'bf',...spots.boyfriend,'boyfriend',true);
+  const zoom=(+root?.getAttribute('zoom')||0.9)*0.83;
+  layer.game={health:1,defaultCamZoom:zoom,scrollSpeed:2,songScore:0,misses:0,combo:0};
   layer.engine={gf,dad,boyfriend,camHUD:{alpha:1,x:0,y:0,angle:0},camGame:{alpha:1,x:0,y:0,angle:0}};
   layer.arrows={cpu:[0,1,2,3].map(i=>arrow(90+i*112,i)),player:[0,1,2,3].map(i=>arrow(730+i*112,i))};
   layer.objs=[...back,gf,dad,boyfriend,...front];
-  layer.turn=-1;Object.assign(layer.R.home,{x:690,y:470});Object.assign(layer.R.camera,{x:690,y:470,zoom:layer.game.defaultCamZoom});
+  layer.turn=-1;Object.assign(layer.R.home,{x:690,y:470});Object.assign(layer.R.camera,{x:690,y:470,zoom});
 }
+
+/* ---------- character and background pickers ---------- */
+const namesIn=re=>[...new Set([...assets.keys(),...game.keys()].map(p=>re.exec(p)?.[1]).filter(Boolean))].sort();
+function fill(id,list,value,first){
+  const el=$(id);el.innerHTML='';el.add(new Option(first,''));
+  for(const v of value&&!list.includes(value)?[value,...list]:list)el.add(new Option(v,v));
+  el.value=value||'';
+}
+function refreshPickers(){
+  const s=project?.states[cur];if(!s)return;
+  const chars=namesIn(/^data\/characters\/([^/]+)\.xml$/),song=s.type==='song';
+  for(const [id,k] of [['pBf','bf'],['pDad','dad'],['pGf','gf']])fill(id,chars,s.cast?.[k],'from the song');
+  $('cast').style.display=song?'contents':'none';
+  $('bgLab').hidden=s.type==='override';
+  if(song)fill('pBg',namesIn(/^data\/stages\/([^/]+)\.xml$/),s.stage,'from the song');
+  else fill('pBg',namesIn(/^images\/(menus\/[^/]+)\.png$/),s.bg,'none');
+  for(const id of ['pBf','pDad','pGf','pBg'])$(id).title=chars.length?'':'Load your game assets (Assets tab) to fill this list';
+}
+for(const [id,k] of [['pBf','bf'],['pDad','dad'],['pGf','gf']])$(id).onchange=e=>{const s=project.states[cur];s.cast={...s.cast,[k]:e.target.value};pickerChanged();};
+$('pBg').onchange=e=>{const s=project.states[cur];s[s.type==='song'?'stage':'bg']=e.target.value;pickerChanged();};
+function pickerChanged(){const was=!!run;if(was)stop();refresh();if(was)play();}
 function arrow(x,dir){return obj('rect',x,40,96,96,{fill:['#ff4fa3','#38d9ff','#3ddc84','#ffd166'][dir],dir,press:0});}
 const SING=['singLEFT','singDOWN','singUP','singRIGHT'];
 /* like the game: the camera trails a point, and the chart says whose turn it is */
@@ -945,7 +1101,7 @@ function playStep(l){
     playerHit(l,d);
   });
   if(keys.just.has('M')){const d=Math.floor(Math.random()*4);g.combo=0;g.misses++;g.health=Math.max(0,g.health-.0475);e.boyfriend.playAnim(SING[d]+'miss');l.s.onPlayerMiss?.({direction:d});}
-  for(const c of [e.gf,e.dad,e.boyfriend])if(c.hold>0&&(c.hold-=l.R.elapsed)<=0)c.playAnim('idle');
+  for(const c of [e.gf,e.dad,e.boyfriend])if(c.hold>0&&(c.hold-=l.R.elapsed)<=0)c.dance(l.R.curBeat);
   for(const a of [...l.arrows.cpu,...l.arrows.player]){a.time+=l.R.elapsed;a.press=Math.max(0,a.press-l.R.elapsed);}
   l.R.camera.zoom+=(g.defaultCamZoom-l.R.camera.zoom)*.08;
 }
@@ -957,7 +1113,7 @@ function playBeat(l,beat){
   if(!tl.cams.length)l.turn=Math.floor(beat/8)%2; /* no chart: swap sides every two measures */
   const e=l.engine,d=Math.floor(Math.random()*4);
   if(!tl.notes.length){e.dad.playAnim(SING[d]);l.arrows.cpu[d].press=.15;l.s.onDadHit?.({direction:d});}
-  for(const c of [e.gf,e.boyfriend])if(!(c.hold>0)&&c.anims.idle){c.anim='idle';c.time=0;}
+  for(const c of [e.gf,e.boyfriend,e.dad])c.dance(beat);
 }
 /* plain practice markers: a circle with a small pointer showing the direction */
 function drawArrow(a){
@@ -991,7 +1147,7 @@ function api(layer){
     over:o=>{if(!o||!o.visible)return false;const c=R.camera,k=o.hud?0:(o.scroll??1),x=o.hud?mouse.x:(mouse.x-640)/c.zoom+640+(c.x-R.home.x)*k,y=o.hud?mouse.y:(mouse.y-360)/c.zoom+360+(c.y-R.home.y)*k;return x>=o.x&&x<=o.x+o.width&&y>=o.y&&y<=o.y+o.height;},
     rect:(x,y,w,h,fill)=>obj('rect',x,y,w,h,{fill}),
     image(x,y,name){const p=`images/${name}`,img=find(p+'.png');return img?obj('image',x,y,400,250,{img,atlas:p+'.xml'}):obj('rect',x,y,name==='menus/menuBG'?1280:400,name==='menus/menuBG'?720:250,{label:name});},
-    char:(x,y,n)=>obj('rect',x,y,250,350,{label:'character: '+n,fill:'#1f7a8c'}),
+    char:(x,y,n,p)=>character(n,x,y,'character',p),
     icon:n=>obj('rect',0,0,150,150,{label:'icon: '+n,fill:'#8c5a1f'}),
     text:(x,y,t,sz)=>obj('text',x,y,0,sz,{text:t}),
     alphabet:(x,y,t,style)=>obj('text',x,y,0,70,{text:t,style}),
@@ -1054,9 +1210,10 @@ function makeLayer(name,data,index){
   const layer={name,data,objs:[],timers:[],tweens:[],flickers:[]};
   layer.R=api(layer);
   const js=withState(at,w=>generate(w,s,'js').code);
-  if(s.type==='song')setupSong(layer);
+  if(s.type==='song')setupSong(layer,s);
   layer.s=new Function('R','add','remove','Std',js)(layer.R,o=>{if(o&&!layer.objs.includes(o))layer.objs.push(o);},o=>{layer.objs=layer.objs.filter(x=>x!==o);},{string:String,int:Math.trunc});
   layer.type=s.type;
+  if(s.bg&&(s.type==='state'||s.type==='substate'))layer.objs.push(layer.R.image(0,0,s.bg));
   return layer;
 }
 function start(layer){layer.s.create?.();layer.s.postCreate?.();layer.s.onSongStart?.();}
@@ -1090,7 +1247,7 @@ function frame(now){
     while(run.step<step){
       run.step++;R.curStep=run.step;R.curBeat=Math.floor(run.step/4);
       top.s.stepHit?.(run.step);
-      if(run.step%4===0){if(run.song&&!tl.audio)click(R.curBeat%4===0);top.s.beatHit?.(R.curBeat);if(top.game)playBeat(top,R.curBeat);}
+      if(run.step%4===0){if(!top.game)for(const o of top.objs)o.dance?.(R.curBeat);if(run.song&&!tl.audio)click(R.curBeat%4===0);top.s.beatHit?.(R.curBeat);if(top.game)playBeat(top,R.curBeat);}
       if(run.step%16===0){R.curMeasure=run.step/16;top.s.measureHit?.(R.curMeasure);}
     }
     for(const t of [...top.timers]){
@@ -1392,7 +1549,7 @@ trying=true; /* do not save the placeholder behind the home screen */
 project=saved()||starter();show(0);trying=false;
 home();
 cx.fillStyle='#fff';cx.font='44px sans-serif';cx.textAlign='center';cx.fillText('Press Run preview',640,370);cx.textAlign='start';
-idb().then(d=>{db=d;if(!db){listAssets();return;}const r=tx().openCursor();r.onsuccess=()=>{const c=r.result;if(c){if(String(c.key).startsWith('game:'))addGame(c.key.slice(5),c.value);else register(c.key,c.value);c.continue();}else{listAssets();gameInfo();songChanged();}};});
+idb().then(d=>{db=d;if(!db){listAssets();return;}const r=tx().openCursor();r.onsuccess=()=>{const c=r.result;if(c){if(String(c.key).startsWith('game:'))addGame(c.key.slice(5),c.value);else register(c.key,c.value);c.continue();}else{listAssets();gameInfo();refreshPickers();songChanged();}};});
 </script>
 </body>
 </html>
