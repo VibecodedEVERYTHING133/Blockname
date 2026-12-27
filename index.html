@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State Blocks for Codename Engine</title>
+<style>
+:root{--bg:#141029;--panel:#1e1940;--line:#342d66;--ink:#f3f0ff;--dim:#a9a2d6;--pink:#ff4fa3;--cyan:#38d9ff;--green:#3ddc84}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+header,#tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:var(--panel);border-bottom:2px solid var(--line)}
+h1{font-size:17px;margin:0 10px 0 0;font-weight:900;font-style:italic}
+h1 span{color:var(--pink)}
+button,select,input[type=text],input[type=number]{font:inherit;color:var(--ink);background:#2a2358;border:1px solid var(--line);border-radius:7px;padding:5px 10px}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--cyan)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+button.go{background:var(--green);color:#072b17;border-color:var(--green)}
+button.hot{background:var(--pink);color:#2b0416;border-color:var(--pink)}
+button.on{background:var(--cyan);color:#04222b;border-color:var(--cyan)}
+label{color:var(--dim);display:flex;gap:5px;align-items:center}
+.sp{flex:1}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,38%);min-height:0}
+#blockly{min-height:0;min-width:0}
+aside{display:flex;flex-direction:column;border-left:2px solid var(--line);min-height:0;background:var(--panel)}
+#stageWrap{padding:8px}
+canvas{display:block;width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;border:2px solid var(--line);touch-action:none}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+#log{height:52px;overflow:auto;font:12px ui-monospace,monospace;color:var(--dim);margin-top:4px}
+nav{display:flex;gap:6px;padding:0 8px 6px}
+.pane{flex:1;overflow:auto;padding:0 8px 8px;min-height:0}
+pre{margin:0;font:12px/1.5 ui-monospace,Consolas,monospace;background:#0c0a1c;padding:10px;border-radius:8px;overflow:auto;white-space:pre}
+#warn{color:#ffd166;margin:0 0 6px;padding-left:18px}
+ul.files{list-style:none;padding:0}
+ul.files li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);word-break:break-all}
+p{color:var(--dim)}
+code{color:var(--cyan)}
+@media(max-width:820px){html,body{height:auto}main{display:block}#blockly{height:70vh}aside{border-left:0}.pane{max-height:60vh}}
+</style>
+</head>
+<body>
+<header>
+  <h1>State <span>Blocks</span></h1>
+  <label>Mod name <input type="text" id="modName" size="14"></label>
+  <span class="sp"></span>
+  <button id="bExample">Load example</button>
+  <button id="bNewProj">New project</button>
+  <button id="bOpen">Open project</button>
+  <button id="bSave">Save project</button>
+  <button id="bZip" class="hot">Download mod .zip</button>
+  <input type="file" id="fOpen" accept=".json" hidden>
+</header>
+<div id="tabs">
+  <select id="stateSel" aria-label="State"></select>
+  <button id="bAdd">+ State</button>
+  <button id="bDel">Delete</button>
+  <label>File name <input type="text" id="stName" size="16"></label>
+  <label>Type <select id="stType">
+    <option value="state">New state</option>
+    <option value="substate">New substate (popup)</option>
+    <option value="override">Add to an existing state</option>
+  </select></label>
+  <label id="ovLab">Existing <select id="stOver"></select></label>
+  <label id="rdLab">Opens instead of <select id="stRedir">
+    <option value="">nothing</option><option>TitleState</option><option>MainMenuState</option><option>FreeplayState</option><option>StoryMenuState</option>
+  </select></label>
+</div>
+<main>
+  <div id="blockly"></div>
+  <aside>
+    <div id="stageWrap">
+      <div class="row">
+        <button id="bRun" class="go">▶ Run preview</button>
+        <button id="bStop">■ Stop</button>
+        <span style="color:var(--dim)">Enter = accept, Esc = back, arrows move</span>
+      </div>
+      <canvas id="stage" width="1280" height="720" tabindex="0" aria-label="Preview stage"></canvas>
+      <div id="log" aria-live="polite"></div>
+    </div>
+    <nav>
+      <button data-p="pCode" class="on">Code</button>
+      <button data-p="pAssets">Assets</button>
+      <button data-p="pHelp">How to use</button>
+    </nav>
+    <div class="pane" id="pCode">
+      <ul id="warn"></ul>
+      <div class="row"><button id="bCopy">Copy code</button><button id="bHx">Download this .hx</button></div>
+      <pre id="code"></pre>
+    </div>
+    <div class="pane" id="pAssets" hidden>
+      <p>Add your own images (.png, plus .xml for animations) and audio (.ogg). They go into the mod .zip. In blocks, type the file name without the extension. Files in <code>images/</code> and <code>sounds/</code> can use subfolders, like <code>menus/menuBG</code>.</p>
+      <div class="row">
+        <select id="aKind"><option value="images">images/</option><option value="sounds">sounds/</option><option value="music">music/</option></select>
+        <input type="text" id="aSub" placeholder="subfolder (optional)" size="16">
+        <input type="file" id="aFile" multiple accept=".png,.xml,.ogg,.ini">
+      </div>
+      <ul class="files" id="aList"></ul>
+    </div>
+    <div class="pane" id="pHelp" hidden>
+      <p><b>1.</b> Drag blocks from the left. Every script starts with a yellow-hat <b>Events</b> block.</p>
+      <p><b>2.</b> Press <b>Run preview</b>. The preview is an approximation: game art you have not added shows as a labelled box, and game screens show as a message. Always test in the real engine.</p>
+      <p><b>3.</b> Press <b>Download mod .zip</b>, then unzip it into your Codename Engine <code>mods/</code> folder.</p>
+      <p><b>4.</b> In game, press the Switch Mods key on the main menu and pick your mod. To open a new state, use a “go to my state” block, or set “Opens instead of”.</p>
+      <p>Your blocks save in this browser automatically. Use <b>Save project</b> for a backup.</p>
+      <p>Fan-made tool. Not affiliated with Codename Engine or Friday Night Funkin'.</p>
+    </div>
+  </aside>
+</main>
+
+<script src="https://unpkg.com/blockly@13.5.1/blockly_compressed.js"></script>
+<script src="https://unpkg.com/blockly@13.5.1/blocks_compressed.js"></script>
+<script src="https://unpkg.com/blockly@13.5.1/msg/en.js"></script>
+<script src="https://unpkg.com/jszip@3.10.2/dist/jszip.min.js"></script>
+<script>
+"use strict";
+if(!window.Blockly||!window.JSZip){document.body.innerHTML='<p style="padding:20px">Could not load the block library. Check your internet connection and reload.</p>';throw new Error('libs');}
+const $=id=>document.getElementById(id);
+
+/* ---------- block definitions ---------- */
+const DEFS={}, CATS={};
+const q=s=>JSON.stringify(String(s));
+const ident=(s,p)=>p+String(s).replace(/[^A-Za-z0-9_]/g,'_');
+const opts=a=>a.map(v=>Array.isArray(v)?v:[v,v]);
+const T=(n,d)=>({t:'field_input',n,d});
+const N=(n,d)=>({t:'field_number',n,d});
+const D=(n,o)=>({t:'field_dropdown',n,o:opts(o)});
+const C=(n,d)=>({t:'field_input',n,d:d||'#ff4fa3'});
+const V=(n,d,check)=>({t:'input_value',n,shadow:d,check});
+const S=n=>({t:'input_statement',n});
+
+/* msg uses %name for each argument */
+function def(cat,type,msg,args,kind,gen){
+  const list=[]; const order={}; let i=0;
+  const message=msg.replace(/%([A-Za-z]+)/g,(m,n)=>{const a=args.find(x=>x.n===n);list.push(a);order[n]=++i;return '%'+i;});
+  const json={type,message0:message,colour:CATS[cat].c,inputsInline:true};
+  if(list.length) json.args0=list.map(a=>{
+    if(a.t==='field_input') return {type:a.t,name:a.n,text:a.d};
+    if(a.t==='field_number') return {type:a.t,name:a.n,value:a.d};
+    if(a.t==='field_dropdown') return {type:a.t,name:a.n,options:a.o};
+    return {type:a.t,name:a.n,check:a.check};
+  });
+  if(kind==='hat'){
+    const st={type:'input_statement',name:'DO'};
+    json.message1='%1'; json.args1=[st];
+  } else if(kind==='value'){json.output=null;}
+  else {json.previousStatement=null; json.nextStatement=null;}
+  Blockly.Blocks[type]={init(){this.jsonInit(json);if(kind==='hat')this.hat='cap';}};
+  DEFS[type]={kind,args,gen};
+  const inputs={};
+  args.filter(a=>a.t==='input_value'&&a.shadow!==undefined).forEach(a=>{
+    inputs[a.n]={shadow:typeof a.shadow==='number'?{type:'math_number',fields:{NUM:a.shadow}}:{type:'text',fields:{TEXT:a.shadow}}};
+  });
+  CATS[cat].items.push({kind:'block',type,inputs});
+}
+function cat(name,c){CATS[name]={c,items:[]};}
+cat('Events','#c99400'); cat('Control','#d9822b'); cat('Sprites','#7a5cff'); cat('Text','#b04fd0');
+cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a');
+
+/* ----- events: gen returns [callback, guard] ----- */
+const KEYS=['SPACE','ENTER','ESCAPE','SHIFT','UP','DOWN','LEFT','RIGHT',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),'ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'];
+const CONTROLS=[['accept','ACCEPT'],['back','BACK'],['up','UP_P'],['down','DOWN_P'],['left','LEFT_P'],['right','RIGHT_P']];
+def('Events','ev_create','when this state opens',[],'hat',()=>['create']);
+def('Events','ev_post','after the state has loaded',[],'hat',()=>['postCreate']);
+def('Events','ev_update','every frame',[],'hat',()=>['update']);
+def('Events','ev_control','when menu control %C is pressed',[D('C',CONTROLS)],'hat',(f,l)=>['update',l==='hx'?`controls.${f.C}`:`R.control(${q(f.C)})`]);
+def('Events','ev_key','when key %K is %H',[D('K',KEYS),D('H',[['pressed','justPressed'],['held','pressed'],['released','justReleased']])],'hat',(f,l)=>['update',l==='hx'?`FlxG.keys.${f.H}.${f.K}`:`R.key(${q(f.K)},${q(f.H)})`]);
+def('Events','ev_click','when sprite %S is clicked',[T('S','logo')],'hat',(f,l,g)=>{const s=g.spr(f.S);g.mouse=true;return ['update',l==='hx'?`FlxG.mouse.justPressed && ${s} != null && FlxG.mouse.overlaps(${s})`:`R.mouse.just && R.over(${s})`];});
+def('Events','ev_beat','on every beat',[],'hat',()=>['beatHit']);
+def('Events','ev_nbeat','every %N beats',[N('N',4)],'hat',f=>['beatHit',`curBeat % ${Math.max(1,Math.round(f.N))} == 0`]);
+def('Events','ev_step','on every step',[],'hat',()=>['stepHit']);
+def('Events','ev_destroy','when this state closes',[],'hat',()=>['destroy']);
+
+/* ----- control ----- */
+def('Control','ct_wait','after %SEC seconds %DO',[V('SEC',1),S('DO')],'st',(f,l,g)=>`new FlxTimer().start(${f.SEC}, function(tmr) {\n${f.DO}});`.replace('new FlxTimer().start',l==='hx'?'new FlxTimer().start':'R.timer'));
+def('Control','ct_loop','every %SEC seconds, %N times (0 = forever) %DO',[V('SEC',1),N('N',0),S('DO')],'st',(f,l)=>`${l==='hx'?'new FlxTimer().start':'R.timer'}(${f.SEC}, function(tmr) {\n${f.DO}}, ${Math.max(0,Math.round(f.N))});`);
+
+/* ----- sprites ----- */
+const NEW=(l,g,name,expr)=>{const s=g.spr(name,true);return `${s} = ${expr};\nadd(${s});`;};
+def('Sprites','sp_image','create sprite %S image %I at x %X y %Y',[T('S','bg'),T('I','menus/menuBG'),V('X',0),V('Y',0)],'st',(f,l,g)=>NEW(l,g,f.S,l==='hx'?`new FunkinSprite(${f.X}, ${f.Y}).loadGraphic(Paths.image(${q(f.I)}))`:`R.image(${f.X},${f.Y},${q(f.I)})`));
+def('Sprites','sp_rect','create box %S width %W height %H colour %COL at x %X y %Y',[T('S','box'),V('W',400),V('H',100),C('COL','#7a5cff'),V('X',100),V('Y',100)],'st',(f,l,g)=>NEW(l,g,f.S,l==='hx'?`new FunkinSprite(${f.X}, ${f.Y}).makeGraphic(Std.int(${f.W}), Std.int(${f.H}), ${g.col(f.COL)})`:`R.rect(${f.X},${f.Y},${f.W},${f.H},${q(f.COL)})`));
+def('Sprites','sp_atlas','create animated sprite %S spritesheet %I at x %X y %Y',[T('S','logo'),T('I','menus/titlescreen/logo'),V('X',0),V('Y',0)],'st',(f,l,g)=>{const s=g.spr(f.S,true);return (l==='hx'?`${s} = new FunkinSprite(${f.X}, ${f.Y});\n${s}.frames = Paths.getFrames(${q(f.I)});`:`${s} = R.image(${f.X},${f.Y},${q(f.I)});`)+`\nadd(${s});`;});
+def('Sprites','sp_addanim','sprite %S add animation %A from prefix %P at %F fps loop %L',[T('S','logo'),T('A','idle'),T('P','logo bumpin'),N('F',24),D('L',[['yes','true'],['no','false']])],'st',(f,l,g)=>`${g.spr(f.S)}.animation.addByPrefix(${q(f.A)}, ${q(f.P)}, ${f.F}, ${f.L});`);
+def('Sprites','sp_play','sprite %S play animation %A',[T('S','logo'),T('A','idle')],'st',(f,l,g)=>`${g.spr(f.S)}.animation.play(${q(f.A)}, true);`);
+def('Sprites','sp_char','create character %S id %I at x %X y %Y facing as %P',[T('S','boyfriend'),T('I','bf'),V('X',700),V('Y',300),D('P',[['player','true'],['opponent','false']])],'st',(f,l,g)=>NEW(l,g,f.S,l==='hx'?`new Character(${f.X}, ${f.Y}, ${q(f.I)}, ${f.P})`:`R.char(${f.X},${f.Y},${q(f.I)})`));
+def('Sprites','sp_icon','create health icon %S character %I at x %X y %Y',[T('S','icon'),T('I','bf'),V('X',100),V('Y',500)],'st',(f,l,g)=>{const s=g.spr(f.S,true);return (l==='hx'?`${s} = new HealthIcon(${q(f.I)});`:`${s} = R.icon(${q(f.I)});`)+`\n${s}.x = ${f.X};\n${s}.y = ${f.Y};\nadd(${s});`;});
+const PROPS=[['x','x'],['y','y'],['see-through (0 to 1)','alpha'],['angle','angle'],['visible','visible']];
+def('Sprites','sp_set','set %S %P to %V',[T('S','box'),D('P',PROPS),V('V',0)],'st',(f,l,g)=>`${g.spr(f.S)}.${f.P} = ${f.V};`);
+def('Sprites','sp_change','change %S %P by %V',[T('S','box'),D('P',PROPS.slice(0,4)),V('V',10)],'st',(f,l,g)=>`${g.spr(f.S)}.${f.P} += ${f.V};`);
+def('Sprites','sp_get','%P of %S',[D('P',[...PROPS,['width','width'],['height','height']]),T('S','box')],'value',(f,l,g)=>`${g.spr(f.S)}.${f.P}`);
+def('Sprites','sp_scale','set %S size to %V times',[T('S','logo'),V('V',1)],'st',(f,l,g)=>{const s=g.spr(f.S);return `${s}.scale.set(${f.V}, ${f.V});\n${s}.updateHitbox();`;});
+def('Sprites','sp_color','tint %S with %COL',[T('S','box'),C('COL')],'st',(f,l,g)=>`${g.spr(f.S)}.color = ${l==='hx'?g.col(f.COL):q(f.COL)};`);
+def('Sprites','sp_center','centre %S on screen %A',[T('S','box'),D('A',[['both ways','XY'],['left to right','X'],['up and down','Y']])],'st',(f,l,g)=>`${g.spr(f.S)}.screenCenter(${f.A==='XY'?'':l==='hx'?'FlxAxes.'+f.A:q(f.A)});`);
+def('Sprites','sp_scroll','set %S camera scroll amount %V (0 = stays put)',[T('S','bg'),V('V',0)],'st',(f,l,g)=>`${g.spr(f.S)}.scrollFactor.set(${f.V}, ${f.V});`);
+def('Sprites','sp_remove','remove %S',[T('S','box')],'st',(f,l,g)=>`remove(${g.spr(f.S)});`);
+
+/* ----- text ----- */
+def('Text','tx_new','create text %S saying %TXT size %SZ at x %X y %Y',[T('S','label'),V('TXT','Hello!'),V('SZ',32),V('X',50),V('Y',50)],'st',(f,l,g)=>NEW(l,g,f.S,l==='hx'?`new FunkinText(${f.X}, ${f.Y}, 0, Std.string(${f.TXT}), Std.int(${f.SZ}))`:`R.text(${f.X},${f.Y},${f.TXT},${f.SZ})`));
+def('Text','tx_alpha','create FNF letters %S saying %TXT style %F at x %X y %Y',[T('S','title'),V('TXT','MY MENU'),D('F',['bold','normal']),V('X',100),V('Y',60)],'st',(f,l,g)=>NEW(l,g,f.S,l==='hx'?`new Alphabet(${f.X}, ${f.Y}, Std.string(${f.TXT}), ${q(f.F)})`:`R.alphabet(${f.X},${f.Y},${f.TXT},${q(f.F)})`));
+def('Text','tx_set','set words of %S to %TXT',[T('S','label'),V('TXT','New words')],'st',(f,l,g)=>`${g.spr(f.S)}.text = Std.string(${f.TXT});`);
+
+/* ----- effects ----- */
+const EASES=['linear','quadOut','quadInOut','cubeOut','expoOut','quintOut','backOut','elasticOut','bounceOut','sineInOut','circOut'];
+def('Effects','fx_tween','glide %S %P to %V over %SEC seconds ease %E',[T('S','box'),D('P',PROPS.slice(0,4)),V('V',500),V('SEC',1),D('E',EASES)],'st',(f,l,g)=>l==='hx'?`FlxTween.tween(${g.spr(f.S)}, {${f.P}: ${f.V}}, ${f.SEC}, {ease: FlxEase.${f.E}});`:`R.tween(${g.spr(f.S)},${q(f.P)},${f.V},${f.SEC},${q(f.E)});`);
+def('Effects','fx_flash','flash screen %COL for %SEC seconds',[C('COL','#ffffff'),V('SEC',0.5)],'st',(f,l,g)=>l==='hx'?`FlxG.camera.flash(${g.col(f.COL)}, ${f.SEC});`:`R.flash(${q(f.COL)},${f.SEC});`);
+def('Effects','fx_fade','fade screen to %COL over %SEC seconds',[C('COL','#000000'),V('SEC',1)],'st',(f,l,g)=>l==='hx'?`FlxG.camera.fade(${g.col(f.COL)}, ${f.SEC});`:`R.fade(${q(f.COL)},${f.SEC});`);
+def('Effects','fx_shake','shake screen strength %V for %SEC seconds',[V('V',0.01),V('SEC',0.3)],'st',(f,l)=>`${l==='hx'?'FlxG.camera.shake':'R.shake'}(${f.V}, ${f.SEC});`);
+def('Effects','fx_bump','bump camera zoom by %V',[V('V',0.03)],'st',(f,l)=>`${l==='hx'?'FlxG.camera':'R.camera'}.zoom += ${f.V};`);
+def('Effects','fx_zoomback','ease camera zoom back to normal (use in every frame)',[],'st',(f,l)=>l==='hx'?'FlxG.camera.zoom = lerp(FlxG.camera.zoom, 1, 0.05);':'R.camera.zoom += (1 - R.camera.zoom) * 0.05;');
+def('Effects','fx_flicker','flicker %S for %SEC seconds',[T('S','box'),V('SEC',1)],'st',(f,l,g)=>{if(l==='hx')g.imports.add('flixel.effects.FlxFlicker');return `${l==='hx'?'FlxFlicker.flicker':'R.flicker'}(${g.spr(f.S)}, ${f.SEC}, 0.06);`;});
+
+/* ----- sound ----- */
+def('Sound','sd_menu','play menu sound %N',[D('N',['scroll','confirm','cancel'])],'st',(f,l)=>l==='hx'?`FlxG.sound.play(Paths.sound(${q('menu/'+f.N)}));`:`R.sound(${q('menu/'+f.N)});`);
+def('Sound','sd_play','play sound file %N',[T('N','mySound')],'st',(f,l)=>l==='hx'?`FlxG.sound.play(Paths.sound(${q(f.N)}));`:`R.sound(${q(f.N)});`);
+def('Sound','sd_menumusic','play the menu music',[],'st',(f,l)=>l==='hx'?'CoolUtil.playMenuSong();':'R.music("freakyMenu",102);');
+def('Sound','sd_music','play music %N at %B BPM',[T('N','breakfast'),N('B',160)],'st',(f,l)=>l==='hx'?`CoolUtil.playMusic(Paths.music(${q(f.N)}), true, 1, true, ${f.B});`:`R.music(${q(f.N)},${f.B});`);
+def('Sound','sd_stop','stop the music',[],'st',(f,l)=>l==='hx'?'if (FlxG.sound.music != null) FlxG.sound.music.stop();':'R.stopMusic();');
+
+/* ----- game ----- */
+const SCREENS=[['Main Menu','MainMenuState'],['Title Screen','TitleState'],['Freeplay','FreeplayState'],['Story Menu','StoryMenuState'],['Options','OptionsMenu'],['Credits','CreditsMain']];
+const IMPORTS={OptionsMenu:'funkin.options.OptionsMenu',CreditsMain:'funkin.menus.credits.CreditsMain'};
+def('Game','gm_screen','go to %S',[D('S',SCREENS)],'st',(f,l,g)=>{if(l==='js')return `R.screen(${q(f.S)});`;if(IMPORTS[f.S])g.imports.add(IMPORTS[f.S]);return `FlxG.switchState(new ${f.S}());`;});
+def('Game','gm_state','go to my state %N',[T('N','MyMenu')],'st',(f,l)=>l==='hx'?`FlxG.switchState(new ModState(${q(f.N)}));`:`R.goto(${q(f.N)});`);
+def('Game','gm_statedata','go to my state %N and send %V',[T('N','Results'),V('V','hi')],'st',(f,l)=>l==='hx'?`FlxG.switchState(new ModState(${q(f.N)}, ${f.V}));`:`R.goto(${q(f.N)},${f.V});`);
+def('Game','gm_data','data sent to this state',[],'value',(f,l)=>l==='hx'?'data':'R.data');
+def('Game','gm_open','open my substate %N',[T('N','PopUp')],'st',(f,l)=>l==='hx'?`persistentUpdate = false;\npersistentDraw = true;\nopenSubState(new ModSubState(${q(f.N)}));`:`R.open(${q(f.N)});`);
+def('Game','gm_close','close this substate',[],'st',(f,l,g)=>{if(g.type!=='substate')g.warn('“close this substate” only works in a substate.');return l==='hx'?'close();':'R.close();';});
+def('Game','gm_reload','restart this state',[],'st',(f,l)=>l==='hx'?'FlxG.resetState();':'R.reload();');
+def('Game','gm_song','play song %N difficulty %D',[T('N','bopeebo'),D('D',['easy','normal','hard'])],'st',(f,l)=>l==='hx'?`PlayState.loadSong(${q(f.N)}, ${q(f.D)});\nFlxG.switchState(new PlayState());`:`R.screen(${q('song: '+f.N+' ('+f.D+')')});`);
+def('Game','gm_url','open website %U',[T('U','https://example.com')],'st',(f,l)=>l==='hx'?`CoolUtil.openURL(${q(f.U)});`:`R.log(${q('would open '+f.U)});`);
+def('Game','gm_save','save %V as %K',[V('V',100),T('K','highscore')],'st',(f,l,g)=>{const k=ident(f.K,'sb_');return l==='hx'?`FlxG.save.data.${k} = ${f.V};\nFlxG.save.flush();`:`R.save[${q(k)}] = ${f.V};`;});
+def('Game','gm_load','saved value %K',[T('K','highscore')],'value',(f,l)=>{const k=ident(f.K,'sb_');return l==='hx'?`FlxG.save.data.${k}`:`R.save[${q(k)}]`;});
+
+/* ----- sensing ----- */
+def('Sensing','sn_key','key %K is held?',[D('K',KEYS)],'value',(f,l)=>l==='hx'?`FlxG.keys.pressed.${f.K}`:`R.key(${q(f.K)},"pressed")`);
+def('Sensing','sn_over','mouse is over %S?',[T('S','box')],'value',(f,l,g)=>{g.mouse=true;return l==='hx'?`FlxG.mouse.overlaps(${g.spr(f.S)})`:`R.over(${g.spr(f.S)})`;});
+def('Sensing','sn_mouse','mouse %A',[D('A',['x','y'])],'value',(f,l,g)=>{g.mouse=true;return `${l==='hx'?'FlxG.mouse':'R.mouse'}.${f.A}`;});
+def('Sensing','sn_click','mouse just clicked?',[],'value',(f,l,g)=>{g.mouse=true;return l==='hx'?'FlxG.mouse.justPressed':'R.mouse.just';});
+def('Sensing','sn_screen','screen %A',[D('A',['width','height'])],'value',(f,l)=>`${l==='hx'?'FlxG':'R'}.${f.A}`);
+def('Sensing','sn_beat','current %A',[D('A',[['beat','curBeat'],['step','curStep']])],'value',(f,l)=>l==='hx'?f.A:`R.${f.A}`);
+
+/* ----- advanced ----- */
+def('Advanced','ad_trace','print %V to console',[V('V','hello')],'st',(f,l)=>`${l==='hx'?'trace':'R.log'}(${f.V});`);
+def('Advanced','ad_note','note: %T',[T('T','explain your code')],'st',f=>`// ${f.T.replace(/[\r\n\u2028\u2029]+/g,' ')}`);
+def('Advanced','ad_code','custom HScript line %C',[T('C','FlxG.mouse.visible = true;')],'st',(f,l)=>l==='hx'?f.C:'R.log("custom HScript is skipped in the preview");');
+def('Advanced','ad_value','custom HScript value %C',[T('C','FlxG.random.int(1, 10)')],'value',(f,l)=>l==='hx'?`(${f.C})`:'0');
+
+/* ---------- code generation ---------- */
+const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
+const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
+
+function generate(ws,st,lang){
+  const g={type:st.type,sprites:new Map(),made:new Set(),imports:new Set(),mouse:false,warnings:new Set(),loops:0,
+    spr(n,make){const id=ident(n,'s_');g.sprites.set(id,n);if(make)g.made.add(id);return id;},
+    col(c){const m=/^#?([0-9a-f]{6})$/i.exec(c.trim());if(!m){g.warn(`“${c}” is not a colour. Use a code like #ff4fa3.`);return '0xFFFFFFFF';}return '0xFF'+m[1].toUpperCase();},
+    warn(m){g.warnings.add(m);}};
+  const hx=lang==='hx';
+  const vname=id=>{const v=ws.getVariableMap().getVariableById(id);return ident(v?v.getName():id,'v_');};
+  const fname=n=>ident(n,'f_');
+  const val=(b,n,d='0')=>{const t=b.getInputTargetBlock(n);return t?expr(t):d;};
+  const stmts=(b,n)=>chain(b.getInputTargetBlock(n));
+  function chain(b){let out='';for(;b;b=b.getNextBlock()){if(!b.isEnabled())continue;const c=stmt(b);if(c)out+=c+'\n';}return out;}
+  function custom(b){
+    const d=DEFS[b.type],f={};
+    for(const a of d.args){
+      if(a.t==='input_value')f[a.n]=val(b,a.n,typeof a.shadow==='string'?'""':'0');
+      else if(a.t==='input_statement')f[a.n]=indent(stmts(b,a.n));
+      else if(a.t==='field_number')f[a.n]=Number(b.getFieldValue(a.n))||0;
+      else f[a.n]=String(b.getFieldValue(a.n));
+    }
+    return d.gen(f,lang,g);
+  }
+  function call(b){
+    const name=fname(b.getFieldValue('NAME')),args=[];
+    for(let i=0;b.getInput('ARG'+i);i++)args.push(val(b,'ARG'+i,'null'));
+    return `${name}(${args.join(', ')})`;
+  }
+  function expr(b){
+    const t=b.type,F=n=>b.getFieldValue(n),A=val(b,'A'),B=val(b,'B');
+    if(DEFS[t])return custom(b);
+    switch(t){
+      case 'math_number':{const n=Number(F('NUM'));return Number.isFinite(n)?(n<0?`(${n})`:String(n)):'0';}
+      case 'math_arithmetic':return F('OP')==='POWER'?`Math.pow(${A}, ${B})`:`(${A} ${MATH_OPS[F('OP')]} ${B})`;
+      case 'math_random_int':{const a=val(b,'FROM'),z=val(b,'TO');return hx?`FlxG.random.int(Std.int(${a}), Std.int(${z}))`:`R.random(${a}, ${z})`;}
+      case 'math_modulo':return `(${val(b,'DIVIDEND')} % ${val(b,'DIVISOR')})`;
+      case 'math_round':{const op={ROUND:'round',ROUNDUP:'ceil',ROUNDDOWN:'floor'}[F('OP')];return `Math.${op}(${val(b,'NUM')})`;}
+      case 'text':return q(F('TEXT'));
+      case 'text_join':{const p=[];for(let i=0;b.getInput('ADD'+i);i++)p.push(val(b,'ADD'+i,'""'));return `("" + ${p.join(' + ')||'""'})`;}
+      case 'logic_boolean':return F('BOOL')==='TRUE'?'true':'false';
+      case 'logic_compare':return `(${A} ${CMP[F('OP')]} ${B})`;
+      case 'logic_operation':return `(${val(b,'A','false')} ${F('OP')==='AND'?'&&':'||'} ${val(b,'B','false')})`;
+      case 'logic_negate':return `!(${val(b,'BOOL','false')})`;
+      case 'variables_get':return vname(F('VAR'));
+      case 'procedures_callreturn':return call(b);
+    }
+    g.warn('A block could not be turned into code: '+t);return '0';
+  }
+  function stmt(b){
+    const t=b.type;
+    if(DEFS[t])return custom(b);
+    switch(t){
+      case 'controls_if':{
+        let s='';for(let i=0;b.getInput('IF'+i);i++)s+=`${i?' else ':''}if (${val(b,'IF'+i,'false')}) {\n${indent(stmts(b,'DO'+i))}}`;
+        if(b.getInput('ELSE'))s+=` else {\n${indent(stmts(b,'ELSE'))}}`;return s;
+      }
+      case 'controls_repeat_ext':{
+        const i='i'+(++g.loops),n=val(b,'TIMES');
+        return hx?`for (${i} in 0...Std.int(${n})) {\n${indent(stmts(b,'DO'))}}`:`for (let ${i} = 0; ${i} < Math.min(${n}, 10000); ${i}++) {\n${indent(stmts(b,'DO'))}}`;
+      }
+      case 'variables_set':return `${vname(b.getFieldValue('VAR'))} = ${val(b,'VALUE')};`;
+      case 'math_change':return `${vname(b.getFieldValue('VAR'))} += ${val(b,'DELTA')};`;
+      case 'procedures_callnoreturn':return call(b)+';';
+      case 'procedures_ifreturn':{
+        const c=val(b,'CONDITION','false');
+        return `if (${c}) return${b.getInput('VALUE')&&b.getInputTargetBlock('VALUE')?' '+val(b,'VALUE'):''};`;
+      }
+    }
+    g.warn('A block could not be turned into code: '+t);return '';
+  }
+
+  const events={},funcs=[];
+  let loose=0;
+  for(const b of ws.getTopBlocks(true)){
+    if(!b.isEnabled())continue;
+    if(DEFS[b.type]?.kind==='hat'){
+      let [cb,guard]=custom_hat(b);
+      /* engine states build their own objects after "create", so additions go in postCreate */
+      if(st.type==='override'&&cb==='create')cb='postCreate';
+      let body=stmts(b,'DO');
+      if(!body)continue;
+      if(guard)body=`if (${guard}) {\n${indent(body)}}\n`;
+      (events[cb]=events[cb]||[]).push(body);
+    } else if(b.type==='procedures_defnoreturn'||b.type==='procedures_defreturn'){
+      const args=b.getVarModels().map(v=>ident(v.getName(),'v_'));
+      let body=stmts(b,'STACK');
+      if(b.type==='procedures_defreturn')body+=`return ${val(b,'RETURN','null')};\n`;
+      funcs.push(`function ${fname(b.getFieldValue('NAME'))}(${args.join(', ')}) {\n${indent(body)}}`);
+    } else loose++;
+  }
+  function custom_hat(b){
+    const d=DEFS[b.type],f={};
+    for(const a of d.args)f[a.n]=a.t==='field_number'?Number(b.getFieldValue(a.n))||0:String(b.getFieldValue(a.n));
+    return d.gen(f,lang,g);
+  }
+  if(loose)g.warn(`${loose} block stack(s) are not under an Events block, so they never run.`);
+  for(const [id,name] of g.sprites)if(!g.made.has(id))g.warn(`Sprite “${name}” is used but this state never creates it.`);
+
+  if(st.type==='substate'){
+    const open=hx?'subCam = new FlxCamera();\nsubCam.bgColor = 0;\nFlxG.cameras.add(subCam, false);\ncameras = [subCam];\n':'';
+    if(hx){(events.create=events.create||[]).unshift(open);(events.destroy=events.destroy||[]).push('FlxG.cameras.remove(subCam);\n');}
+  }
+  if(g.mouse&&hx)(events.create=events.create||[]).unshift('FlxG.mouse.visible = true;\n');
+
+  const vars=ws.getVariableMap().getAllVariables().map(v=>ident(v.getName(),'v_'));
+  const decl=[];
+  if(st.type==='substate'&&hx)decl.push('var subCam;');
+  for(const v of vars)decl.push(`${hx?'var':'let'} ${v} = 0;`);
+  for(const s of g.sprites.keys())decl.push(`${hx?'var':'let'} ${s};`);
+  const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep'};
+  const fns=['create','postCreate','update','beatHit','stepHit','destroy'].filter(k=>events[k]).map(k=>`function ${k}(${sig[k]||''}) {\n${indent(events[k].join(''))}}`);
+  const head=hx?[`// ${st.name}.hx  (made with State Blocks)`,...[...g.imports].map(i=>`import ${i};`)].join('\n'):'"use strict";';
+  let code=[head,decl.join('\n'),...funcs,...fns].filter(Boolean).join('\n\n')+'\n';
+  if(!hx)code+=`return {${['create','postCreate','update','beatHit','stepHit','destroy'].filter(k=>events[k]).join(',')}};`;
+  return {code,warnings:[...g.warnings]};
+}
+
+/* ---------- workspace ---------- */
+const bl=(type,extra)=>({kind:'block',type,...extra});
+const num=n=>({shadow:{type:'math_number',fields:{NUM:n}}});
+const custom=(name,c,extra=[])=>({kind:'category',name,colour:c,contents:[...CATS[name].items,...extra]});
+const toolbox={kind:'categoryToolbox',contents:[
+  custom('Events',CATS.Events.c),
+  custom('Control',CATS.Control.c,[bl('controls_if'),bl('controls_if',{extraState:{hasElse:true}}),bl('controls_repeat_ext',{inputs:{TIMES:num(5)}})]),
+  custom('Sprites',CATS.Sprites.c),custom('Text',CATS.Text.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),
+  custom('Game',CATS.Game.c),custom('Sensing',CATS.Sensing.c),
+  {kind:'category',name:'Operators',colour:'#3d9a3d',contents:[bl('math_number'),bl('math_arithmetic',{inputs:{A:num(1),B:num(1)}}),bl('math_random_int',{inputs:{FROM:num(1),TO:num(10)}}),bl('math_modulo'),bl('math_round'),bl('logic_compare'),bl('logic_operation'),bl('logic_negate'),bl('logic_boolean'),bl('text'),bl('text_join')]},
+  {kind:'category',name:'Variables',colour:'#e06a2c',custom:'VARIABLE'},
+  {kind:'category',name:'My Blocks',colour:'#e0506e',custom:'PROCEDURE'},
+  custom('Advanced',CATS.Advanced.c)
+]};
+const theme=Blockly.Theme.defineTheme('fnf',{name:'fnf',base:Blockly.Themes.Zelos,componentStyles:{workspaceBackgroundColour:'#191433',toolboxBackgroundColour:'#1e1940',toolboxForegroundColour:'#f3f0ff',flyoutBackgroundColour:'#252050',flyoutOpacity:.97,scrollbarColour:'#5b52a0'}});
+const ws=Blockly.inject('blockly',{media:'https://unpkg.com/blockly@13.5.1/media/',toolbox,theme,renderer:'zelos',grid:{spacing:28,length:2,colour:'#342d66'},zoom:{controls:true,wheel:true,startScale:.65},trashcan:true,move:{scrollbars:true,drag:true,wheel:false}});
+
+/* ---------- project ---------- */
+const OVERRIDES=['MainMenuState','TitleState','FreeplayState','StoryMenuState','PauseSubState','OptionsMenu','GameOverSubstate','PlayState'];
+$('stOver').innerHTML=OVERRIDES.map(o=>`<option>${o}</option>`).join('');
+const clean=s=>String(s||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40)||'MyState';
+let project,cur=0,loading=false;
+const fileName=s=>s.type==='override'?s.over:s.name;
+const blank=name=>({name,type:'state',over:'MainMenuState',redirect:'',blocks:{}});
+
+function hat(type,y,x,list,fields){
+  let first=null,prev=null;
+  for(const b of list){if(!first)first=b;else prev.next={block:b};prev=b;}
+  return {type,x,y,fields,inputs:first?{DO:{block:first}}:{}};
+}
+const txt=s=>({shadow:{type:'text',fields:{TEXT:s}}});
+function example(){
+  const b=(type,fields={},inputs={})=>({type,fields,inputs});
+  const state={blocks:{languageVersion:0,blocks:[
+    hat('ev_create',20,20,[
+      b('sd_menumusic'),
+      b('sp_rect',{S:'bg',COL:'#2b1d5c'},{W:num(1280),H:num(720),X:num(0),Y:num(0)}),
+      b('tx_alpha',{S:'title',F:'bold'},{TXT:txt('MY MENU'),X:num(380),Y:num(70)}),
+      b('sp_rect',{S:'cursor',COL:'#ff4fa3'},{W:num(520),H:num(80),X:num(380),Y:num(285)}),
+      b('tx_new',{S:'play'},{TXT:txt('PLAY BOPEEBO'),SZ:num(48),X:num(420),Y:num(295)}),
+      b('tx_new',{S:'leave'},{TXT:txt('MAIN MENU'),SZ:num(48),X:num(420),Y:num(415)}),
+    ]),
+    hat('ev_control',20,860,[b('sd_menu',{N:'scroll'}),b('fx_tween',{S:'cursor',P:'y',E:'expoOut'},{V:num(285),SEC:num(.25)})],{C:'UP_P'}),
+    hat('ev_control',220,860,[b('sd_menu',{N:'scroll'}),b('fx_tween',{S:'cursor',P:'y',E:'expoOut'},{V:num(405),SEC:num(.25)})],{C:'DOWN_P'}),
+    hat('ev_control',420,860,[
+      b('sd_menu',{N:'confirm'}),
+      {type:'controls_if',extraState:{hasElse:true},inputs:{
+        IF0:{block:{type:'logic_compare',fields:{OP:'LT'},inputs:{A:{block:b('sp_get',{P:'y',S:'cursor'})},B:{block:{type:'math_number',fields:{NUM:345}}}}}},
+        DO0:{block:b('gm_song',{N:'bopeebo',D:'normal'})},
+        ELSE:{block:b('gm_screen',{S:'MainMenuState'})}}}
+    ],{C:'ACCEPT'}),
+    hat('ev_nbeat',640,20,[b('fx_bump',{},{V:num(.03)})],{N:1}),
+    hat('ev_update',640,420,[b('fx_zoomback')]),
+  ]}};
+  return {mod:'My Cool Mod',states:[{...blank('MyMenu'),redirect:'',blocks:state}]};
+}
+
+function store(){try{localStorage.setItem('stateblocks',JSON.stringify(project));}catch(e){}}
+function snapshot(){if(!loading)project.states[cur].blocks=Blockly.serialization.workspaces.save(ws);}
+function withState(i,fn){ /* generate code for a state that may not be on screen */
+  if(i===cur)return fn(ws);
+  const w=new Blockly.Workspace();
+  try{Blockly.serialization.workspaces.load(project.states[i].blocks||{},w);return fn(w);}finally{w.dispose();}
+}
+function show(i){
+  cur=i;const s=project.states[i];
+  loading=true;Blockly.Events.disable();
+  try{Blockly.serialization.workspaces.load(s.blocks||{},ws);}finally{Blockly.Events.enable();loading=false;}
+  ws.clearUndo();ws.scroll(0,0);
+  $('stateSel').innerHTML='';project.states.forEach((x,n)=>$('stateSel').add(new Option(fileName(x)+'.hx',n,false,n===i)));
+  $('modName').value=project.mod;$('stName').value=s.name;$('stType').value=s.type;$('stOver').value=s.over;$('stRedir').value=s.redirect;
+  $('stName').parentElement.hidden=s.type==='override';
+  $('ovLab').hidden=s.type!=='override';$('rdLab').hidden=s.type!=='state';
+  refresh();
+}
+function refresh(){
+  const s=project.states[cur];
+  const out=generate(ws,{...s,name:fileName(s)},'hx');
+  const names=project.states.map(fileName);
+  if(names.filter(n=>n===fileName(s)).length>1)out.warnings.push('Two states have the same file name. Rename one.');
+  $('code').textContent=out.code;
+  $('warn').innerHTML='';out.warnings.forEach(w=>{const li=document.createElement('li');li.textContent=w;$('warn').append(li);});
+  $('stateSel').options[cur].text=fileName(s)+'.hx';
+  store();
+}
+ws.addChangeListener(e=>{if(e.isUiEvent||loading)return;snapshot();refresh();});
+
+$('stateSel').onchange=e=>{snapshot();show(+e.target.value);};
+$('modName').onchange=e=>{project.mod=e.target.value;store();};
+$('stName').onchange=e=>{project.states[cur].name=clean(e.target.value);snapshot();show(cur);};
+$('stType').onchange=e=>{const s=project.states[cur];s.type=e.target.value;if(s.type!=='state')s.redirect='';snapshot();show(cur);};
+$('stOver').onchange=e=>{project.states[cur].over=e.target.value;snapshot();show(cur);};
+$('stRedir').onchange=e=>{project.states.forEach(s=>{if(e.target.value&&s.redirect===e.target.value)s.redirect='';});project.states[cur].redirect=e.target.value;store();};
+$('bAdd').onclick=()=>{snapshot();let n=2;while(project.states.some(s=>s.name==='State'+n))n++;project.states.push(blank('State'+n));show(project.states.length-1);};
+$('bDel').onclick=()=>{if(project.states.length<2){alert('A project needs at least one state.');return;}if(!confirm('Delete this state and its blocks?'))return;project.states.splice(cur,1);show(0);};
+$('bNewProj').onclick=()=>{if(!confirm('Start a new project? Save the current one first if you want to keep it.'))return;stop();project={mod:'My Mod',states:[blank('MyMenu')]};show(0);};
+$('bExample').onclick=()=>{if(!confirm('Replace the current project with the example?'))return;stop();project=example();show(0);};
+
+/* ---------- files ---------- */
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+const safeMod=()=>project.mod.replace(/[^A-Za-z0-9 _-]/g,'').trim()||'MyMod';
+$('bSave').onclick=()=>{snapshot();download(safeMod()+'.stateblocks.json',new Blob([JSON.stringify(project,null,1)],{type:'application/json'}));};
+$('bOpen').onclick=()=>$('fOpen').click();
+function valid(p){
+  if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a State Blocks project');
+  return {mod:String(p.mod||'My Mod'),states:p.states.map(s=>({name:clean(s.name),type:['state','substate','override'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
+}
+$('fOpen').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  const old=project;
+  try{stop();project=valid(JSON.parse(await file.text()));show(0);}
+  catch(err){project=old;show(0);alert('Could not open that file: '+err.message);}
+};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('bCopy').textContent='Copied';}catch(e){$('bCopy').textContent='Select the code to copy';}setTimeout(()=>$('bCopy').textContent='Copy code',1500);};
+$('bHx').onclick=()=>download(fileName(project.states[cur])+'.hx',new Blob([$('code').textContent]));
+
+async function buildZip(){
+  snapshot();
+  const names=project.states.map(fileName);
+  if(new Set(names).size!==names.length)throw new Error('Two states have the same file name. Rename one first.');
+  const zip=new JSZip(),root=zip.folder(safeMod());
+  project.states.forEach((s,i)=>root.file(`data/states/${fileName(s)}.hx`,withState(i,w=>generate(w,{...s,name:fileName(s)},'hx').code)));
+  const one=v=>v.replace(/["\r\n]/g,"'");
+  let ini=`[Common]\nNAME="${one(project.mod)}"\nDESCRIPTION="Made with State Blocks"\nVERSION="1.0"\nAPI_VERSION=4\n`;
+  const rd=project.states.filter(s=>s.type==='state'&&s.redirect);
+  if(rd.length)ini+='\n[StateRedirects]\n'+rd.map(s=>`${s.redirect}="${s.name}"`).join('\n')+'\n';
+  root.file('data/config/modpack.ini',ini);
+  for(const [path,blob] of assets)root.file(path,await blob.arrayBuffer());
+  return zip.generateAsync({type:'blob'});
+}
+$('bZip').onclick=async()=>{try{download(safeMod()+'.zip',await buildZip());}catch(e){alert(e.message);}};
+
+/* ---------- assets (kept in IndexedDB) ---------- */
+const assets=new Map(),media=new Map();
+let db=null;
+function idb(){return new Promise(res=>{try{const r=indexedDB.open('stateblocks',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}catch(e){res(null);}});}
+const tx=()=>db&&db.transaction('a','readwrite').objectStore('a');
+function register(path,blob){
+  assets.set(path,blob);
+  const url=URL.createObjectURL(blob);
+  if(path.endsWith('.png')){const img=new Image();img.src=url;media.set(path,img);}
+  else if(path.endsWith('.ogg'))media.set(path,url);
+  else if(path.endsWith('.xml'))blob.text().then(t=>{
+    const x=new DOMParser().parseFromString(t,'text/xml');
+    media.set(path,[...x.querySelectorAll('SubTexture')].map(e=>{const a=n=>+e.getAttribute(n)||0;return {name:e.getAttribute('name')||'',x:a('x'),y:a('y'),w:a('width'),h:a('height'),fx:a('frameX'),fy:a('frameY'),fw:a('frameWidth'),fh:a('frameHeight')};}));
+  });
+}
+function listAssets(){
+  const ul=$('aList');ul.innerHTML='';
+  if(!assets.size){ul.innerHTML='<li>No files added yet. Built-in game files work without adding them.</li>';return;}
+  for(const path of [...assets.keys()].sort()){
+    const li=document.createElement('li'),span=document.createElement('span'),btn=document.createElement('button');
+    span.textContent=path;btn.textContent='Remove';
+    btn.onclick=()=>{assets.delete(path);media.delete(path);tx()?.delete(path);listAssets();};
+    li.append(span,btn);ul.append(li);
+  }
+}
+$('aFile').onchange=e=>{
+  const sub=$('aSub').value.split('/').map(p=>p.replace(/[^A-Za-z0-9 _-]/g,'')).filter(Boolean).join('/');
+  for(const f of e.target.files){
+    const name=f.name.replace(/[^A-Za-z0-9 ._-]/g,'_').replace(/\.(\w+)$/,(m,x)=>'.'+x.toLowerCase());
+    const path=[$('aKind').value,sub,name].filter(Boolean).join('/');
+    register(path,f);tx()?.put(f,path);
+  }
+  e.target.value='';listAssets();
+};
+
+/* ---------- preview ---------- */
+const cv=$('stage'),cx=cv.getContext('2d');
+const keys={down:new Set(),just:new Set(),up:new Set()},mouse={x:0,y:0,just:false};
+let run=null,raf=0,music=null;
+function log(m){const d=document.createElement('div');d.textContent=String(m);$('log').append(d);while($('log').children.length>40)$('log').firstChild.remove();$('log').scrollTop=1e6;}
+const keyName=e=>{const c=e.code;if(/^Key[A-Z]$/.test(c))return c[3];if(/^Digit\d$/.test(c))return ['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'][+c[5]];return {Space:'SPACE',Enter:'ENTER',Escape:'ESCAPE',Backspace:'ESCAPE',ShiftLeft:'SHIFT',ShiftRight:'SHIFT',ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT'}[c];};
+cv.addEventListener('keydown',e=>{const k=keyName(e);if(!k)return;e.preventDefault();if(!e.repeat)keys.just.add(k);keys.down.add(k);});
+cv.addEventListener('keyup',e=>{const k=keyName(e);if(!k)return;keys.down.delete(k);keys.up.add(k);});
+cv.addEventListener('blur',()=>keys.down.clear());
+const point=e=>{const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)*1280/r.width;mouse.y=(e.clientY-r.top)*720/r.height;};
+cv.addEventListener('pointermove',point);
+cv.addEventListener('pointerdown',e=>{point(e);mouse.just=true;cv.focus();});
+
+const EASE={linear:t=>t,quadOut:t=>t*(2-t),quadInOut:t=>t<.5?2*t*t:1-2*(1-t)**2,cubeOut:t=>1-(1-t)**3,expoOut:t=>t===1?1:1-2**(-10*t),quintOut:t=>1-(1-t)**5,backOut:t=>1+2.7*(t-1)**3+1.7*(t-1)**2,elasticOut:t=>t===0||t===1?t:2**(-10*t)*Math.sin((t*10-.75)*2.094)+1,bounceOut:t=>{const n=7.5625,d=2.75;if(t<1/d)return n*t*t;if(t<2/d)return n*(t-=1.5/d)*t+.75;if(t<2.5/d)return n*(t-=2.25/d)*t+.9375;return n*(t-=2.625/d)*t+.984375;},sineInOut:t=>-(Math.cos(Math.PI*t)-1)/2,circOut:t=>Math.sqrt(1-(t-1)**2)};
+
+function obj(kind,x,y,w,h,extra){
+  return {kind,x,y,alpha:1,angle:0,visible:true,color:null,anims:{},anim:null,time:0,_s:1,_w:w,_h:h,...extra,
+    get width(){return this.size()[0]*this._s;},get height(){return this.size()[1]*this._s;},
+    size(){if(this.img&&this.img.naturalWidth){const f=this.frame();return f?[f.fw||f.w,f.fh||f.h]:[this.img.naturalWidth,this.img.naturalHeight];}
+      if(this.kind==='text'){cx.font=this.font();return [cx.measureText(String(this.text)).width,this._h*1.2];}return [this._w,this._h];},
+    font(){return this.style?`italic 900 ${this._h}px Impact, "Arial Black", sans-serif`:`${this._h}px Tahoma, sans-serif`;},
+    frame(){if(!this.atlas)return null;const fr=media.get(this.atlas);if(!fr||!fr.length)return null;const a=this.anims[this.anim];if(!a)return fr[0];const l=fr.filter(f=>f.name.startsWith(a.prefix));if(!l.length)return fr[0];const i=Math.floor(this.time*a.fps);return l[a.loop?i%l.length:Math.min(i,l.length-1)];},
+    get scale(){const o=this;return {set(v){o._s=v;}};},
+    get scrollFactor(){const o=this;return {set(v){o.scroll=v;}};},
+    get animation(){const o=this;return {addByPrefix(n,prefix,fps,loop){o.anims[n]={prefix,fps,loop};},play(n){if(!o.anims[n])log(`no animation called "${n}"`);o.anim=n;o.time=0;}};},
+    updateHitbox(){},
+    screenCenter(a){if(a!=='Y')this.x=(1280-this.width)/2;if(a!=='X')this.y=(720-this.height)/2;}
+  };
+}
+function draw(o){
+  if(!o||!o.visible||o.alpha<=0||o.flickOff)return;
+  const [w,h]=o.size();
+  cx.save();cx.globalAlpha=Math.min(1,o.alpha);
+  cx.translate(o.x+w*o._s/2,o.y+h*o._s/2);cx.rotate(o.angle*Math.PI/180);cx.scale(o._s,o._s);cx.translate(-w/2,-h/2);
+  if(o.img&&o.img.complete&&o.img.naturalWidth){
+    const f=o.frame();
+    if(f)cx.drawImage(o.img,f.x,f.y,f.w,f.h,-f.fx,-f.fy,f.w,f.h);else cx.drawImage(o.img,0,0);
+  } else if(o.kind==='text'){
+    cx.font=o.font();cx.textBaseline='top';
+    if(o.style==='bold'){cx.lineWidth=o._h/7;cx.strokeStyle='#000';cx.lineJoin='round';cx.strokeText(String(o.text),0,0);}
+    cx.fillStyle=o.color||'#fff';cx.fillText(String(o.text),0,0);
+  } else {
+    cx.fillStyle=o.color||o.fill||'#4b447f';cx.fillRect(0,0,w,h);
+    if(o.label){cx.strokeStyle='#fff';cx.setLineDash([10,8]);cx.strokeRect(0,0,w,h);cx.fillStyle='#fff';cx.font='24px sans-serif';cx.fillText(o.label,10,30);}
+  }
+  cx.restore();
+}
+
+function api(layer){
+  const R={width:1280,height:720,mouse,camera:{zoom:1},curBeat:0,curStep:0,data:layer.data,save:run.save,
+    key:(k,m)=>m==='pressed'?keys.down.has(k):m==='justReleased'?keys.up.has(k):keys.just.has(k),
+    control:c=>keys.just.has({ACCEPT:'ENTER',BACK:'ESCAPE',UP_P:'UP',DOWN_P:'DOWN',LEFT_P:'LEFT',RIGHT_P:'RIGHT'}[c]),
+    over:o=>!!o&&o.visible&&mouse.x>=o.x&&mouse.x<=o.x+o.width&&mouse.y>=o.y&&mouse.y<=o.y+o.height,
+    rect:(x,y,w,h,fill)=>obj('rect',x,y,w,h,{fill}),
+    image(x,y,name){const p=`images/${name}`,img=media.get(p+'.png');return img?obj('image',x,y,400,250,{img,atlas:p+'.xml'}):obj('rect',x,y,name==='menus/menuBG'?1280:400,name==='menus/menuBG'?720:250,{label:name});},
+    char:(x,y,n)=>obj('rect',x,y,250,350,{label:'character: '+n,fill:'#1f7a8c'}),
+    icon:n=>obj('rect',0,0,150,150,{label:'icon: '+n,fill:'#8c5a1f'}),
+    text:(x,y,t,sz)=>obj('text',x,y,0,sz,{text:t}),
+    alphabet:(x,y,t,style)=>obj('text',x,y,0,70,{text:t,style}),
+    random:(a,b)=>Math.floor(Math.random()*(Math.floor(b)-Math.floor(a)+1))+Math.floor(a),
+    timer(sec,fn,loops=1){layer.timers.push({left:+sec,sec:Math.max(.02,+sec),fn,loops});},
+    tween(o,p,to,sec,ease){if(!o)return;layer.tweens=layer.tweens.filter(t=>!(t.o===o&&t.p===p));layer.tweens.push({o,p,from:o[p],to,t:0,sec:Math.max(.001,sec),ease:EASE[ease]});},
+    flicker(o,sec){layer.flickers.push({o,left:sec});},
+    flash(c,s){run.fx.push({c,t:0,s:Math.max(.01,s),out:false});},
+    fade(c,s){run.fx.push({c,t:0,s:Math.max(.01,s),out:true});},
+    shake(v,s){run.shake={v,s};},
+    sound(n){const u=media.get(`sounds/${n}.ogg`);log('♪ '+n);if(u)new Audio(u).play().catch(()=>{});},
+    music(n,bpm){R.stopMusic();run.bpm=bpm>0?bpm:100;run.clock=0;run.step=-1;const u=media.get(`music/${n}.ogg`);if(u){music=new Audio(u);music.loop=true;music.play().catch(()=>{});}log(`♫ music: ${n} (${run.bpm} BPM)`);},
+    stopMusic(){if(music){music.pause();music=null;}},
+    screen(n){run.next={message:n};},
+    goto(n,data){run.next={state:n,data};},
+    reload(){run.next={state:layer.name,data:layer.data};},
+    open(n){run.open=n;},
+    close(){run.closing=layer;},
+    log
+  };
+  return R;
+}
+function makeLayer(name,data){
+  const i=project.states.findIndex(s=>fileName(s)===name);
+  if(i<0){log(`No state called "${name}" in this project.`);return null;}
+  const s=project.states[i];
+  const layer={name,data,objs:[],timers:[],tweens:[],flickers:[]};
+  layer.R=api(layer);
+  const js=withState(i,w=>generate(w,s,'js').code);
+  layer.s=new Function('R','add','remove',js)(layer.R,o=>{if(o&&!layer.objs.includes(o))layer.objs.push(o);},o=>{layer.objs=layer.objs.filter(x=>x!==o);});
+  layer.type=s.type;
+  return layer;
+}
+function start(layer){layer.s.create?.();layer.s.postCreate?.();}
+function stop(){
+  cancelAnimationFrame(raf);run=null;if(music){music.pause();music=null;}
+  keys.down.clear();keys.just.clear();keys.up.clear();mouse.just=false;
+}
+function fail(e){log('Preview error: '+e.message);stop();}
+function play(){
+  stop();snapshot();$('log').innerHTML='';
+  run={layers:[],fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
+  try{
+    const l=makeLayer(fileName(project.states[cur]),null);
+    run.layers.push(l);
+    if(l.type==='override')log(`Your additions to ${l.name} are shown on a blank screen.`);
+    start(l);
+  }catch(e){return fail(e);}
+  cv.focus();raf=requestAnimationFrame(frame);
+}
+function frame(now){
+  if(!run)return;
+  const dt=Math.min(.1,Math.max(0,(now-run.last)/1000));run.last=now;
+  try{
+    const top=run.layers[run.layers.length-1],R=top.R;
+    run.clock+=dt;
+    const step=Math.floor(run.clock*run.bpm/15);
+    while(run.step<step){
+      run.step++;R.curStep=run.step;R.curBeat=Math.floor(run.step/4);
+      top.s.stepHit?.(run.step);
+      if(run.step%4===0)top.s.beatHit?.(R.curBeat);
+    }
+    for(const t of [...top.timers]){
+      t.left-=dt;if(t.left>0)continue;
+      t.left+=t.sec;if(t.loops>0&&--t.loops===0)top.timers.splice(top.timers.indexOf(t),1);
+      t.fn();
+    }
+    for(const t of top.tweens){t.t=Math.min(1,t.t+dt/t.sec);t.o[t.p]=t.from+(t.to-t.from)*t.ease(t.t);}
+    top.tweens=top.tweens.filter(t=>t.t<1);
+    for(const f of top.flickers){f.left-=dt;f.o.flickOff=f.left>0&&Math.floor(f.left/.06)%2===0;}
+    top.flickers=top.flickers.filter(f=>f.left>0);
+    top.objs.forEach(o=>o.time+=dt);
+    top.s.update?.(dt);
+    render(dt);
+    keys.just.clear();keys.up.clear();mouse.just=false;
+
+    if(run.next){
+      const n=run.next;run.next=null;
+      run.layers.forEach(l=>l.s.destroy?.());run.layers=[];run.fx=[];run.open=run.closing=null;
+      const l=n.state!==undefined&&makeLayer(n.state,n.data);
+      if(l){run.layers.push(l);start(l);}
+      else {cx.fillStyle='#000';cx.fillRect(0,0,1280,720);cx.fillStyle='#fff';cx.font='44px sans-serif';cx.textAlign='center';cx.fillText('The game would now open: '+(n.message||n.state),640,360);cx.textAlign='start';log('left preview: '+(n.message||n.state));stop();return;}
+    }
+    if(run.closing){const l=run.closing;run.closing=null;if(run.layers.length>1){l.s.destroy?.();run.layers.splice(run.layers.indexOf(l),1);}else log('Nothing to close: this substate was run on its own.');}
+    if(run.open){const l=makeLayer(run.open,null);run.open=null;if(l){run.layers.push(l);start(l);}}
+  }catch(e){return fail(e);}
+  raf=requestAnimationFrame(frame);
+}
+function render(dt){
+  cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#000';cx.fillRect(0,0,1280,720);
+  let sx=0,sy=0;
+  if(run.shake){run.shake.s-=dt;if(run.shake.s>0){sx=(Math.random()-.5)*2*run.shake.v*1280;sy=(Math.random()-.5)*2*run.shake.v*720;}else run.shake=null;}
+  for(const l of run.layers){
+    const z=l.R.camera.zoom;
+    cx.save();cx.translate(640+sx,360+sy);cx.scale(z,z);cx.translate(-640,-360);
+    l.objs.forEach(draw);cx.restore();
+  }
+  for(const f of run.fx){
+    f.t=Math.min(1,f.t+dt/f.s);
+    cx.globalAlpha=f.out?f.t:1-f.t;cx.fillStyle=f.c;cx.fillRect(0,0,1280,720);cx.globalAlpha=1;
+  }
+  run.fx=run.fx.filter(f=>f.out||f.t<1);
+}
+$('bRun').onclick=play;
+$('bStop').onclick=()=>{stop();log('stopped');};
+
+/* ---------- tabs and startup ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!==b.dataset.p);
+});
+new ResizeObserver(()=>Blockly.svgResize(ws)).observe($('blockly'));
+try{project=valid(JSON.parse(localStorage.getItem('stateblocks')));show(0);}
+catch(e){project=example();show(0);}
+cx.fillStyle='#fff';cx.font='44px sans-serif';cx.textAlign='center';cx.fillText('Press Run preview',640,370);cx.textAlign='start';
+idb().then(d=>{db=d;if(!db){listAssets();return;}const r=tx().openCursor();r.onsuccess=()=>{const c=r.result;if(c){register(c.key,c.value);c.continue();}else listAssets();};});
+</script>
+</body>
+</html>
