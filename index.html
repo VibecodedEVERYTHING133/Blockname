@@ -69,6 +69,18 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
 .card small{color:var(--dim);font-weight:400;font-size:12px}
 #toast{position:fixed;z-index:1001;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:92vw;background:var(--ink);color:#141029;border-radius:12px;padding:12px 20px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.4);animation:lift .25s ease}
 .btn{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:600}
+#screen{position:relative}
+#screen.fs,#screen:fullscreen{display:flex;align-items:center;justify-content:center;background:#000}
+#screen.fs{position:fixed;inset:0;z-index:999}
+#screen.fs canvas,#screen:fullscreen canvas{width:min(100vw,177.77vh);border:0;border-radius:0}
+#bFsExit{position:absolute;top:10px;right:10px;opacity:.6}
+#screen:not(.fs):not(:fullscreen) #bFsExit{display:none}
+ul.files li{align-items:center}
+ul.files .name{flex:1;min-width:0}
+.thumb{width:56px;height:42px;flex:none;object-fit:contain;background:#0a0818;border:1px solid var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;padding:0;font-size:12px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
+.grid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-weight:400;font-size:11px;word-break:break-all;content-visibility:auto;contain-intrinsic-size:96px 100px}
+.grid img{width:100%;height:64px;object-fit:contain}
 #tl{border-top:1px solid var(--line);background:var(--panel);padding:8px 10px}
 #tl .row{margin-bottom:6px}
 #tCanvas{height:128px;aspect-ratio:auto;cursor:pointer}
@@ -87,7 +99,7 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
   <button id="bOpen" title="Open a project file you saved before">Open</button>
   <button id="bSave" title="Save a backup of your project to a file">Save</button>
   <button id="bZip" class="hot" title="Get a .zip to put in your mods folder">⬇ Download mod</button>
-  <input type="file" id="fOpen" accept=".json" hidden>
+  <input type="file" id="fOpen" accept=".json,.zip" hidden>
 </header>
 <div id="banner" hidden>
   <b>You are trying an example.</b> <span>Change anything you like. Your own project is safe.</span>
@@ -99,6 +111,7 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
   <button id="bTl" title="Show or hide the song timeline">♪ Timeline</button>
   <select id="stateSel" aria-label="State"></select>
   <button id="bAdd" title="Add another screen to your mod">+ Add state</button>
+  <button id="bDup" title="Make a copy of this state">⧉ Copy state</button>
   <button id="bDel">Delete</button>
   <label title="Also the name of the .hx file">State name <input type="text" id="stName" size="16"></label>
   <label>Type <select id="stType">
@@ -126,9 +139,14 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
       <div class="row">
         <button id="bRun" class="go">▶ Run preview</button>
         <button id="bStop">■ Stop</button>
+        <button id="bFs" title="Show the preview full screen">⛶ Full screen</button>
+        <label><input type="checkbox" id="mute"> mute</label>
         <span style="color:var(--dim)">Enter = accept, Esc = back, arrows move</span>
       </div>
-      <canvas id="stage" width="1280" height="720" tabindex="0" aria-label="Preview stage"></canvas>
+      <div id="screen">
+        <canvas id="stage" width="1280" height="720" tabindex="0" aria-label="Preview stage"></canvas>
+        <button id="bFsExit">✕ Exit</button>
+      </div>
       <div id="log" aria-live="polite"></div>
     </div>
     <nav>
@@ -150,13 +168,19 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
       </div>
       <p id="gInfo">No game assets loaded.</p>
       <p><b>Your own files.</b></p>
-      <p>Add your own images (.png, plus .xml for animations) and audio (.ogg). They go into the mod .zip. In blocks, type the file name without the extension. Files in <code>images/</code> and <code>sounds/</code> can use subfolders, like <code>menus/menuBG</code>.</p>
+      <p>Add your own images (.png, plus .xml for animations), audio (.ogg) and video (.mp4 or .webm). They go into the mod .zip. In blocks, type the file name without the extension. Files in <code>images/</code> and <code>sounds/</code> can use subfolders, like <code>menus/menuBG</code>.</p>
       <div class="row">
-        <select id="aKind"><option value="images">images/</option><option value="sounds">sounds/</option><option value="music">music/</option><option value="data/characters">data/characters/</option><option value="data/stages">data/stages/</option></select>
+        <select id="aKind"><option value="images">images/</option><option value="sounds">sounds/</option><option value="music">music/</option><option value="videos">videos/</option><option value="data/characters">data/characters/</option><option value="data/stages">data/stages/</option></select>
         <input type="text" id="aSub" placeholder="subfolder (optional)" size="16">
-        <input type="file" id="aFile" multiple accept=".png,.xml,.json,.ogg,.ini">
+        <input type="file" id="aFile" multiple accept=".png,.xml,.json,.ogg,.ini,.mp4,.webm,.mkv,.mov">
       </div>
       <ul class="files" id="aList"></ul>
+      <div id="gBrowse" hidden>
+        <p><b>Game images.</b> Click one to copy its name, then paste it into a block.</p>
+        <input type="text" id="gFind" placeholder="Search, for example: menu" size="24">
+        <div class="grid" id="gGrid"></div>
+        <button id="gMore">Show more</button>
+      </div>
     </div>
     <div class="pane" id="pHelp" hidden>
       <p><b>1.</b> Drag blocks from the left. Every script starts with a yellow-hat <b>Events</b> block.</p>
@@ -166,6 +190,9 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
       <p><b>5.</b> In game, press Switch Mods on the main menu and pick your mod. Use “go to my state” or set “Opens instead of”.</p>
       <p><b>Gameplay:</b> set Type to “Gameplay (Play State)”. The names <code>boyfriend</code>, <code>dad</code>, <code>girlfriend</code> and <code>camHUD</code> then work in any Motion block.</p>
       <p><b>Songs:</b> press <b>♪ Timeline</b>. Click to place the white line, press <b>+ Event here</b>, and drag the yellow marker to move it. Add your own music with <b>Music</b>.</p>
+      <p><b>Lists:</b> give a list a name, then add, change and read items. Items are numbered from 1.</p>
+      <p><b>Video:</b> add an .mp4 in <b>Assets</b> under <code>videos/</code>, then use <b>Video</b> blocks with the file name. In a song, the video does not pause with the game.</p>
+      <p><b>Shortcuts:</b> Ctrl+Enter runs the preview, Ctrl+S saves your project with its files.</p>
       <p>Your blocks save in this browser automatically. Use <b>Save</b> for a backup file.</p>
       <p>Fan-made tool. Not affiliated with Codename Engine or Friday Night Funkin'.</p>
     </div>
@@ -197,7 +224,7 @@ code{color:var(--cyan);background:rgba(56,217,255,.08);padding:1px 5px;border-ra
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 7 (girlfriend, character and background pickers)</small></p>
+    <p><small>Build 8 (lists, video, pictures in Assets, full screen)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -265,7 +292,7 @@ function def(cat,type,msg,args,kind,gen){
 }
 function cat(name,c){CATS[name]={c,items:[]};}
 cat('Events','#c99400'); cat('Control','#d9822b'); cat('Sprites','#7a5cff'); cat('Text','#b04fd0');
-cat('Motion','#e85d4c'); cat('Camera','#0f9d9a'); cat('PlayState','#d6336c'); cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a');
+cat('Motion','#e85d4c'); cat('Camera','#0f9d9a'); cat('PlayState','#d6336c'); cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a'); cat('Lists','#cc5b22'); cat('Video','#5661c9');
 
 /* ----- events: gen returns [callback, guard] ----- */
 const KEYS=['SPACE','ENTER','ESCAPE','SHIFT','UP','DOWN','LEFT','RIGHT',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),'ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'];
@@ -419,6 +446,46 @@ def('Camera','cam_follow','camera follow sprite %S',[T('S','box')],'st',(f,l,g)=
 def('Camera','cam_release','give the camera back (stop controlling it)',[],'st',(f,l,g)=>{if(l==='js')return 'R.cam.release();';if(isSong(g)){g.camLock=true;return 'camLock = false;\ncameraFocusOffset.set(0, 0);';}return 'FlxG.camera.follow(null);';});
 def('Camera','cam_reset','reset the camera (position, tilt, zoom)',[],'st',(f,l,g)=>{if(l==='js')return 'R.cam.reset();';return isSong(g)?(g.camLock=true,'camLock = false;\ncameraFocusOffset.set(0, 0);\nFlxG.camera.angle = 0;'):'FlxG.camera.follow(null);\nFlxG.camera.scroll.set(0, 0);\nFlxG.camera.angle = 0;\nFlxG.camera.zoom = 1;';});
 
+/* ----- lists (numbered from 1, like Scratch) ----- */
+const li=(g,n)=>{const id=ident(n,'l_');g.lists.add(id);return id;};
+const LIST=T('L','items');
+def('Lists','ls_add','add %V to list %L',[V('V','thing'),LIST],'st',(f,l,g)=>`${li(g,f.L)}.push(${f.V});`);
+def('Lists','ls_fill','set list %L to the words in %V (split by commas)',[LIST,V('V','play,options,credits')],'st',(f,l,g)=>`${li(g,f.L)} = ("" + ${f.V}).split(",");`);
+def('Lists','ls_del','delete item %I of list %L',[V('I',1),LIST],'st',(f,l,g)=>{const x=li(g,f.L);return `if (${f.I} >= 1) ${x}.splice(${l==='hx'?'Std.int':'Math.trunc'}(${f.I}) - 1, 1);`;});
+def('Lists','ls_clear','delete all of list %L',[LIST],'st',(f,l,g)=>`${li(g,f.L)} = [];`);
+def('Lists','ls_insert','insert %V at %I of list %L',[V('V','thing'),V('I',1),LIST],'st',(f,l,g)=>{const x=li(g,f.L),at=`Math.max(0, ${f.I} - 1)`;return l==='hx'?`${x}.insert(Std.int(${at}), ${f.V});`:`${x}.splice(${at}, 0, ${f.V});`;});
+def('Lists','ls_set','replace item %I of list %L with %V',[V('I',1),LIST,V('V','thing')],'st',(f,l,g)=>{const x=li(g,f.L),i=l==='hx'?`Std.int(${f.I})`:`Math.trunc(${f.I})`;return `if (${i} >= 1 && ${i} <= ${x}.length) ${x}[${i} - 1] = ${f.V};`;});
+def('Lists','ls_get','item %I of list %L',[V('I',1),LIST],'value',(f,l,g)=>{const x=li(g,f.L);return l==='hx'?`${x}[Std.int(${f.I}) - 1]`:`(${x}[Math.trunc(${f.I}) - 1] ?? "")`;});
+def('Lists','ls_len','length of list %L',[LIST],'value',(f,l,g)=>`${li(g,f.L)}.length`);
+def('Lists','ls_find','item number of %V in list %L',[V('V','thing'),LIST],'value',(f,l,g)=>`(${li(g,f.L)}.indexOf(${f.V}) + 1)`);
+def('Lists','ls_has','list %L contains %V ?',[LIST,V('V','thing')],'value',(f,l,g)=>`(${li(g,f.L)}.indexOf(${f.V}) >= 0)`);
+def('Lists','ls_random','random item of list %L',[LIST],'value',(f,l,g)=>{const x=li(g,f.L);return l==='hx'?`${x}[FlxG.random.int(0, ${x}.length - 1)]`:`(${x}[R.random(0, ${x}.length - 1)] ?? "")`;});
+def('Lists','ls_join','list %L as text',[LIST],'value',(f,l,g)=>`${li(g,f.L)}.join(", ")`);
+def('Lists','ls_each','for each item in list %L %DO',[LIST,S('DO')],'st',(f,l,g)=>l==='hx'?`for (listItem in ${li(g,f.L)}.copy()) {\n${f.DO}}`:`for (const listItem of ${li(g,f.L)}.slice()) {\n${f.DO}}`);
+def('Lists','ls_item','current item (inside “for each”)',[],'value',(f,l,g)=>{let b=g.block.getSurroundParent();while(b&&b.type!=='ls_each')b=b.getSurroundParent();if(!b){g.warn('“current item” only works inside “for each item in list”.');return '""';}return 'listItem';});
+
+/* ----- video ----- */
+function video(f,l,g,x,y,w,h){
+  const s=g.spr(f.S,true),name=assetName(f.F);
+  if(l==='js')return `${s} = R.video(${q(name)},${x},${y},${w},${h});\nadd(${s});`+(g.type==='song'?`\nR.hud(${s});`:'');
+  g.imports.add('hxvlc.flixel.FlxVideoSprite');
+  return `${s} = new FlxVideoSprite(${x}, ${y});
+${s}.bitmap.onFormatSetup.add(function() {
+\tif (${s}.bitmap != null && ${s}.bitmap.bitmapData != null) {
+\t\t${s}.setGraphicSize(Std.int(${w}), Std.int(${h}));
+\t\t${s}.updateHitbox();
+\t}
+});
+${g.type==='song'?`${s}.cameras = [camHUD];\n`:''}add(${s});
+if (${s}.load(Assets.getPath(Paths.video(${q(name)})))) new FlxTimer().start(0.001, function(tmr) {
+\t${s}.play();
+});`;
+}
+def('Video','vd_full','play video %F full screen as %S',[T('F','intro'),T('S','video')],'st',(f,l,g)=>video(f,l,g,0,0,1280,720));
+def('Video','vd_play','play video %F as %S at x %X y %Y width %W height %H',[T('F','intro'),T('S','video'),V('X',320),V('Y',180),V('W',640),V('H',360)],'st',(f,l,g)=>video(f,l,g,f.X,f.Y,f.W,f.H));
+def('Video','vd_end','when video %S ends %DO',[T('S','video'),S('DO')],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='hx'?`${s}.bitmap.onEndReached.add(function() {\n${f.DO}});`:`R.videoEnd(${s}, function() {\n${f.DO}});`;});
+def('Video','vd_ctrl','%A video %S',[D('A',[['pause','pause'],['resume','resume'],['stop and hide','stop']]),T('S','video')],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return `R.videoDo(${s},${q(f.A)});`;return f.A==='stop'?`${s}.stop();\n${s}.visible = false;`:`${s}.${f.A}();`;});
+
 /* ---------- code generation ---------- */
 const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
 const ENGINE={boyfriend:'boyfriend',bf:'boyfriend',dad:'dad',opponent:'dad',girlfriend:'gf',gf:'gf',camhud:'camHUD',camgame:'camGame'};
@@ -426,7 +493,7 @@ const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
 const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
 function generate(ws,st,lang){
-  const g={type:st.type,sprites:new Map(),made:new Set(),imports:new Set(),mouse:false,warnings:new Set(),loops:0,
+  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),block:null,imports:new Set(),mouse:false,warnings:new Set(),loops:0,
     spr(n,make){
       if(st.type==='song'){const e=ENGINE[String(n).toLowerCase()];if(e){if(make)g.warn(`“${n}” already exists in a song. Use another sprite name.`);else return hx?e:`R.engine(${q(e)})`;}}
       const id=ident(n,'s_');g.sprites.set(id,n);if(make)g.made.add(id);return id;},
@@ -446,6 +513,7 @@ function generate(ws,st,lang){
       else if(a.t==='field_number')f[a.n]=Number(b.getFieldValue(a.n))||0;
       else f[a.n]=String(b.getFieldValue(a.n));
     }
+    g.block=b;
     return d.gen(f,lang,g);
   }
   function call(b){
@@ -558,6 +626,7 @@ function useCharacter(kind, id) {
   const decl=[];
   if(g.camLock&&hx)decl.push('var camLock = false;');
   if(st.type==='substate'&&hx)decl.push('var subCam;');
+  for(const x of g.lists)decl.push(`${hx?'var':'let'} ${x} = [];`);
   for(const v of vars)decl.push(`${hx?'var':'let'} ${v} = 0;`);
   for(const s of g.sprites.keys())decl.push(`${hx?'var':'let'} ${s};`);
   const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep',measureHit:'curMeasure',onPlayerHit:'event',onDadHit:'event',onPlayerMiss:'event',onCameraMove:'event'};
@@ -575,10 +644,11 @@ const custom=(name,c,extra=[])=>({kind:'category',name,colour:c,contents:[...CAT
 const toolbox={kind:'categoryToolbox',contents:[
   custom('Events',CATS.Events.c),
   custom('Control',CATS.Control.c,[bl('controls_if'),bl('controls_if',{extraState:{hasElse:true}}),bl('controls_repeat_ext',{inputs:{TIMES:num(5)}})]),
-  custom('Sprites',CATS.Sprites.c),custom('Motion',CATS.Motion.c),custom('Camera',CATS.Camera.c),{...custom('PlayState',CATS.PlayState.c),name:'Play State'},custom('Text',CATS.Text.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),
+  custom('Sprites',CATS.Sprites.c),custom('Motion',CATS.Motion.c),custom('Camera',CATS.Camera.c),{...custom('PlayState',CATS.PlayState.c),name:'Play State'},custom('Text',CATS.Text.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),custom('Video',CATS.Video.c),
   custom('Game',CATS.Game.c),custom('Sensing',CATS.Sensing.c),
   {kind:'category',name:'Operators',colour:'#3d9a3d',contents:[bl('math_number'),bl('math_arithmetic',{inputs:{A:num(1),B:num(1)}}),bl('math_random_int',{inputs:{FROM:num(1),TO:num(10)}}),bl('math_modulo'),bl('math_round'),bl('logic_compare'),bl('logic_operation'),bl('logic_negate'),bl('logic_boolean'),bl('text'),bl('text_join')]},
   {kind:'category',name:'Variables',colour:'#e06a2c',custom:'VARIABLE'},
+  custom('Lists',CATS.Lists.c),
   {kind:'category',name:'My Blocks',colour:'#e0506e',custom:'PROCEDURE'},
   custom('Advanced',CATS.Advanced.c)
 ]};
@@ -731,6 +801,13 @@ $('stOver').onchange=e=>{project.states[cur].over=e.target.value;snapshot();show
 $('stSong').onchange=e=>{project.states[cur].song=cleanSong(e.target.value);e.target.value=project.states[cur].song;store();};
 $('stRedir').onchange=e=>{project.states.forEach(s=>{if(e.target.value&&s.redirect===e.target.value)s.redirect='';});project.states[cur].redirect=e.target.value;store();};
 $('bAdd').onclick=()=>{snapshot();let n=2;while(project.states.some(s=>s.name==='State'+n))n++;project.states.push(blank('State'+n));show(project.states.length-1);};
+$('bDup').onclick=()=>{
+  snapshot();const c=structuredClone(project.states[cur]);let n=2;
+  while(project.states.some(x=>x.name===c.name+n))n++;
+  c.name+=n;c.redirect='';
+  if(c.type==='override'){c.type='state';toast('Copied as a new state, because a state can only be added to once.');}
+  project.states.splice(cur+1,0,c);show(cur+1);
+};
 $('bDel').onclick=()=>{if(project.states.length<2){alert('A project needs at least one state.');return;}if(!confirm('Delete this state and its blocks?'))return;project.states.splice(cur,1);show(0);};
 
 /* ---------- home, new project, examples ---------- */
@@ -762,7 +839,23 @@ $('bRedo').onclick=()=>ws.undo(true);
 /* ---------- files ---------- */
 function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 const safeMod=()=>project.mod.replace(/[^A-Za-z0-9 _-]/g,'').trim()||'MyMod';
-$('bSave').onclick=()=>{snapshot();download(safeMod()+'.blockname.json',new Blob([JSON.stringify(project,null,1)],{type:'application/json'}));};
+async function saveProject(){
+  snapshot();const json=JSON.stringify(project,null,1);
+  if(!assets.size){download(safeMod()+'.blockname.json',new Blob([json],{type:'application/json'}));return;}
+  const zip=new JSZip();zip.file('project.json',json);
+  for(const [path,blob] of assets)zip.file('files/'+path,await blob.arrayBuffer());
+  download(safeMod()+'.blockname.zip',await zip.generateAsync({type:'blob'}));toast('Saved your blocks and your files together.');
+}
+$('bSave').onclick=()=>saveProject().catch(e=>alert(e.message));
+const OWN=/^(images|sounds|music|videos|data|songs)\/(?!.*\.\.)[^\\]+\.(png|xml|json|ogg|ini|mp4|webm|mkv|mov)$/;
+async function openProject(file){
+  if(!/\.zip$/i.test(file.name))return {p:valid(JSON.parse(await file.text())),files:[]};
+  const z=await JSZip.loadAsync(file),main=z.file('project.json');
+  if(!main)throw new Error('not a Blockname project');
+  const p=valid(JSON.parse(await main.async('string'))),files=[];
+  for(const x of Object.values(z.files)){const path=x.name.replace(/^files\//,'');if(!x.dir&&x.name.startsWith('files/')&&OWN.test(path))files.push([path,await x.async('blob')]);}
+  return {p,files};
+}
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
   if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
@@ -770,7 +863,12 @@ function valid(p){
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
-  try{const p=valid(JSON.parse(await file.text()));if(mayReplace())use(p,false);}
+  try{
+    const {p,files}=await openProject(file);
+    if(!mayReplace())return;
+    for(const [path,blob] of files){register(path,blob);tx()?.put(blob,path);}
+    atlases.clear();listAssets();use(p,false);songChanged();
+  }
   catch(err){alert('Could not open that file: '+err.message);}
 };
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('bCopy').textContent='Copied';}catch(e){$('bCopy').textContent='Select the code to copy';}setTimeout(()=>$('bCopy').textContent='Copy code',1500);};
@@ -820,9 +918,9 @@ function find(path){
 }
 const frames=x=>[...x.querySelectorAll('SubTexture')].map(e=>{const a=n=>+e.getAttribute(n)||0;return {name:e.getAttribute('name')||'',x:a('x'),y:a('y'),w:a('width'),h:a('height'),fx:a('frameX'),fy:a('frameY'),fw:a('frameWidth'),fh:a('frameHeight')};});
 const parseXml=t=>new DOMParser().parseFromString(t.replace(/^\uFEFF/,''),'text/xml');
-const WANTED=/^(songs\/[^/]+\/(song\/(Inst|Voices)\.ogg|meta\.json|charts\/[^/]+\.json)|images\/(?!editors\/).+\.(png|xml|json)|sounds\/(?!editors\/).+\.ogg|music\/.+\.ogg|data\/(characters|stages)\/[^/]+\.xml)$/;
+const WANTED=/^(songs\/[^/]+\/(song\/(Inst|Voices)\.ogg|meta\.json|charts\/[^/]+\.json)|images\/(?!editors\/).+\.(png|xml|json)|sounds\/(?!editors\/).+\.ogg|music\/.+\.ogg|data\/(characters|stages)\/[^/]+\.xml|videos\/.+\.(mp4|webm|mkv|mov))$/;
 /* "Codename Engine/assets/images/x.png" or "images/x.png" both become "images/x.png" */
-const gamePath=p=>{const m=/(?:^|\/)((?:images|sounds|music|data|songs)\/.*)$/.exec(p.replace(/\\/g,'/'));return m&&WANTED.test(m[1])&&!/(^|\/)mods\//.test(p)?m[1]:null;};
+const gamePath=p=>{const m=/(?:^|\/)((?:images|sounds|music|data|songs|videos)\/.*)$/.exec(p.replace(/\\/g,'/'));return m&&WANTED.test(m[1])&&!/(^|\/)mods\//.test(p)?m[1]:null;};
 async function addGame(path,blob){
   game.set(path,blob);gameMedia.delete(path);
   if(path.endsWith('.xml')){const x=parseXml(await blob.text());gameText.set(path,x);if(path.startsWith('images/'))gameMedia.set(path,frames(x));}
@@ -830,6 +928,7 @@ async function addGame(path,blob){
 }
 function gameInfo(){
   const n=k=>[...game.keys()].filter(p=>p.startsWith(k)).length;
+  gameGrid();
   $('gInfo').textContent=game.size?`Loaded ${game.size} game files, including ${n('data/characters/')} characters and ${n('data/stages/')} stages.`:'No game assets loaded.';
 }
 async function importGame(list){
@@ -856,7 +955,7 @@ function register(path,blob){
   assets.set(path,blob);
   const url=URL.createObjectURL(blob);
   if(path.endsWith('.png')){const img=new Image();img.src=url;media.set(path,img);}
-  else if(path.endsWith('.ogg'))media.set(path,url);
+  else if(/\.(ogg|mp4|webm|mkv|mov)$/.test(path))media.set(path,url);
   else if(path.endsWith('.json')&&path.startsWith('images/'))blob.text().then(t=>ownText.set(path,parseJson(t)));
   else if(path.startsWith('data/'))blob.text().then(t=>{ownText.set(path,parseXml(t));refreshPickers();});
   else if(path.endsWith('.xml'))blob.text().then(t=>{
@@ -864,24 +963,57 @@ function register(path,blob){
     media.set(path,[...x.querySelectorAll('SubTexture')].map(e=>{const a=n=>+e.getAttribute(n)||0;return {name:e.getAttribute('name')||'',x:a('x'),y:a('y'),w:a('width'),h:a('height'),fx:a('frameX'),fy:a('frameY'),fw:a('frameWidth'),fh:a('frameHeight')};}));
   });
 }
+const urls=new Map(); /* one object URL per file, for the pictures in the Assets tab */
+function urlOf(map,path){const key=(map===game?'game:':'')+path,blob=map.get(path);let u=urls.get(key);if(!u||u.blob!==blob){if(u)URL.revokeObjectURL(u.url);urls.set(key,u={blob,url:URL.createObjectURL(blob)});}return u.url;}
+/* what you type into a block: no folder for the kind, no ending */
+const blockName=p=>p.replace(/^(images|sounds|music|videos|data\/characters|data\/stages)\//,'').replace(/\.\w+$/,'');
+async function copyName(n){try{await navigator.clipboard.writeText(n);toast(`Copied “${n}”. Paste it into a block.`);}catch(e){toast(`The name is “${n}”.`);}}
+let heard=null;
+function hear(url){const same=heard&&heard.url===url&&!heard.a.paused;if(heard)heard.a.pause();heard=null;if(same)return;const a=new Audio(url);a.muted=$('mute').checked;a.play().catch(()=>toast('This browser could not play that file.'));heard={url,a};}
+function thumb(path){
+  let el;
+  if(path.endsWith('.png')){el=document.createElement('img');el.src=urlOf(assets,path);el.alt='';}
+  else if(/\.(mp4|webm|mkv|mov)$/.test(path)){
+    el=document.createElement('video');el.src=urlOf(assets,path)+'#t=0.1';el.muted=true;el.preload='metadata';el.title='Click to play or pause';el.playsInline=true;
+    el.onclick=()=>{if(el.paused){el.muted=$('mute').checked;el.play().catch(()=>toast('This browser cannot play that video. Try .mp4.'));}else el.pause();};
+  }else if(path.endsWith('.ogg')){el=document.createElement('button');el.textContent='▶';el.title='Listen';el.onclick=()=>hear(urlOf(assets,path));}
+  else{el=document.createElement('span');el.textContent=path.split('.').pop();}
+  el.classList.add('thumb');return el;
+}
 function listAssets(){
   const ul=$('aList');ul.innerHTML='';
   if(!assets.size){ul.innerHTML='<li>No files added yet. Built-in game files work without adding them.</li>';return;}
   for(const path of [...assets.keys()].sort()){
-    const li=document.createElement('li'),span=document.createElement('span'),btn=document.createElement('button');
-    span.textContent=path;btn.textContent='Remove';
-    btn.onclick=()=>{assets.delete(path);media.delete(path);ownText.delete(path);atlases.clear();tx()?.delete(path);listAssets();};
-    li.append(span,btn);ul.append(li);
+    const row=document.createElement('li'),span=document.createElement('span'),copy=document.createElement('button'),btn=document.createElement('button');
+    span.textContent=path;span.className='name';copy.textContent='Copy name';copy.onclick=()=>copyName(blockName(path));btn.textContent='Remove';
+    btn.onclick=()=>{const u=urls.get(path);if(u){URL.revokeObjectURL(u.url);urls.delete(path);}assets.delete(path);media.delete(path);ownText.delete(path);atlases.clear();tx()?.delete(path);listAssets();refreshPickers();};
+    row.append(thumb(path),span,copy,btn);ul.append(row);
   }
 }
-$('aFile').onchange=e=>{
+let shown=40;
+function gameGrid(){
+  const all=[...game.keys()].filter(p=>p.startsWith('images/')&&p.endsWith('.png'));
+  $('gBrowse').hidden=!all.length;
+  const find=$('gFind').value.trim().toLowerCase(),list=all.filter(p=>p.toLowerCase().includes(find)).sort();
+  $('gGrid').innerHTML='';
+  for(const path of list.slice(0,shown)){
+    const b=document.createElement('button'),img=document.createElement('img'),name=document.createElement('span');
+    img.loading='lazy';img.alt='';img.src=urlOf(game,path);name.textContent=blockName(path);b.title=path;b.onclick=()=>copyName(blockName(path));
+    b.append(img,name);$('gGrid').append(b);
+  }
+  if(!list.length)$('gGrid').textContent='Nothing matches.';
+  $('gMore').hidden=list.length<=shown;
+}
+$('gFind').oninput=()=>{shown=40;gameGrid();};
+$('gMore').onclick=()=>{shown+=40;gameGrid();};
+$('aFile').onchange=async e=>{
   const sub=$('aSub').value.split('/').map(p=>p.replace(/[^A-Za-z0-9 _-]/g,'')).filter(Boolean).join('/');
   for(const f of e.target.files){
     const name=f.name.replace(/[^A-Za-z0-9 ._-]/g,'_').replace(/\.(\w+)$/,(m,x)=>'.'+x.toLowerCase());
     const path=[$('aKind').value,sub,name].filter(Boolean).join('/');
     register(path,f);tx()?.put(f,path);
   }
-  e.target.value='';listAssets();
+  e.target.value='';listAssets();refreshPickers();
 };
 
 /* ---------- preview ---------- */
@@ -923,7 +1055,10 @@ function draw(o){
   cx.save();cx.globalAlpha=Math.min(1,o.alpha);
   const jx=o.jig?(Math.random()-.5)*o.jig.v*w:0;
   cx.translate(o.x-(o.offX||0)+jx+w*o._s/2,o.y-(o.offY||0)+h*o._s/2);cx.rotate(o.angle*Math.PI/180);cx.scale(o._s*(o.flip?-1:1),o._s);cx.translate(-w/2,-h/2);
-  if(o.ani)drawAtlas(o);
+  if(o.vid){
+    if(o.vid.readyState>=2)cx.drawImage(o.vid,0,0,w,h);else{cx.fillStyle='#000';cx.fillRect(0,0,w,h);cx.fillStyle='#fff';cx.font='24px sans-serif';cx.fillText('video…',10,30);}
+  }
+  else if(o.ani)drawAtlas(o);
   else if(o.img&&o.img.complete&&o.img.naturalWidth){
     const f=o.frame();
     if(f)cx.drawImage(o.img,f.x,f.y,f.w,f.h,-f.fx,-f.fy,f.w,f.h);else cx.drawImage(o.img,0,0);
@@ -1190,14 +1325,28 @@ function api(layer){
     flash(c,s){run.fx.push({c,t:0,s:Math.max(.01,s),out:false});},
     fade(c,s){run.fx.push({c,t:0,s:Math.max(.01,s),out:true});},
     shake(v,s){run.shake={v,s};},
-    sound(n){const u=find(`sounds/${n}.ogg`);log('♪ '+n);if(u)new Audio(u).play().catch(()=>{});},
-    music(n,bpm){R.stopMusic();run.bpm=bpm>0?bpm:100;run.clock=0;run.step=-1;const u=find(`music/${n}.ogg`);if(u){music=new Audio(u);music.loop=true;music.play().catch(()=>{});}log(`♫ music: ${n} (${run.bpm} BPM)`);},
+    sound(n){const u=find(`sounds/${n}.ogg`);log('♪ '+n);if(u){const a=new Audio(u);a.muted=$('mute').checked;a.play().catch(()=>{});}},
+    music(n,bpm){R.stopMusic();run.bpm=bpm>0?bpm:100;run.clock=0;run.step=-1;const u=find(`music/${n}.ogg`);if(u){music=new Audio(u);music.loop=true;music.muted=$('mute').checked;music.play().catch(()=>{});}log(`♫ music: ${n} (${run.bpm} BPM)`);},
     stopMusic(){if(music){music.pause();music=null;}},
     screen(n){run.next={message:n};},
     goto(n,data){run.next={state:n,data};},
     reload(){run.next={state:layer.name,data:layer.data};},
     open(n){run.open=n;},
     close(){run.closing=layer;},
+    video(name,x,y,w,h){
+      const u=['mp4','webm','mkv','mov'].map(e=>find(`videos/${name}.${e}`)).find(Boolean);
+      const o=obj('rect',x,y,w,h,{fill:'#1c2150',label:`video: ${name}`,ends:[]});
+      const done=()=>{o.over=true;o.ends.forEach(f=>{try{f();}catch(e){fail(e);}});};
+      if(!u){log(`Video "${name}" is not added. Add it in Assets under videos/. The preview pretends it ends after 3 seconds.`);layer.timers.push({left:3,sec:3,fn:done,loops:1});return o;}
+      const v=document.createElement('video'),mine=run;
+      v.src=u;v.playsInline=true;v.muted=$('mute').checked;v.onended=()=>{if(run===mine)done();};
+      v.onerror=()=>log(`This browser cannot play "${name}". Try .mp4.`);
+      /* browsers may refuse sound that was not started by a click */
+      v.play().catch(()=>{if(run!==mine)return;v.muted=true;v.play().catch(()=>{});});
+      run.videos.push(v);Object.assign(o,{kind:'video',vid:v});return o;
+    },
+    videoEnd(o,fn){o?.ends?.push(fn);},
+    videoDo(o,a){if(!o)return;if(a==='stop'){o.vid?.pause();o.visible=false;o.stopped=true;}else if(a==='pause')o.vid?.pause();else o.vid?.play().catch(()=>{});},
     log
   };
   return R;
@@ -1211,7 +1360,7 @@ function makeLayer(name,data,index){
   layer.R=api(layer);
   const js=withState(at,w=>generate(w,s,'js').code);
   if(s.type==='song')setupSong(layer,s);
-  layer.s=new Function('R','add','remove','Std',js)(layer.R,o=>{if(o&&!layer.objs.includes(o))layer.objs.push(o);},o=>{layer.objs=layer.objs.filter(x=>x!==o);},{string:String,int:Math.trunc});
+  layer.s=new Function('R','add','remove','Std',js)(layer.R,o=>{if(o&&!layer.objs.includes(o))layer.objs.push(o);},o=>{o?.vid?.pause();layer.objs=layer.objs.filter(x=>x!==o);},{string:String,int:Math.trunc});
   layer.type=s.type;
   if(s.bg&&(s.type==='state'||s.type==='substate'))layer.objs.push(layer.R.image(0,0,s.bg));
   return layer;
@@ -1219,13 +1368,13 @@ function makeLayer(name,data,index){
 function start(layer){layer.s.create?.();layer.s.postCreate?.();layer.s.onSongStart?.();}
 function stop(){
   pauseSong();setTimeout(drawTimeline);
-  cancelAnimationFrame(raf);run=null;if(music){music.pause();music=null;}
+  cancelAnimationFrame(raf);for(const v of run?.videos||[])v.pause();run=null;if(music){music.pause();music=null;}
   keys.down.clear();keys.just.clear();keys.up.clear();mouse.just=false;
 }
 function fail(e){log('Preview error: '+e.message);stop();}
 function play(){
   stop();snapshot();$('log').innerHTML='';
-  run={layers:[],fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
+  run={layers:[],videos:[],fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
   try{
     const l=makeLayer(fileName(project.states[cur]),null,cur);
     run.layers.push(l);
@@ -1275,12 +1424,12 @@ function frame(now){
 
     if(run.next){
       const n=run.next;run.next=null;
-      run.layers.forEach(l=>l.s.destroy?.());run.layers=[];run.fx=[];run.open=run.closing=null;
+      run.layers.forEach(l=>{l.s.destroy?.();l.objs.forEach(o=>o.vid?.pause());});run.layers=[];run.fx=[];run.open=run.closing=null;
       const l=n.state!==undefined&&makeLayer(n.state,n.data);
       if(l){run.layers.push(l);start(l);}
       else {cx.fillStyle='#000';cx.fillRect(0,0,1280,720);cx.fillStyle='#fff';cx.font='44px sans-serif';cx.textAlign='center';cx.fillText('The game would now open: '+(n.message||n.state),640,360);cx.textAlign='start';log('left preview: '+(n.message||n.state));stop();return;}
     }
-    if(run.closing){const l=run.closing;run.closing=null;if(run.layers.length>1){l.s.destroy?.();run.layers.splice(run.layers.indexOf(l),1);}else log('Nothing to close: this substate was run on its own.');}
+    if(run.closing){const l=run.closing;run.closing=null;if(run.layers.length>1){l.s.destroy?.();l.objs.forEach(o=>o.vid?.pause());run.layers.splice(run.layers.indexOf(l),1);}else log('Nothing to close: this substate was run on its own.');}
     if(run.open){const l=makeLayer(run.open,null);run.open=null;if(l){run.layers.push(l);start(l);}}
   }catch(e){return fail(e);}
   raf=requestAnimationFrame(frame);
@@ -1307,12 +1456,12 @@ $('bStop').onclick=()=>{stop();log('stopped');};
 
 /* ---------- song timeline ---------- */
 const tl={t:0,view:0,span:12,audio:null,notes:[],cams:[],changes:[],length:60,wave:null,key:'',markers:[],drag:null};
-let tlWanted=false,ac=null;
+let tlWanted=false,ac=null,master=null;
 const songFile=p=>assets.get(p)||game.get(p);
 /* music and vocals start on the same sample of one audio clock, so they cannot drift apart,
    and the playhead is read from that same clock */
 function songPlayer(blobs){
-  ac=ac||new AudioContext();
+  if(!ac){ac=new AudioContext();master=ac.createGain();master.connect(ac.destination);master.gain.value=$('mute').checked?0:1;}
   let buffers=[],sources=[],offset=0,startedAt=null,token=0;
   const player={
     duration:0,first:null,
@@ -1322,7 +1471,7 @@ function songPlayer(blobs){
       Promise.all([ac.resume(),this.ready]).then(()=>{
         if(mine!==token)return;
         startedAt=ac.currentTime+.05;
-        sources=buffers.map(buf=>{const src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start(startedAt,Math.min(offset,buf.duration));return src;});
+        sources=buffers.map(buf=>{const src=ac.createBufferSource();src.buffer=buf;src.connect(master);src.start(startedAt,Math.min(offset,buf.duration));return src;});
       }).catch(()=>toast('This browser could not play that audio file.'));
     },
     stop(){token++;startedAt=null;sources.forEach(x=>{try{x.stop();}catch(e){}});sources=[];},
@@ -1538,6 +1687,28 @@ function addSongFile(input,target){
 }
 addSongFile('tInst','song/Inst.ogg');addSongFile('tVoices','song/Voices.ogg');addSongFile('tChart','charts/normal.json');
 new ResizeObserver(drawTimeline).observe(tc);
+
+/* ---------- full screen, sound, shortcuts ---------- */
+const scr=$('screen');
+function fullscreen(on){
+  if(on){
+    const css=()=>scr.classList.add('fs');
+    if(scr.requestFullscreen)scr.requestFullscreen().catch(css);else css();
+    cv.focus();
+  }else{scr.classList.remove('fs');if(document.fullscreenElement)document.exitFullscreen();}
+}
+$('bFs').onclick=()=>{fullscreen(true);if(!run)play();};
+$('bFsExit').onclick=()=>fullscreen(false);
+$('mute').onchange=e=>{
+  const m=e.target.checked;
+  if(music)music.muted=m;if(heard)heard.a.muted=m;for(const v of run?.videos||[])v.muted=m;
+  if(master)master.gain.value=m?0:1;
+};
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||!$('home').hidden)return;
+  if(e.key.toLowerCase()==='s'){e.preventDefault();saveProject().catch(err=>alert(err.message));}
+  else if(e.key==='Enter'){e.preventDefault();play();}
+});
 
 /* ---------- tabs and startup ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
