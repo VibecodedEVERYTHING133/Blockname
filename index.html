@@ -213,6 +213,8 @@ ul.files .name{flex:1;min-width:0}
       <p><b>Lists:</b> give a list a name, then add, change and read items. Items are numbered from 1.</p>
       <p><b>Video:</b> add an .mp4 in <b>Assets</b> under <code>videos/</code>, then use <b>Video</b> blocks with the file name. In a song, the video does not pause with the game.</p>
       <p><b>Show pieces:</b> <b>Text</b> has lyrics and typed-out text, <b>Effects</b> has cinematic bars, and <b>Play State</b> can change characters or hide the HUD. A character changed mid-song may stutter for a moment in game.</p>
+      <p><b>Screen effects:</b> found under <b>Effects</b>. They need their shader files, so use <b>Download mod</b>, not just the .hx.</p>
+      <p><b>Custom notes:</b> the <b>Play State</b> “special note” blocks run for a note type. Place notes of that type in Codename Engine's chart editor. In the preview, press N to hit one and B to miss one.</p>
       <p><b>Shortcuts:</b> Ctrl+Enter runs the preview, Ctrl+S saves your project with its files.</p>
       <p>Your blocks save in this browser automatically. Use <b>Save</b> for a backup file.</p>
       <p>Fan-made tool. Not affiliated with Codename Engine or Friday Night Funkin'.</p>
@@ -246,7 +248,7 @@ ul.files .name{flex:1;min-width:0}
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 9 (block search, code highlighting, lyrics, cinematic bars)</small></p>
+    <p><small>Build 10 (screen effects, custom notes, window effects, particles)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -560,6 +562,71 @@ def('PlayState','ps_ui','%A the %P',[D('A',[['hide','false'],['show','true']]),D
   const set=list=>list.map(x=>`if (${x} != null) ${x}.visible = ${f.A};`).join('\n');
   return set({health:['healthBarBG','healthBar','iconP1','iconP2'],score:['scoreTxt','missesTxt','accuracyTxt'],cpu:['cpu'],player:['player'],hud:['camHUD']}[f.P]);});
 
+/* ----- screen effects: small shaders that are saved into the mod ----- */
+const frag=body=>`#pragma header\n\nuniform float amount;\n\nvoid main() {\n\tvec2 uv = getCamPos(openfl_TextureCoordv);\n${body}\n}\n`;
+const SHADERS={
+  gray:['black and white',frag('\tvec4 c = textureCam(bitmap, uv);\n\tfloat g = dot(c.rgb, vec3(0.299, 0.587, 0.114));\n\tgl_FragColor = vec4(mix(c.rgb, vec3(g), amount), c.a);')],
+  invert:['inverted colours',frag('\tvec4 c = textureCam(bitmap, uv);\n\tgl_FragColor = vec4(mix(c.rgb, vec3(c.a) - c.rgb, amount), c.a);')],
+  pixel:['pixelated',frag('\tvec2 size = vec2(1.0 + amount * 15.0) / vec2(1280.0, 720.0);\n\tgl_FragColor = textureCam(bitmap, (floor(uv / size) + 0.5) * size);')],
+  split:['colour split',frag('\tvec2 off = vec2(amount * 0.012, 0.0);\n\tvec4 c = textureCam(bitmap, uv);\n\tc.r = textureCam(bitmap, uv + off).r;\n\tc.b = textureCam(bitmap, uv - off).b;\n\tgl_FragColor = c;')],
+  vignette:['dark edges',frag('\tvec4 c = textureCam(bitmap, uv);\n\tc.rgb *= 1.0 - amount * smoothstep(0.3, 0.75, distance(uv, vec2(0.5)));\n\tgl_FragColor = c;')]
+};
+const FX_LIST=Object.entries(SHADERS).map(([k,v])=>[v[0],k]);
+const camsFor=g=>g.type==='song'?['camGame','camHUD']:['FlxG.camera'];
+def('Effects','fx_shader','screen effect %E on, strength %V (0 to 1)',[D('E',FX_LIST),V('V',1)],'st',(f,l,g)=>{
+  if(l==='js')return `R.effect(${q(f.E)},${f.V});`;
+  g.shaders.add(f.E);const v='fx_'+f.E;g.helpers.set(v,{vars:[v],code:''});
+  return `if (${v} == null) {\n\t${v} = new CustomShader("blockname_${f.E}");\n${camsFor(g).map(c=>`\t${c}.addShader(${v});\n`).join('')}}\n${v}.amount = ${f.V};`;});
+def('Effects','fx_shaderoff','screen effect %E off',[D('E',FX_LIST)],'st',(f,l,g)=>{
+  if(l==='js')return `R.effect(${q(f.E)},0);`;
+  const v='fx_'+f.E;g.helpers.set(v,{vars:[v],code:''});
+  return `if (${v} != null) {\n${camsFor(g).map(c=>`\t${c}.removeShader(${v});\n`).join('')}\t${v} = null;\n}`;});
+
+/* ----- particles ----- */
+def('Effects','fx_burst','particle burst at x %X y %Y colour %COL amount %V',[V('X',640),V('Y',360),C('COL','#ffd166'),V('V',24)],'st',(f,l,g)=>{
+  if(l==='js')return `R.burst(${f.X},${f.Y},${q(f.COL)},${f.V});`;
+  g.helpers.set('particleBurst',{vars:[],code:`function particleBurst(x, y, col, amount) {
+\tfor (i in 0...Std.int(amount)) {
+\t\tvar bit = new FlxSprite(x, y).makeGraphic(12, 12, col);
+\t\tbit.scrollFactor.set(0, 0);${onHud(g,'bit')}
+\t\tadd(bit);
+\t\tFlxTween.tween(bit, {x: x + FlxG.random.float(-260, 260), y: y + FlxG.random.float(-260, 260), alpha: 0, angle: 180}, 0.7, {ease: FlxEase.quadOut, onComplete: function(twn) {
+\t\t\tremove(bit);
+\t\t\tbit.destroy();
+\t\t}});
+\t}
+}`});
+  return `particleBurst(${f.X}, ${f.Y}, ${g.col(f.COL)}, ${f.V});`;});
+
+/* ----- the game window ----- */
+def('Game','gm_title','set window title to %TXT',[V('TXT','My cool mod')],'st',(f,l)=>l==='hx'?`window.title = Std.string(${f.TXT});`:`R.log("window title: " + ${f.TXT});`);
+def('Game','gm_winshake','shake the game window %V pixels for %SEC seconds',[V('V',12),V('SEC',0.5)],'st',(f,l,g)=>{
+  if(l==='js')return `R.winShake(${f.V},${f.SEC});`;
+  g.helpers.set('shakeWindow',{vars:['winHome','winTimer'],code:`function shakeWindow(power, secs) {
+\tif (winTimer != null) winTimer.cancel();
+\tif (winHome == null) winHome = [window.x, window.y];
+\twinTimer = new FlxTimer().start(0.02, function(tmr) {
+\t\tif (tmr.loopsLeft == 0) {
+\t\t\twindow.x = winHome[0];
+\t\t\twindow.y = winHome[1];
+\t\t\twinHome = null;
+\t\t\treturn;
+\t\t}
+\t\twindow.x = winHome[0] + Std.int(FlxG.random.float(-power, power));
+\t\twindow.y = winHome[1] + Std.int(FlxG.random.float(-power, power));
+\t}, Std.int(Math.max(1, secs / 0.02)));
+}`});
+  return `shakeWindow(${f.V}, ${f.SEC});`;});
+
+/* ----- custom note types ----- */
+const typeHat=cb=>(f,l,g)=>{song(g);const t=f.T.trim()||'Hurt Note';g.noteTypes.add(t);return [cb,`event.noteType == ${q(t)}`];};
+def('PlayState','ps_typehit','when the player hits a special note %T',[T('T','Hurt Note')],'hat',typeHat('onPlayerHit'));
+def('PlayState','ps_typemiss','when the player misses a special note %T',[T('T','Hurt Note')],'hat',typeHat('onPlayerMiss'));
+const inNote=(g,what,hits)=>{if(!g.note||(hits&&!hits.includes(g.noteCb)))g.warn(`“${what}” must be inside ${hits?'a “misses” note event':'a “hits a note” or “misses a note” event'}.`);return g.note&&(!hits||hits.includes(g.noteCb));};
+def('PlayState','ps_notehp','this note changes health by %V instead',[V('V',-0.2)],'st',(f,l,g)=>inNote(g,'this note changes health')?`event.healthGain = ${f.V};`:'');
+def('PlayState','ps_noanim','do not play the note animation',[],'st',(f,l,g)=>inNote(g,'do not play the note animation')?'event.preventAnim();':'');
+def('PlayState','ps_forgive','ignore this miss (no penalty)',[],'st',(f,l,g)=>inNote(g,'ignore this miss',['onPlayerMiss'])?'event.cancel();\nif (event.note != null) event.note.strumLine.deleteNote(event.note);':'');
+
 /* ---------- code generation ---------- */
 const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
 const ENGINE={boyfriend:'boyfriend',bf:'boyfriend',dad:'dad',opponent:'dad',girlfriend:'gf',gf:'gf',camhud:'camHUD',camgame:'camGame'};
@@ -567,7 +634,7 @@ const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
 const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
 function generate(ws,st,lang,mark){
-  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),swap:false,block:null,imports:new Set(),mouse:false,warnings:new Set(),where:new Map(),used:new Map(),loops:0,
+  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,warnings:new Set(),where:new Map(),used:new Map(),loops:0,
     spr(n,make){
       if(st.type==='song'){const e=ENGINE[String(n).toLowerCase()];if(e){if(make)g.warn(`“${n}” already exists in a song. Use another sprite name.`);else return hx?e:`R.engine(${q(e)})`;}}
       const id=ident(n,'s_');g.sprites.set(id,n);if(g.block&&!g.used.has(id))g.used.set(id,g.block.id);if(make)g.made.add(id);return id;},
@@ -647,7 +714,7 @@ function generate(ws,st,lang,mark){
       let [cb,guard]=custom_hat(b);
       /* engine states build their own objects after "create", so additions go in postCreate */
       if((st.type==='override'||st.type==='song')&&cb==='create')cb='postCreate';
-      g.note=['onPlayerHit','onDadHit','onPlayerMiss'].includes(cb);
+      g.note=['onPlayerHit','onDadHit','onPlayerMiss'].includes(cb);g.noteCb=cb;
       let body=stmts(b,'DO');
       if(!body)continue;
       g.note=false;
@@ -704,7 +771,7 @@ function useCharacter(kind, id) {
   const decl=[];
   if(g.camLock&&hx)decl.push('var camLock = false;');
   if(st.type==='substate'&&hx)decl.push('var subCam;');
-  for(const h of g.helpers.values()){for(const v of h.vars)decl.push(`var ${v};`);funcs.push(h.code);}
+  for(const h of g.helpers.values()){for(const v of h.vars)decl.push(`var ${v};`);if(h.code)funcs.push(h.code);}
   for(const x of g.lists)decl.push(`${hx?'var':'let'} ${x} = [];`);
   for(const v of vars)decl.push(`${hx?'var':'let'} ${v} = 0;`);
   for(const s of g.sprites.keys())decl.push(`${hx?'var':'let'} ${s};`);
@@ -714,9 +781,9 @@ function useCharacter(kind, id) {
   let code=[head,decl.join('\n'),...funcs,...fns].filter(Boolean).join('\n\n')+'\n';
   if(!hx){
     const watch=[...ws.getVariableMap().getAllVariables().map(v=>[v.getName(),ident(v.getName(),'v_')]),...[...g.lists].map(x=>['list '+x.slice(2),x])];
-    code+=`return {${[...CALLBACKS.filter(k=>events[k]),`__vars:()=>[${watch.map(([n,id])=>`[${q(n)},${id}]`).join(',')}]`].join(',')}};`;
+    code+=`return {${[...CALLBACKS.filter(k=>events[k]),`__types:${JSON.stringify([...g.noteTypes])}`,`__vars:()=>[${watch.map(([n,id])=>`[${q(n)},${id}]`).join(',')}]`].join(',')}};`;
   }
-  return {code,warnings:[...g.warnings],where:g.where};
+  return {code,warnings:[...g.warnings],where:g.where,shaders:g.shaders};
 }
 
 /* ---------- workspace ---------- */
@@ -1007,7 +1074,10 @@ async function buildZip(){
   const names=project.states.map(fileName);
   if(new Set(names).size!==names.length)throw new Error('Two states have the same file name. Rename one first.');
   const zip=new JSZip(),root=zip.folder(safeMod());
-  project.states.forEach((s,i)=>root.file(modPath(s),withState(i,w=>generate(w,{...s,name:fileName(s)},'hx').code)));
+  project.states.forEach((s,i)=>{
+    const out=withState(i,w=>generate(w,{...s,name:fileName(s)},'hx'));root.file(modPath(s),out.code);
+    for(const k of out.shaders)root.file(`shaders/blockname_${k}.frag`,SHADERS[k][1]);
+  });
   const one=v=>v.replace(/["\r\n]/g,"'");
   let ini=`[Common]\nNAME="${one(project.mod)}"\nDESCRIPTION="Made with Blockname"\nVERSION="1.0"\nAPI_VERSION=4\n`;
   const rd=project.states.filter(s=>s.type==='state'&&s.redirect);
@@ -1364,14 +1434,28 @@ function playStep(l){
     if(!keys.just.has(k))return;
     playerHit(l,d);
   });
-  if(keys.just.has('M')){const d=Math.floor(Math.random()*4);g.combo=0;g.misses++;g.health=Math.max(0,g.health-.0475);e.boyfriend.playAnim(SING[d]+'miss');l.s.onPlayerMiss?.({direction:d});}
+  if(keys.just.has('M')){const d=Math.floor(Math.random()*4);g.combo=0;g.misses++;g.health=Math.max(0,g.health-.0475);e.boyfriend.playAnim(SING[d]+'miss');l.s.onPlayerMiss?.(noteEvent(d,null,-.0475));}
+  for(const [key,hit] of [['N',true],['B',false]])if(keys.just.has(key))for(const type of l.s.__types||[])specialNote(l,type,hit);
   for(const c of [e.gf,e.dad,e.boyfriend])if(c.hold>0&&(c.hold-=l.R.elapsed)<=0)c.dance(l.R.curBeat);
   for(const a of [...l.arrows.cpu,...l.arrows.player]){a.time+=l.R.elapsed;a.press=Math.max(0,a.press-l.R.elapsed);}
   l.R.camera.zoom+=(g.defaultCamZoom-l.R.camera.zoom)*.08;
 }
+/* what a script sees when a note is hit or missed */
+function noteEvent(d,type,gain){
+  return {direction:d,noteType:type,healthGain:gain,anim:true,cancelled:false,note:{strumLine:{deleteNote(){}}},preventAnim(){this.anim=false;},cancel(){this.cancelled=true;}};
+}
+function specialNote(l,type,hit){
+  const g=l.game,d=Math.floor(Math.random()*4),ev=noteEvent(d,type,hit?.023:-.0475);
+  l.s[hit?'onPlayerHit':'onPlayerMiss']?.(ev);
+  if(ev.cancelled){l.R.log(`${type}: miss ignored`);return;}
+  if(ev.anim)l.engine.boyfriend.playAnim(SING[d]+(hit?'':'miss'));
+  if(!hit){g.combo=0;g.misses++;}
+  g.health=Math.max(0,Math.min(2,g.health+ev.healthGain));l.R.log(`${hit?'hit':'missed'} “${type}” (health ${ev.healthGain>0?'+':''}${ev.healthGain})`);
+}
 function playerHit(l,d){
   const g=l.game;l.engine.boyfriend.playAnim(SING[d]);l.arrows.player[d].press=.15;g.combo++;g.songScore+=350;g.health=Math.min(2,g.health+.023);
-  l.s.onPlayerHit?.({direction:d});
+  const ev=noteEvent(d,null,.023);l.s.onPlayerHit?.(ev);
+  if(ev.healthGain!==.023)g.health=Math.max(0,Math.min(2,g.health-.023+ev.healthGain));
 }
 function playBeat(l,beat){
   if(!tl.cams.length)l.turn=Math.floor(beat/8)%2; /* no chart: swap sides every two measures */
@@ -1465,6 +1549,14 @@ function api(layer){
     reload(){run.next={state:layer.name,data:layer.data};},
     open(n){run.open=n;},
     close(){run.closing=layer;},
+    effect(k,v){v=Math.max(0,Math.min(1,+v||0));if(v)run.effects.set(k,v);else run.effects.delete(k);},
+    burst(x,y,col,amount){
+      for(let i=0;i<Math.min(200,amount);i++){
+        const o=obj('rect',+x,+y,12,12,{fill:col,hud:true,scroll:0});layer.objs.push(o);
+        R.tween(o,'x',+x+R.random(-260,260),.7,'quadOut');R.tween(o,'y',+y+R.random(-260,260),.7,'quadOut');R.tween(o,'alpha',0,.7,'quadOut',()=>{layer.objs=layer.objs.filter(b=>b!==o);});
+      }
+    },
+    winShake(v,s){run.win={v:+v,s:+s};},
     video(name,x,y,w,h){
       const u=['mp4','webm','mkv','mov'].map(e=>find(`videos/${name}.${e}`)).find(Boolean);
       const o=obj('rect',x,y,w,h,{fill:'#1c2150',label:`video: ${name}`,ends:[]});
@@ -1522,13 +1614,13 @@ function makeLayer(name,data,index){
 function start(layer){layer.s.create?.();layer.s.postCreate?.();layer.s.onSongStart?.();}
 function stop(){
   pauseSong();setTimeout(drawTimeline);
-  cancelAnimationFrame(raf);for(const v of run?.videos||[])v.pause();run=null;if(music){music.pause();music=null;}
+  cancelAnimationFrame(raf);for(const v of run?.videos||[])v.pause();cv.style.translate='';run=null;if(music){music.pause();music=null;}
   keys.down.clear();keys.just.clear();keys.up.clear();mouse.just=false;
 }
 function fail(e){log('Preview error: '+e.message);stop();}
 function play(){
   stop();snapshot();$('log').innerHTML='';
-  $('watch').hidden=true;run={layers:[],videos:[],fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
+  $('watch').hidden=true;run={layers:[],videos:[],effects:new Map(),fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
   try{
     const l=makeLayer(fileName(project.states[cur]),null,cur);
     run.layers.push(l);
@@ -1610,6 +1702,19 @@ function render(dt){
     cx.globalAlpha=f.out?f.t:1-f.t;cx.fillStyle=f.c;cx.fillRect(0,0,1280,720);cx.globalAlpha=1;
   }
   run.fx=run.fx.filter(f=>f.out||f.t<1);
+  postFx();
+  if(run.win){run.win.s-=dt;const j=()=>(Math.random()-.5)*2*run.win.v;cv.style.translate=run.win.s>0?`${j()}px ${j()}px`:'';if(run.win.s<=0)run.win=null;}
+}
+/* a stand-in for the shaders: close enough to judge timing and strength */
+const copy=document.createElement('canvas');copy.width=1280;copy.height=720;const cc=copy.getContext('2d');
+function postFx(){
+  for(const [k,v] of run.effects){
+    if(k==='vignette'){const g=cx.createRadialGradient(640,360,330,640,360,900);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${v})`);cx.fillStyle=g;cx.fillRect(0,0,1280,720);continue;}
+    if(k==='gray'||k==='invert'){cx.save();cx.globalAlpha=v;cx.globalCompositeOperation=k==='gray'?'saturation':'difference';cx.fillStyle=k==='gray'?'#000':'#fff';cx.fillRect(0,0,1280,720);cx.restore();continue;}
+    cc.clearRect(0,0,1280,720);cc.drawImage(cv,0,0);
+    if(k==='pixel'){const s=1+v*15,w=Math.ceil(1280/s),h=Math.ceil(720/s);cx.save();cx.imageSmoothingEnabled=false;cc.drawImage(cv,0,0,w,h);cx.drawImage(copy,0,0,w,h,0,0,w*s,h*s);cx.restore();}
+    else{cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=.35*v;cx.drawImage(copy,-v*15,0);cx.drawImage(copy,v*15,0);cx.restore();}
+  }
 }
 $('bRun').onclick=play;
 $('bStop').onclick=()=>{stop();log('stopped');};
@@ -1941,6 +2046,13 @@ const READY={
       stack('ev_key',[blk('math_change',{VAR:v},{DELTA:nb(1)}),blk('tx_set',{S:'scoreText'},{TXT:join(str('Score: '),getv(v))})],{K:'SPACE',H:'justPressed'})];
   }],
   beat:['Bump the camera on the beat',()=>[stack('ev_beat',[blk('fx_bump',{},{V:nb(.03)})]),...(project.states[cur].type==='song'?[]:[stack('ev_update',[blk('fx_zoomback')])])]],
+  hurt:['Hurt notes (gameplay)',()=>[stack('ps_typehit',[blk('ps_notehp',{},{V:nb(-.3)}),blk('fx_flash',{COL:'#ff0000'},{SEC:nb(.3)})],{T:'Hurt Note'}),
+    stack('ps_typemiss',[blk('ps_forgive')],{T:'Hurt Note'})],true],
+  drain:['Opponent drains your health (gameplay)',()=>[stack('ps_dadhit',[blk('controls_if',{},{IF0:{block:blk('logic_compare',{OP:'GT'},{A:{block:blk('ps_info',{A:'health'})},B:nb(.2)})},
+    DO0:{block:blk('ps_health',{},{V:nb(-.015)})}})],{D:'-1'})],true],
+  confetti:['Confetti when you click',()=>[stack('ev_update',[blk('controls_if',{},{IF0:{block:blk('sn_click')},DO0:{block:blk('fx_burst',{COL:'#ffd166'},{X:{block:blk('sn_mouse',{A:'x'})},Y:{block:blk('sn_mouse',{A:'y'})},V:nb(30)})}})])]],
+  oldfilm:['Black and white drop (gameplay)',()=>[stack('ev_atstep',[blk('fx_shader',{E:'gray'},{V:nb(1)}),blk('fx_shader',{E:'vignette'},{V:nb(.8)})],{N:32}),
+    stack('ev_atstep',[blk('fx_shaderoff',{E:'gray'}),blk('fx_shaderoff',{E:'vignette'}),blk('fx_flash',{COL:'#ffffff'},{SEC:nb(.4)})],{N:64})],true],
   hey:['Boyfriend says hey (gameplay)',()=>[stack('ev_nbeat',[blk('ps_anim',{W:'boyfriend',A:'hey'})],{N:16})],true]
 };
 for(const [k,[label]] of Object.entries(READY))$('ready').add(new Option(label,k));
