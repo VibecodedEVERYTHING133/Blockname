@@ -230,6 +230,8 @@ ul.files .name{flex:1;min-width:0}
       <p><b>Video:</b> add an .mp4 in <b>Assets</b> under <code>videos/</code>, then use <b>Video</b> blocks with the file name. In a song, the video does not pause with the game.</p>
       <p><b>Show pieces:</b> <b>Text</b> has lyrics and typed-out text, <b>Effects</b> has cinematic bars, and <b>Play State</b> can change characters or hide the HUD. A character changed mid-song may stutter for a moment in game.</p>
       <p><b>Screen effects:</b> found under <b>Effects</b>. They need their shader files, so use <b>Download mod</b>, not just the .hx.</p>
+      <p><b>Dialogue:</b> <b>Text</b> has dialogue boxes. Split lines with <code>|</code>. Press Enter for the next line, or Space during a song. If a key starts it, check “not dialogue is open” first.</p>
+      <p><b>Earlier versions:</b> the Home screen keeps your last few versions, so you can go back.</p>
       <p><b>Shader editor:</b> stack effects with sliders or write GLSL, then press <b>Use in this state</b>. The preview shows “HUD only” shaders on the whole screen.</p>
       <p><b>Custom notes:</b> the <b>Play State</b> “special note” blocks run for a note type. Place notes of that type in Codename Engine's chart editor. In the preview, press N to hit one and B to miss one.</p>
       <p><b>Shortcuts:</b> Ctrl+Enter runs the preview, Ctrl+S saves your project with its files.</p>
@@ -265,13 +267,18 @@ ul.files .name{flex:1;min-width:0}
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 15 (bop a whole shader)</small></p>
+    <p><small>Build 16 (dialogue, bars, countdown, backups)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
       <button class="card" id="hContinue"><b>Continue</b><small id="hName"></small></button>
       <button class="card" id="hNew"><b>＋ New project</b><small>Start with an empty screen</small></button>
       <button class="card" id="hOpen"><b>Open a file</b><small>Load a project you saved</small></button>
+    </div>
+    <div id="hBackBox" hidden>
+      <h3>Earlier versions</h3>
+      <p>Saved in this browser while you work. Your added files are not part of them.</p>
+      <div class="cards" id="hBack"></div>
     </div>
     <h3>Examples</h3>
     <p>Just for trying out. They never replace your project unless you choose to keep one.</p>
@@ -764,6 +771,97 @@ def('Shaders','sh_bopwhole','bop all of shader %N to strength %V then back to %R
 /* the older "every shader" block still loads in saved projects, but is no longer offered */
 CATS.Shaders.items=CATS.Shaders.items.filter(i=>i.type!=='sh_bopall');
 
+/* ----- dialogue boxes ----- */
+function dialogueHelper(g){
+  const song=g.type==='song';g.dialogue=true;
+  const hud=x=>song?`\n\t${x}.cameras = [camHUD];`:'';
+  g.helpers.set('dialogue',{vars:['dlgBox','dlgName','dlgText','dlgLines','dlgAt = 0','dlgDone','dlgEnding = false'],code:`/* lines are split by | . ${song?'Space':'Enter'} shows the next one */
+function startDialogue(who, words, done) {
+\tcloseDialogue();
+\tdlgLines = ("" + words).split("|");
+\tdlgAt = 0;
+\tdlgDone = done;
+\tdlgBox = new FlxSprite(60, 500).makeGraphic(1160, 180, 0xDD000000);
+\tdlgName = new FunkinText(90, 512, 0, "" + who, 28);
+\tdlgName.color = 0xFFFFD166;
+\tdlgText = new FlxTypeText(90, 560, 1100, "", 32);
+\tdlgText.font = Paths.font("vcr.ttf");
+\tfor (part in [dlgBox, dlgName, dlgText]) {
+\t\tpart.scrollFactor.set(0, 0);${song?'\n\t\tpart.cameras = [camHUD];':''}
+\t\tadd(part);
+\t}
+\tshowDialogueLine();
+}
+
+function showDialogueLine() {
+\tdlgText.resetText(dlgLines[dlgAt]);
+\tdlgText.start(0.04);
+}
+
+function closeDialogue() {
+\tdlgEnding = false;
+\tif (dlgBox == null) return;
+\tfor (part in [dlgBox, dlgName, dlgText]) {
+\t\tremove(part);
+\t\tpart.destroy();
+\t}
+\tdlgBox = null;
+}
+
+function updateDialogue() {
+\tif (dlgEnding) {
+\t\tcloseDialogue();
+\t\tif (dlgDone != null) dlgDone();
+\t\treturn;
+\t}
+\tif (dlgBox != null && ${song?'FlxG.keys.justPressed.SPACE':'controls.ACCEPT'}) {
+\t\tdlgAt += 1;
+\t\tif (dlgAt >= dlgLines.length) dlgEnding = true;
+\t\telse showDialogueLine();
+\t}
+}`});
+}
+def('Text','tx_dialogue','dialogue %V said by %N , when finished %DO',[V('V','Hey there.|Ready to sing?'),T('N','Girlfriend'),S('DO')],'st',(f,l,g)=>{
+  if(l==='js'){g.dialogue=true;return `R.dialogue(${f.V},${q(f.N)},function(){\n${f.DO}});`;}
+  dialogueHelper(g);return `startDialogue(${q(f.N)}, ${f.V}, function() {\n${f.DO}});`;});
+def('Text','tx_talking','dialogue is open?',[],'value',(f,l,g)=>{if(l==='js')return 'R.talking()';dialogueHelper(g);return '(dlgBox != null)';});
+def('Text','tx_shut','close the dialogue',[],'st',(f,l,g)=>{if(l==='js')return 'R.closeDialogue();';dialogueHelper(g);return 'closeDialogue();';});
+
+/* ----- progress bars ----- */
+def('Sprites','sp_bar','create bar %S width %W height %H colour %COL at x %X y %Y',[T('S','bar'),V('W',400),V('H',30),C('COL','#5ee07a'),V('X',440),V('Y',640)],'st',(f,l,g)=>{
+  const x=g.spr(f.S,true),hud=g.type==='song';
+  if(l==='js')return `{const back = R.rect((${f.X}) - 4,(${f.Y}) - 4,(${f.W}) + 8,(${f.H}) + 8,"#000000");add(back);${hud?'R.hud(back);':''}}\n${x} = R.rect(${f.X},${f.Y},${f.W},${f.H},${q(f.COL)});\nadd(${x});`+(hud?`\nR.hud(${x});`:'');
+  g.helpers.set('makeBar',{vars:[],code:`function makeBar(x, y, w, h, col) {
+\tvar back = new FlxSprite(x - 4, y - 4).makeGraphic(Std.int(w) + 8, Std.int(h) + 8, 0xFF000000);
+\tvar bar = new FlxSprite(x, y).makeGraphic(Std.int(w), Std.int(h), col);
+\tbar.origin.set(0, 0);
+\tfor (part in [back, bar]) {
+\t\tpart.scrollFactor.set(0, 0);${hud?'\n\t\tpart.cameras = [camHUD];':''}
+\t\tadd(part);
+\t}
+\treturn bar;
+}`});
+  return `${x} = makeBar(${f.X}, ${f.Y}, ${f.W}, ${f.H}, ${g.col(f.COL)});`;});
+def('Sprites','sp_fill','fill bar %S to %V percent',[T('S','bar'),V('V',50)],'st',(f,l,g)=>{const x=g.spr(f.S);
+  return l==='js'?`R.fill(${x},${f.V});`:`${x}.scale.x = Math.max(0, Math.min(100, ${f.V})) / 100;`;});
+
+/* ----- countdown ----- */
+def('Control','ct_count','count down %SEC seconds on text %S at x %X y %Y , then %DO',[V('SEC',3),T('S','countdown'),V('X',600),V('Y',300),S('DO')],'st',(f,l,g)=>{
+  const x=g.spr(f.S,true),hud=g.type==='song';
+  if(l==='js')return `${x} = R.text(${f.X},${f.Y},"",96);\nadd(${x});${hud?`\nR.hud(${x});`:''}\nR.countDown(${x},${f.SEC},function(){\n${f.DO}});`;
+  g.helpers.set('countDown',{vars:[],code:`function countDown(label, secs, done) {
+\tvar total = Std.int(Math.max(1, secs));
+\tlabel.text = "" + total;
+\tnew FlxTimer().start(1, function(tmr) {
+\t\tlabel.text = "" + tmr.loopsLeft;
+\t\tif (tmr.loopsLeft == 0) {
+\t\t\tlabel.visible = false;
+\t\t\tdone();
+\t\t}
+\t}, total);
+}`});
+  return `${x} = new FunkinText(${f.X}, ${f.Y}, 0, "", 96);\n${x}.scrollFactor.set(0, 0);${hud?`\n${x}.cameras = [camHUD];`:''}\nadd(${x});\ncountDown(${x}, ${f.SEC}, function() {\n${f.DO}});`;});
+
 /* ---------- code generation ---------- */
 const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
 const ENGINE={boyfriend:'boyfriend',bf:'boyfriend',dad:'dad',opponent:'dad',girlfriend:'gf',gf:'gf',camhud:'camHUD',camgame:'camGame'};
@@ -771,7 +869,7 @@ const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
 const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
 function generate(ws,st,lang,mark){
-  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),userShaders:new Map(),bopAll:false,noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,warnings:new Set(),where:new Map(),used:new Map(),loops:0,
+  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),userShaders:new Map(),dialogue:false,bopAll:false,noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,warnings:new Set(),where:new Map(),used:new Map(),loops:0,
     spr(n,make){
       if(st.type==='song'){const e=ENGINE[String(n).toLowerCase()];if(e){if(make)g.warn(`“${n}” already exists in a song. Use another sprite name.`);else return hx?e:`R.engine(${q(e)})`;}}
       const id=ident(n,'s_');g.sprites.set(id,n);if(g.block&&!g.used.has(id))g.used.set(id,g.block.id);if(make)g.made.add(id);return id;},
@@ -923,6 +1021,7 @@ function bopShaders(from, to, secs) {
 function fadeShaders(v) {
 ${all.map(x=>`\tif (${x} != null) ${x}.bn_fade = v;\n`).join('')}}`});
   }
+  if(g.dialogue)(events.update=events.update||[]).unshift(hx?'updateDialogue();\n':'R.dialogueTick();\n');
   const decl=[];
   if(g.camLock&&hx)decl.push('var camLock = false;');
   if(st.type==='substate'&&hx)decl.push('var subCam;');
@@ -1061,7 +1160,32 @@ function cameraExample(){
     hat('ps_hit',500,20,[b('cam_lean',{},{V:num(30)})],{D:'-1'}),
   ]}}}]};
 }
-function store(){if(trying)return;try{localStorage.setItem('stateblocks',JSON.stringify(project));}catch(e){}}
+function store(){if(trying)return;try{localStorage.setItem('stateblocks',JSON.stringify(project));}catch(e){}if(Date.now()-lastBackup>180000)backup(project);}
+/* the last few versions, so a mistake can be undone even after closing the page */
+const BACKUPS='stateblocks:backups';
+let lastBackup=0;
+function backups(){try{const l=JSON.parse(localStorage.getItem(BACKUPS));return Array.isArray(l)?l:[];}catch(e){return [];}}
+function backup(p){
+  if(!hasWork(p))return;
+  const json=JSON.stringify(p),list=backups();lastBackup=Date.now();
+  if(list[0]?.json===json)return;
+  list.unshift({t:lastBackup,mod:p.mod,json});list.length=Math.min(list.length,8);
+  while(list.length){try{localStorage.setItem(BACKUPS,JSON.stringify(list));return;}catch(e){list.pop();}}
+}
+function restore(entry){
+  let p;try{p=valid(JSON.parse(entry.json));}catch(e){alert('That version could not be read.');return;}
+  if(!confirm('Go back to this version? Your current one is kept in the list.'))return;
+  const now=saved();if(now)backup(now);
+  use(p,false);store();toast('Restored.');
+}
+function listBackups(){
+  const list=backups(),box=$('hBack');box.innerHTML='';$('hBackBox').hidden=!list.length;
+  for(const x of list){
+    const b=document.createElement('button'),title=document.createElement('b'),when=document.createElement('small');
+    b.className='card';title.textContent=x.mod;when.textContent=new Date(x.t).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
+    b.append(title,when);b.onclick=()=>restore(x);box.append(b);
+  }
+}
 function snapshot(){if(!loading)project.states[cur].blocks=Blockly.serialization.workspaces.save(ws);}
 function withState(i,fn){ /* generate code for a state that may not be on screen */
   if(i===cur)return fn(ws);
@@ -1167,12 +1291,13 @@ function saved(){try{return valid(JSON.parse(localStorage.getItem('stateblocks')
 /* "has work" = anything beyond the empty starter, so we only ask before real loss */
 const hasWork=p=>!!p&&(p.shaders?.length||p.states.length>1||(p.states[0].blocks.blocks?.blocks||[]).some(b=>b.type!=='ev_create'||b.inputs));
 const mayReplace=()=>!hasWork(saved())||confirm('This replaces your current project. Press “Save” first if you want to keep a copy. Continue?');
-function use(p,isExample){stop();trying=isExample;p.song=p.song||{name:'',bpm:120};tlWanted=false;tl.key='';tl.changes=[];project=p;$('banner').hidden=!isExample;$('home').hidden=true;show(0);}
+function use(p,isExample){const was=saved();if(was)backup(was);stop();trying=isExample;p.song=p.song||{name:'',bpm:120};tlWanted=false;tl.key='';tl.changes=[];project=p;$('banner').hidden=!isExample;$('home').hidden=true;show(0);}
 let toastTimer;
 function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,6000);}
 function home(){
   stop();const p=saved();
   $('hContinue').hidden=!p;if(p)$('hName').textContent=p.mod;
+  listBackups();
   $('home').hidden=false;$(p?'hContinue':'hNew').focus();
 }
 $('bHome').onclick=home;
@@ -1649,6 +1774,11 @@ function drawSong(l,sx,sy){
 }
 
 function api(layer){
+  function nextLine(){
+    const t=layer.talk,full=t.lines[++t.at],o=t.parts[2];let n=0;o.text='';
+    layer.timers=layer.timers.filter(x=>x!==t.timer);
+    if(full)layer.timers.push(t.timer={left:.04,sec:.04,loops:full.length,fn:()=>{o.text=full.slice(0,++n);}});
+  }
   const R={width:1280,height:720,mouse,camera:{zoom:1,angle:0,x:640,y:360},curBeat:0,curStep:0,curMeasure:0,home:{x:640,y:360},data:layer.data,save:run.save,
     key:(k,m)=>m==='pressed'?keys.down.has(k):m==='justReleased'?keys.up.has(k):keys.just.has(k),
     control:c=>keys.just.has({ACCEPT:'ENTER',BACK:'ESCAPE',UP_P:'UP',DOWN_P:'DOWN',LEFT_P:'LEFT',RIGHT_P:'RIGHT'}[c]),
@@ -1713,6 +1843,23 @@ function api(layer){
     },
     shaderOff(n){run.shaders.delete(n);},
     shaderSet(n,u,v){const x=run.shaders.get(n);if(x)x.values[u]=+v;else log(`Turn on shader “${n}” before changing it.`);},
+    dialogue(words,who,done){
+      R.closeDialogue();
+      const parts=[obj('rect',60,500,1160,180,{fill:'#000',alpha:.87,hud:true,scroll:0}),obj('text',90,512,0,28,{text:who,color:'#ffd166',hud:true,scroll:0}),obj('text',90,565,0,32,{text:'',hud:true,scroll:0})];
+      layer.objs.push(...parts);layer.talk={parts,lines:String(words).split('|'),at:-1,done};nextLine();
+    },
+    talking(){return !!layer.talk;},
+    closeDialogue(){const t=layer.talk;if(!t)return;layer.objs=layer.objs.filter(o=>!t.parts.includes(o));layer.timers=layer.timers.filter(x=>x!==t.timer);layer.talk=null;},
+    dialogueTick(){
+      const t=layer.talk;if(!t)return;
+      if(t.ending){R.closeDialogue();t.done?.();return;}
+      if(layer.game?R.key('SPACE','justPressed'):R.control('ACCEPT')){if(t.at+1>=t.lines.length)t.ending=true;else nextLine();}
+    },
+    fill(o,v){if(!o)return;if(o.full===undefined)o.full=o._w;o._w=o.full*Math.max(0,Math.min(100,+v||0))/100;},
+    countDown(o,secs,done){
+      let left=Math.floor(Math.max(1,+secs||1));o.text=String(left);
+      layer.timers.push({left:1,sec:1,loops:left,fn:()=>{o.text=String(--left);if(left<=0){o.visible=false;done();}}});
+    },
     shaderBopAll(from,to,sec){
       if(!run.shaders.size&&!run.effects.size)log('“bop every shader”: no shader is on yet.');
       const total=Math.max(.02,+sec),steps=Math.ceil(total/.02);let done=0;
