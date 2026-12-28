@@ -119,6 +119,16 @@ ul.files .name{flex:1;min-width:0}
 #wkTitle canvas{width:auto;height:auto;aspect-ratio:auto;max-width:100%;background:#222;border-radius:8px}
 #wkXml{background:#0a0818;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;overflow:auto}
 @media (max-width:760px){#stBody{display:block;overflow:auto}#stBody>section{overflow:visible}}
+#ced,#chk{position:fixed;inset:0;z-index:100;background:var(--panel);display:flex;flex-direction:column}
+#ced[hidden],#chk[hidden],#ceBody[hidden],#ceAnim[hidden]{display:none}
+#ced header,#chk header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+#ceBody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+#ceBody>section{overflow:auto;padding:12px 16px;min-width:0}
+#ceView{display:block;width:100%;max-width:92vh;margin:0 auto;aspect-ratio:4/3;background:#0d0b1c;border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:move}
+#ceList{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+#ceList .on{border-color:#ffd166;color:#ffd166}
+#chk ul{overflow:auto;flex:1;margin:0;padding:12px 32px;line-height:1.7}
+@media (max-width:760px){#ceBody{display:block;overflow:auto}#ceBody>section{overflow:visible}}
 .layer{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--panel2)}
 .layer h4{display:flex;gap:6px;align-items:center;margin:0 0 4px}
 .layer h4 span{flex:1}
@@ -155,6 +165,8 @@ ul.files .name{flex:1;min-width:0}
   <button id="bShed" title="Make your own screen effects">◐ Shader editor</button>
   <button id="bSted" title="Build the background for your songs">▦ Stage editor</button>
   <button id="bWeek" title="Put your songs in Story Mode">★ Week maker</button>
+  <button id="bCed" title="Make a character and line up its animations">☺ Character editor</button>
+  <button id="bCheck" title="Look for problems before you download">✓ Check my mod</button>
   <select id="stateSel" aria-label="State"></select>
   <button id="bAdd" title="Add another screen to your mod">+ Add state</button>
   <button id="bDup" title="Make a copy of this state">⧉ Copy state</button>
@@ -254,6 +266,8 @@ ul.files .name{flex:1;min-width:0}
       <p><b>Earlier versions:</b> the Home screen keeps your last few versions, so you can go back.</p>
       <p><b>Shader editor:</b> stack effects with sliders or write GLSL, then press <b>Use in this state</b>. The preview shows “HUD only” shaders on the whole screen.</p>
       <p><b>Stage editor:</b> place pictures, colour boxes and the three characters, then press <b>Use in this song</b>. It works for your own songs. To change the stage of built-in songs, name your stage like the game's one (for example <code>stage</code>), which replaces it everywhere.</p>
+      <p><b>Character editor:</b> upload a spritesheet (.png and .xml), press <b>Fill in for me</b>, then drag each pose into line.</p>
+      <p><b>Check my mod:</b> lists missing pictures, poses and songs before you download.</p>
       <p><b>Week maker:</b> list songs, pick the menu characters, and the week appears in Story Mode.</p>
       <p><b>Custom notes:</b> the <b>Play State</b> “special note” blocks run for a note type. Place notes of that type in Codename Engine's chart editor. In the preview, press N to hit one and B to miss one.</p>
       <p><b>Shortcuts:</b> Ctrl+Enter runs the preview, Ctrl+S saves your project with its files.</p>
@@ -289,7 +303,7 @@ ul.files .name{flex:1;min-width:0}
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 17 (stage editor, week maker)</small></p>
+    <p><small>Build 18 (character editor, mod check, 10 more effects)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -372,6 +386,54 @@ ul.files .name{flex:1;min-width:0}
     <details><summary>See the week file</summary><pre id="wkXml"></pre></details>
     <p class="dim">The week goes into <b>Download mod</b> automatically.</p>
   </div>
+</div>
+<div id="ced" role="dialog" aria-modal="true" aria-label="Character editor" hidden>
+  <header>
+    <b>Character editor</b>
+    <select id="cePick" aria-label="Your characters"></select>
+    <label>Name <input type="text" id="ceName" size="12"></label>
+    <button id="ceNew">+ New character</button>
+    <select id="ceCopy" aria-label="Copy an existing character"></select>
+    <button id="ceOpen">Open .xml</button><input type="file" id="ceFile" accept=".xml" hidden>
+    <button id="ceDel">Delete</button>
+    <span style="flex:1"></span>
+    <button id="ceDown">Download .xml</button>
+    <button id="ceClose" class="hot">← Back to blocks</button>
+  </header>
+  <div id="ceBody">
+    <section>
+      <canvas id="ceView" width="960" height="720" tabindex="0" aria-label="Character picture"></canvas>
+      <div class="row"><button id="ceIn">Zoom in</button><button id="ceOut">Zoom out</button><label><input type="checkbox" id="cePlay" checked> Play</label><label><input type="checkbox" id="ceGhost" checked> Show idle ghost</label></div>
+      <p class="dim">Pick a pose, then drag the picture (or use the arrow keys, Shift = 10) until its feet line up with the faded idle. <b>Position Y</b> moves the whole character so it stands on the green ground line.</p>
+    </section>
+    <section>
+      <label class="stField"><span>Spritesheet</span><select id="ceSheet"></select></label>
+      <div class="row"><button id="ceUp">Upload .png + .xml</button><input type="file" id="ceUpFile" accept=".png,.xml" multiple hidden></div>
+      <p><b>Poses</b></p>
+      <div id="ceList"></div>
+      <div class="row"><button id="ceAdd">+ Pose</button><button id="ceRemove">Remove pose</button><button id="ceGuess" title="Match names like left, down, up, right">Fill in for me</button></div>
+      <div id="ceAnim">
+        <label class="stField"><span>Pose name</span><input type="text" id="ca_name"></label>
+        <label class="stField"><span>Animation in sheet</span><input type="text" id="ca_anim" list="cePrefixes"></label><datalist id="cePrefixes"></datalist>
+        <label class="stField"><span>Offset X</span><input type="number" id="ca_x" step="1"></label><label class="stField"><span>Offset Y</span><input type="number" id="ca_y" step="1"></label><label class="stField"><span>Frames per second</span><input type="number" id="ca_fps" step="1"></label>
+        <label class="stField"><span>Only these frames</span><input type="text" id="ca_indices" placeholder="all, or 0..5,7"></label>
+        <label class="stField"><span>Loop</span><input type="checkbox" id="ca_loop"></label>
+      </div>
+      <p><b>Character</b></p>
+      <label class="stField"><span>Health icon</span><select id="ceIcon"></select></label>
+      <div class="row"><button id="ceIconUp">Upload icon</button><input type="file" id="ceIconFile" accept=".png" hidden></div>
+      <label class="stField"><span>Health bar colour</span><input type="color" id="ce_color"></label>
+      <label class="stField"><span>Size</span><input type="number" id="ce_scale" step="0.05"></label><label class="stField"><span>Position X</span><input type="number" id="ce_x" step="1"></label><label class="stField"><span>Position Y</span><input type="number" id="ce_y" step="1"></label><label class="stField"><span>Camera X</span><input type="number" id="ce_camx" step="1"></label><label class="stField"><span>Camera Y</span><input type="number" id="ce_camy" step="1"></label><label class="stField"><span>Hold note pose</span><input type="number" id="ce_hold" step="0.1"></label>
+      <label class="stField"><span>Flip</span><input type="checkbox" id="ce_flip"></label>
+      <label class="stField"><span>Drawn as the player</span><input type="checkbox" id="ce_player"></label>
+      <p class="dim">To use it, close this and choose it as Player, Opponent or Girlfriend in a Gameplay state, or in a change character block.</p>
+    </section>
+  </div>
+</div>
+<div id="chk" role="dialog" aria-modal="true" aria-label="Check my mod" hidden>
+  <header><b id="chkHead">Check my mod</b><span style="flex:1"></span><button id="chkClose" class="hot">← Back to blocks</button></header>
+  <ul id="chkList"></ul>
+  <p class="dim" style="padding:0 16px">This looks for common mistakes. It cannot replace testing in the game.</p>
 </div>
 <div id="shed" role="dialog" aria-modal="true" aria-label="Shader editor" hidden>
   <header>
@@ -1370,7 +1432,7 @@ const EXAMPLES={show:showExample,camera:cameraExample,song:songExample,menu:exam
 const starter=()=>({mod:'My Mod',song:{name:'',bpm:120},states:[{...blank('MyMenu'),blocks:{blocks:{languageVersion:0,blocks:[{type:'ev_create',x:40,y:40}]}}}]});
 function saved(){try{return valid(JSON.parse(localStorage.getItem('stateblocks')));}catch(e){return null;}}
 /* "has work" = anything beyond the empty starter, so we only ask before real loss */
-const hasWork=p=>!!p&&(p.shaders?.length||p.stages?.length||p.weeks?.length||p.states.length>1||(p.states[0].blocks.blocks?.blocks||[]).some(b=>b.type!=='ev_create'||b.inputs));
+const hasWork=p=>!!p&&(p.shaders?.length||p.chars?.length||p.stages?.length||p.weeks?.length||p.states.length>1||(p.states[0].blocks.blocks?.blocks||[]).some(b=>b.type!=='ev_create'||b.inputs));
 const mayReplace=()=>!hasWork(saved())||confirm('This replaces your current project. Press “Save” first if you want to keep a copy. Continue?');
 function use(p,isExample){const was=saved();if(was)backup(was);stop();trying=isExample;p.song=p.song||{name:'',bpm:120};tlWanted=false;tl.key='';tl.changes=[];project=p;$('banner').hidden=!isExample;$('home').hidden=true;show(0);}
 let toastTimer;
@@ -1415,7 +1477,7 @@ async function openProject(file){
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
   if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
-  return {shaders:validShaders(p.shaders),stages:validStages(p.stages),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
+  return {shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -1449,6 +1511,7 @@ async function buildZip(){
   const songs=[...new Set([project.song.name,...(project.weeks||[]).flatMap(w=>w.songs)])].filter(Boolean);
   for(const [path,blob] of assets)if(!path.startsWith('songs/')||songs.some(x=>path.startsWith(`songs/${x}/`)))root.file(path,await blob.arrayBuffer());
   for(const stage of project.stages||[])root.file(`data/stages/${stage.name}.xml`,stageXml(stage));
+  for(const c of project.chars||[])root.file(`data/characters/${c.name}.xml`,charXml(c));
   const ids=weekIds();
   for(const [i,w] of (project.weeks||[]).entries()){
     if(!w.songs.length)continue;
@@ -1476,7 +1539,7 @@ $('bZip').onclick=async()=>{try{download(safeMod()+'.zip',await buildZip());toas
 /* ---------- assets (kept in IndexedDB) ---------- */
 const ownText=new Map();
 const parseJson=t=>{try{return JSON.parse(t.replace(/^\uFEFF/,''));}catch(e){return null;}};
-const textOf=p=>projectStage(p)||ownText.get(p)||gameText.get(p);
+const textOf=p=>projectStage(p)||projectChar(p)||ownText.get(p)||gameText.get(p);
 const assets=new Map(),media=new Map(),game=new Map(),gameMedia=new Map(),gameText=new Map();
 /* your own files win over the game's; game images are only decoded when used */
 function find(path){
@@ -1736,6 +1799,7 @@ function character(id,x,y,label,asPlayer){
         indices:idx?idx.split(',').flatMap(p=>{const [from,to]=p.split('..').map(Number);return to===undefined?[from]:Array.from({length:Math.abs(to-from)+1},(_,i)=>from+i*Math.sign(to-from));}):null};
     }
   } else o=obj('rect',x,y+(label==='girlfriend'?0:200),250,label==='girlfriend'?450:400,{label:`${label}: ${id}`,fill:label==='boyfriend'?'#1f7a8c':label==='dad'?'#6b3fa0':'#8c2f4f'});
+  if(img)o._s=+el.getAttribute('scale')||1;
   const set=key=>{const a=o.anims[key];if(!a)return false;o.anim=key;o.time=0;o.offX=a.ox;o.offY=a.oy;return true;};
   o.playAnim=key=>{if(!set(key))log(o.kind==='rect'?`${label} plays ${key}`:`${label} has no animation "${key}"`);o.hold=key==='idle'?0:.6;};
   o.dance=beat=>{if(o.hold>0)return;set('idle')||set(beat%2?'danceRight':'danceLeft');};
@@ -1768,7 +1832,7 @@ function setupSong(layer,state){
 }
 
 /* ---------- character and background pickers ---------- */
-const namesIn=(re,filesOnly)=>[...new Set([...assets.keys(),...game.keys(),...(filesOnly?[]:(project?.stages||[]).map(x=>`data/stages/${x.name}.xml`))].map(p=>re.exec(p)?.[1]).filter(Boolean))].sort();
+const namesIn=(re,filesOnly)=>[...new Set([...assets.keys(),...game.keys(),...(filesOnly?[]:[...(project?.stages||[]).map(x=>`data/stages/${x.name}.xml`),...(project?.chars||[]).map(x=>`data/characters/${x.name}.xml`)])].map(p=>re.exec(p)?.[1]).filter(Boolean))].sort();
 function fill(id,list,value,first){
   const el=$(id);el.innerHTML='';el.add(new Option(first,''));
   for(const v of value&&!list.includes(value)?[value,...list]:list)el.add(new Option(v,v));
@@ -2600,6 +2664,20 @@ Object.assign(FX,{
   spot:['Spotlight',2,[P01('x',.5),P01('y',.5),P01('size',.25,.05,1),P01('darkness',.9)],n=>`color.rgb *= 1.0 - ${n.darkness} * smoothstep(${n.size}, ${n.size} + 0.15, length((uv - vec2(${n.x}, ${n.y})) * vec2(1.7778, 1.0)));`]
 });
 
+const RND=v=>`fract(sin(dot(${v}, vec2(12.9898, 78.233))) * 43758.5453)`;
+Object.assign(FX,{
+  underwater:['Underwater',0,[P01('strength',.5),P01('speed',1.5,0,6)],n=>`uv += vec2(sin(uv.y * 12.0 + iTime * ${n.speed}), cos(uv.x * 10.0 + iTime * ${n.speed})) * ${n.strength} * 0.012;`,true,n=>`color.rgb *= mix(vec3(1.0), vec3(0.45, 0.85, 1.15), ${n.strength});`],
+  pulse:['Heartbeat zoom',0,[P01('strength',.4),P01('beats',120,40,240)],n=>`uv = (uv - 0.5) * (1.0 - pow(max(sin(iTime * ${n.beats} / 60.0 * 3.14159265), 0.0), 8.0) * ${n.strength} * 0.12) + 0.5;`,true],
+  hex:['Hexagon pixels',0,[P01('size',14,4,60)],n=>`{\n\t\tvec2 p = uv * vec2(1280.0, 720.0) / ${n.size};\n\t\tvec2 r = vec2(1.0, 1.7320508);\n\t\tvec2 a = mod(p, r) - r * 0.5;\n\t\tvec2 b = mod(p - r * 0.5, r) - r * 0.5;\n\t\tvec2 near = dot(a, a) < dot(b, b) ? a : b;\n\t\tuv = (p - near) * ${n.size} / vec2(1280.0, 720.0);\n\t}`],
+  spinblur:['Spin blur',1,[P01('strength',.4)],n=>`{\n\t\tvec4 sum = color;\n\t\tvec2 d = (uv - 0.5) * vec2(1.7778, 1.0);\n\t\tfor (float i = 1.0; i < 9.0; i += 1.0) {\n\t\t\tfloat a = (i - 4.0) * ${n.strength} * 0.012;\n\t\t\tsum += textureCam(bitmap, vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a)) / vec2(1.7778, 1.0) + 0.5);\n\t\t}\n\t\tcolor = sum / 9.0;\n\t}`],
+  sketch:['Pencil sketch',1,[P01('amount',1),P01('darkness',4,1,10)],n=>`{\n\t\tvec3 dx = ${at('1.0 / 1280.0','0.0')}.rgb - ${at('-1.0 / 1280.0','0.0')}.rgb;\n\t\tvec3 dy = ${at('0.0','1.0 / 720.0')}.rgb - ${at('0.0','-1.0 / 720.0')}.rgb;\n\t\tfloat edge = length(abs(dx) + abs(dy));\n\t\tvec3 paper = vec3(clamp(1.0 - edge * ${n.darkness} * 0.5, 0.0, 1.0));\n\t\tcolor.rgb = mix(color.rgb, paper * vec3(0.96, 0.94, 0.88), ${n.amount});\n\t}`],
+  rain:['Rain',2,[P01('strength',.6),P01('speed',2,.5,6),P01('slant',.15,-.6,.6)],n=>`{\n\t\tvec2 p = vec2(uv.x + uv.y * ${n.slant}, uv.y);\n\t\tfloat col = floor(p.x * 220.0);\n\t\tfloat seed = ${RND('vec2(col, 1.0)')};\n\t\tfloat fall = fract(p.y * 1.5 - iTime * ${n.speed} * (0.7 + seed * 0.6) + seed);\n\t\tcolor.rgb += vec3(0.6, 0.7, 0.9) * smoothstep(0.85, 1.0, fall) * step(0.6, seed) * ${n.strength};\n\t}`,true],
+  snow:['Snow',2,[P01('strength',.9),P01('speed',.6,.1,3)],n=>`for (float k = 1.0; k < 4.0; k += 1.0) {\n\t\tvec2 p = uv * vec2(1.7778, 1.0) * (7.0 * k);\n\t\tp.y -= iTime * ${n.speed} * (4.0 - k);\n\t\tp.x += sin(iTime * 0.7 + p.y * 0.8) * 0.35;\n\t\tvec2 cell = floor(p);\n\t\tvec2 spot = vec2(${RND('cell + k')}, ${RND('cell + k + 7.0')}) * 0.6 + 0.2;\n\t\tcolor.rgb += vec3(1.0 - smoothstep(0.03, 0.12, length(fract(p) - spot))) * ${n.strength} / k;\n\t}`,true],
+  stars:['Twinkling sparkles',2,[P01('strength',.8),P01('amount',.25,.02,.6)],n=>`{\n\t\tvec2 p = uv * vec2(32.0, 18.0);\n\t\tvec2 cell = floor(p);\n\t\tfloat seed = ${RND('cell')};\n\t\tvec2 d = abs(fract(p) - 0.5);\n\t\tfloat cross4 = max(0.0, 1.0 - (d.x * d.y * 120.0 + length(d) * 2.0));\n\t\tcolor.rgb += vec3(1.0, 0.95, 0.7) * cross4 * step(1.0 - ${n.amount}, seed) * max(0.0, sin(iTime * 3.0 + seed * 60.0)) * ${n.strength};\n\t}`,true],
+  oldfilm:['Old film',2,[P01('amount',.8)],n=>`{\n\t\tfloat t = floor(iTime * 12.0);\n\t\tfloat grey = ${LUM} * (0.9 + 0.1 * ${RND('vec2(t, 3.0)')}) + (${RND('uv + fract(t * 0.13)')} - 0.5) * 0.2;\n\t\tfloat line = step(0.997, ${RND('vec2(floor(uv.x * 640.0), mod(t, 61.0))')});\n\t\tcolor.rgb = mix(color.rgb, vec3(grey) * vec3(1.1, 1.0, 0.82) + line * 0.4, ${n.amount});\n\t}`,true],
+  strobe:['Party lights',2,[P01('strength',.35),P01('speed',4,.5,12)],n=>`{\n\t\tfloat t = iTime * ${n.speed};\n\t\tvec3 light = 0.5 + 0.5 * cos(floor(t) * 2.4 + vec3(0.0, 4.19, 2.09));\n\t\tcolor.rgb += light * (1.0 - fract(t)) * ${n.strength};\n\t}`,true]
+});
+
 /* one slider name per effect setting: wave_strength, then wave2_strength for a second wave */
 function layerNames(layers){
   const seen={};return layers.map(x=>{const n=seen[x.fx]=(seen[x.fx]||0)+1;return Object.fromEntries(FX[x.fx][2].map(p=>[p.name,`${x.fx}${n>1?n:''}_${p.name}`]));});
@@ -3108,6 +3186,232 @@ $('wkAdd').onchange=e=>{const s=e.target.value;e.target.value='';if(!s)return;wk
 $('wkColor').oninput=e=>{wkNow().color=e.target.value;store();wkCheck();};
 $('wkPicture').onchange=e=>{wkNow().picture=e.target.value;store();wkCheck();};
 for(const el of [$('sted'),$('wked')])el.addEventListener('keydown',e=>{if(e.key==='Escape')(el.id==='sted'?closeSted:()=>$('wkClose').click())();});
+
+/* ---------- character editor ---------- */
+const POSES=['idle','singLEFT','singDOWN','singUP','singRIGHT'];
+const charList=()=>project.chars||(project.chars=[]);
+const fileBase=v=>String(v??'').replace(/[^A-Za-z0-9 _\/-]/g,'').replace(/^\/+|\/+$/g,'').slice(0,60);
+function validChars(list){
+  const names=new Set();
+  return (Array.isArray(list)?list:[]).slice(0,30).map(c=>{
+    let name=cleanName(c?.name)||'my_character',n=2;const base=name;while(names.has(name))name=base+n++;names.add(name);
+    return {name,sprite:fileBase(c?.sprite),icon:cleanName(c?.icon)||'face',color:hexOr(c?.color,'#a1a1a1'),scale:Math.min(20,Math.max(.05,numOr(c?.scale,1))),flip:!!c?.flip,player:!!c?.player,
+      x:numOr(c?.x,0),y:numOr(c?.y,0),camx:numOr(c?.camx,0),camy:numOr(c?.camy,0),hold:numOr(c?.hold,4),extra:extraAttrs(c?.extra),inner:String(c?.inner||''),
+      anims:(Array.isArray(c?.anims)?c.anims:[]).slice(0,100).map(a=>({name:String(a?.name||'idle').slice(0,60),anim:String(a?.anim||''),x:numOr(a?.x,0),y:numOr(a?.y,0),fps:numOr(a?.fps,24),loop:!!a?.loop,indices:String(a?.indices||'').replace(/[^0-9.,-]/g,''),extra:extraAttrs(a?.extra)}))};
+  });
+}
+function charXml(c){
+  const a=o=>Object.entries(o).filter(([,v])=>v!==null&&v!=='').map(([k,v])=>` ${k}="${attr(v)}"`).join('');
+  const rest=(extra,own)=>({...own,...Object.fromEntries(Object.entries(extra).filter(([k])=>!(k in own)))});
+  const head={sprite:c.sprite,icon:c.icon,color:c.color.toUpperCase(),x:c.x||null,y:c.y||null,camx:c.camx||null,camy:c.camy||null,holdTime:c.hold,scale:c.scale===1?null:c.scale,flipX:c.flip?'true':null,isPlayer:c.player?'true':null};
+  const lines=c.anims.map(n=>`\t<anim${a(rest(n.extra,{name:n.name,anim:n.anim,x:n.x,y:n.y,fps:n.fps,loop:String(n.loop),indices:n.indices||null}))}/>`);
+  return `<!DOCTYPE codename-engine-character>\n<character${a(rest(c.extra,head))}>\n${lines.join('\n')}${c.inner?'\n'+c.inner:''}\n</character>\n`;
+}
+function charFromXml(doc,name){
+  const el=doc?.querySelector('character');if(!el)return null;
+  const attrs=e=>Object.fromEntries([...e.attributes].map(a=>[a.name,a.value]));
+  const take=(o,keys)=>{for(const k of keys)delete o[k];return o;},ser=new XMLSerializer();
+  const x=attrs(el);
+  return validChars([{name,sprite:x.sprite||name,icon:x.icon||name,color:x.color,scale:x.scale,flip:x.flipX==='true',player:x.isPlayer==='true',x:x.x,y:x.y,camx:x.camx,camy:x.camy,hold:x.holdTime,
+    extra:take({...x},['sprite','icon','color','scale','flipX','isPlayer','x','y','camx','camy','holdTime']),
+    inner:[...el.children].filter(e=>e.tagName!=='anim').map(e=>ser.serializeToString(e)).join('\n'),
+    anims:[...el.children].filter(e=>e.tagName==='anim').map(e=>{const n=attrs(e);return {...n,loop:n.loop==='true',extra:take({...n},['name','anim','x','y','fps','loop','indices'])};})}])[0];
+}
+/* like stages: a character made here counts as a file of your mod */
+const charCache=new Map();
+function projectChar(path){
+  const m=/^data\/characters\/([^/]+)\.xml$/.exec(path),c=m&&project?.chars?.find(x=>x.name===m[1]);
+  if(!c)return;
+  const xml=charXml(c);let k=charCache.get(c.name);
+  if(!k||k.xml!==xml)charCache.set(c.name,k={xml,doc:parseXml(xml)});
+  return k.doc;
+}
+let ceAt=0,ceAn=0,ceRaf=0,ceDrag=null,ceObj=null,ceSig='',ceView=.8;
+const ceNow=()=>charList()[ceAt];
+const freeChar=base=>{let name=base,n=2;while(charList().some(c=>c.name===name)||assets.has(`data/characters/${name}.xml`))name=base+n++;return name;};
+const prefixesOf=c=>[...new Set((find(`images/characters/${c.sprite}.xml`)||[]).map(f=>f.name.replace(/\d{4}$/,'')))];
+/* match animation names in the spritesheet to the poses the game asks for */
+function guessAnims(c){
+  const list=prefixesOf(c);let added=0;
+  const tests={idle:/idle|dance/i,singLEFT:/left/i,singDOWN:/down/i,singUP:/\bup|_up|UP/i,singRIGHT:/right/i};
+  for(const pose of POSES)for(const miss of [false,true]){
+    if(miss&&pose==='idle')continue;
+    const name=pose+(miss?'miss':'');if(c.anims.some(a=>a.name===name))continue;
+    const hit=list.filter(p=>tests[pose].test(p)&&/miss/i.test(p)===miss).sort((a,b)=>a.length-b.length)[0];
+    if(hit){c.anims.push({name,anim:hit,x:0,y:0,fps:24,loop:false,indices:'',extra:{}});added++;}
+  }
+  return added;
+}
+const newChar=name=>validChars([{name,sprite:'',anims:POSES.map(p=>({name:p,anim:''}))}])[0];
+function addChar(c){charList().push(c);ceAt=charList().length-1;ceAn=0;store();ceDraw();}
+function ceFrame(){
+  if($('ced').hidden)return;
+  const cv_=$('ceView'),g=cv_.getContext('2d'),c=ceNow();
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#0d0b1c';g.fillRect(0,0,cv_.width,cv_.height);
+  if(c){
+    const sig=charXml(c)+stageReady;
+    if(sig!==ceSig){ceSig=sig;const t=ceObj?.time||0;ceObj=character(c.name,0,0,'dad',c.player);ceObj.time=t;if(ceObj.kind!=='atlas')ceObj._s=c.scale;}
+    const o=ceObj,z=ceView,main=cx;
+    g.setTransform(z,0,0,z,240,60);
+    g.strokeStyle='#4b447f';g.lineWidth=1/z;g.beginPath();g.moveTo(-600,0);g.lineTo(1400,0);g.moveTo(0,-200);g.lineTo(0,1200);g.stroke();
+    g.strokeStyle='#3ddc84';g.lineWidth=2/z;g.beginPath();g.moveTo(-600,750);g.lineTo(1400,750);g.stroke();g.fillStyle='#3ddc84';g.font=`${14/z}px sans-serif`;g.fillText('ground (about where feet go in a stage)',-220,750-6/z);
+    cx=g;
+    try{
+      const keys=Object.keys(o.anims),sel=c.anims[ceAn],show=key=>{const a=o.anims[key];if(!a)return false;o.anim=key;o.offX=a.ox;o.offY=a.oy;return true;};
+      const time=o.time;
+      if($('ceGhost').checked&&show('idle')){o.time=0;o.alpha=.3;draw(o);o.alpha=1;}
+      if(sel&&!show(sel.name)&&keys.length)show(keys[0]);
+      if($('cePlay').checked){o.time=time+1/60;const a=o.anims[o.anim];if(a&&!a.loop&&o.time>1.2)o.time=0;}else o.time=0;
+      draw(o);
+    }finally{cx=main;}
+  }
+  ceRaf=requestAnimationFrame(ceFrame);
+}
+function ceOptions(el,list,value,first){el.innerHTML='';el.add(new Option(first,''));for(const v of value&&!list.includes(value)?[value,...list]:list)el.add(new Option(v,v,false,v===value));el.value=value||'';}
+function ceDraw(){
+  const c=ceNow(),pick=$('cePick');
+  pick.innerHTML='';charList().forEach((x,i)=>pick.add(new Option(x.name,i,false,i===ceAt)));
+  const copy=$('ceCopy');copy.innerHTML='';copy.add(new Option('Copy an existing character…',''));
+  for(const n of [...new Set([...assets.keys(),...game.keys()].map(p=>/^data\/characters\/([^/]+)\.xml$/.exec(p)?.[1]).filter(Boolean))].sort())copy.add(new Option(n,n));
+  $('ceBody').hidden=!c;for(const id of ['ceDel','ceDown','ceName'])$(id).disabled=!c;
+  $('ceName').value=c?.name||'';if(!c)return;
+  ceOptions($('ceSheet'),namesIn(/^images\/characters\/(.+)\.png$/,true),c.sprite,'no picture yet');
+  ceOptions($('ceIcon'),namesIn(/^images\/icons\/([^/]+)\.png$/,true),c.icon,'face');
+  for(const k of ['color','scale','x','y','camx','camy','hold'])$('ce_'+k).value=c[k];
+  $('ce_flip').checked=c.flip;$('ce_player').checked=c.player;
+  ceAnims();
+}
+function ceAnims(){
+  const c=ceNow(),box=$('ceList');box.innerHTML='';ceAn=Math.min(ceAn,c.anims.length-1);
+  c.anims.forEach((a,i)=>{const b=document.createElement('button');b.textContent=a.name+(a.anim?'':' (empty)');b.className=i===ceAn?'on':'';b.onclick=()=>{ceAn=i;if(ceObj)ceObj.time=0;ceAnims();};box.append(b);});
+  const a=c.anims[ceAn];$('ceAnim').hidden=!a;if(!a)return;
+  const data=$('cePrefixes');data.innerHTML='';for(const p of prefixesOf(c))data.append(new Option(p,p));
+  $('ca_name').value=a.name;$('ca_anim').value=a.anim;for(const k of ['x','y','fps','indices'])$('ca_'+k).value=a[k];$('ca_loop').checked=a.loop;
+}
+function openCed(){
+  stop();$('ced').hidden=false;ceSig='';ceObj=null;
+  if(!charList().length)addChar(newChar(freeChar('my_character')));
+  ceAt=Math.min(ceAt,charList().length-1);ceDraw();
+  cancelAnimationFrame(ceRaf);ceRaf=requestAnimationFrame(ceFrame);$('ceClose').focus();
+}
+function closeCed(){cancelAnimationFrame(ceRaf);$('ced').hidden=true;snapshot();store();refreshPickers();refresh();}
+$('bCed').onclick=openCed;$('ceClose').onclick=closeCed;
+$('cePick').onchange=e=>{ceAt=+e.target.value;ceAn=0;ceDraw();};
+$('ceNew').onclick=()=>addChar(newChar(freeChar('my_character')));
+$('ceCopy').onchange=e=>{
+  const n=e.target.value;e.target.value='';if(!n)return;
+  const c=charFromXml(textOf(`data/characters/${n}.xml`),freeChar(n+'_copy'));
+  if(c)addChar(c);else toast('That character file could not be read.');
+};
+$('ceOpen').onclick=()=>$('ceFile').click();
+$('ceFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const c=charFromXml(parseXml(await f.text()),freeChar(cleanName(f.name.replace(/\.xml$/i,''))||'my_character'));
+  if(c)addChar(c);else toast('That is not a character .xml file.');
+};
+$('ceName').onchange=e=>{
+  const c=ceNow(),old=c.name,name=cleanName(e.target.value);
+  if(!name||name===old){e.target.value=old;return;}
+  c.name='';c.name=freeChar(name);
+  for(const s of project.states)for(const k in s.cast||{})if(s.cast[k]===old)s.cast[k]=c.name;
+  store();ceDraw();
+};
+$('ceDel').onclick=()=>{
+  const c=ceNow();if(!confirm(`Delete the character “${c.name}”?`))return;
+  charList().splice(ceAt,1);for(const s of project.states)for(const k in s.cast||{})if(s.cast[k]===c.name)s.cast[k]='';
+  ceAt=0;ceAn=0;store();ceDraw();
+};
+$('ceDown').onclick=()=>{const c=ceNow();download(c.name+'.xml',new Blob([charXml(c)],{type:'text/xml'}));};
+$('ceSheet').onchange=e=>{const c=ceNow();c.sprite=e.target.value;store();ceAnims();};
+$('ceIcon').onchange=e=>{ceNow().icon=e.target.value||'face';store();};
+$('ceUp').onclick=()=>$('ceUpFile').click();
+$('ceUpFile').onchange=e=>{
+  const files=[...e.target.files];e.target.value='';const c=ceNow();
+  const png=files.find(f=>/\.png$/i.test(f.name)),xml=files.find(f=>/\.xml$/i.test(f.name));
+  if(!png||!xml){toast('Pick the spritesheet .png and its .xml together.');return;}
+  const base=cleanName(png.name.replace(/\.png$/i,''))||c.name;
+  for(const [f,ext] of [[png,'png'],[xml,'xml']]){const path=`images/characters/${base}.${ext}`;register(path,f);tx()?.put(f,path);}
+  c.sprite=base;listAssets();store();
+  /* the .xml is read in the background */
+  setTimeout(()=>{
+    const first=find(`images/characters/${base}.xml`)?.[0];
+    if(first&&!c.y)c.y=Math.round(750-(first.fh||first.h)*c.scale);
+    $('ce_y').value=c.y;c.anims=c.anims.filter(a=>a.anim);const n=guessAnims(c);if(!c.anims.length)c.anims=newChar('a').anims;store();ceDraw();toast(n?`Found ${n} animations. Check them one by one.`:'Now pick the animation for each pose.');},300);
+};
+$('ceIconUp').onclick=()=>$('ceIconFile').click();
+$('ceIconFile').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const base=cleanName(f.name.replace(/\.png$/i,''))||ceNow().name,path=`images/icons/${base}.png`;
+  register(path,f);tx()?.put(f,path);ceNow().icon=base;listAssets();store();ceDraw();
+};
+for(const k of ['color','scale','x','y','camx','camy','hold'])$('ce_'+k).onchange=e=>{const c=ceNow();c[k]=k==='color'?e.target.value:numOr(e.target.value,c[k]);if(k==='scale')c.scale=Math.min(20,Math.max(.05,c.scale));e.target.value=c[k];store();};
+for(const [id,k] of [['ce_flip','flip'],['ce_player','player']])$(id).onchange=e=>{ceNow()[k]=e.target.checked;store();};
+for(const k of ['name','anim','x','y','fps','indices','loop'])$('ca_'+k).onchange=e=>{
+  const a=ceNow().anims[ceAn],v=e.target.value;
+  if(k==='loop')a.loop=e.target.checked;
+  else if(k==='name')a.name=v.trim()||a.name;
+  else if(k==='anim')a.anim=v;
+  else if(k==='indices')a.indices=v.replace(/[^0-9.,-]/g,'');
+  else a[k]=numOr(v,a[k]);
+  store();ceAnims();
+};
+$('ceAdd').onclick=()=>{const c=ceNow();let name='hey',n=2;while(c.anims.some(a=>a.name===name))name='hey'+n++;c.anims.push({name,anim:'',x:0,y:0,fps:24,loop:false,indices:'',extra:{}});ceAn=c.anims.length-1;store();ceAnims();};
+$('ceRemove').onclick=()=>{ceNow().anims.splice(ceAn,1);ceAn=Math.max(0,ceAn-1);store();ceAnims();};
+$('ceGuess').onclick=()=>{const c=ceNow();c.anims=c.anims.filter(a=>a.anim);const n=guessAnims(c);if(!c.anims.length)c.anims=newChar('a').anims;store();ceAnims();toast(n?`Added ${n} animations.`:'No new animations matched.');};
+/* an offset is taken away from the position, so dragging right makes x smaller */
+function ceNudge(dx,dy){const a=ceNow()?.anims[ceAn];if(!a)return;a.x=Math.round(a.x-dx);a.y=Math.round(a.y-dy);$('ca_x').value=a.x;$('ca_y').value=a.y;}
+$('ceView').onpointerdown=e=>{ceDrag={x:e.clientX,y:e.clientY,a:{...ceNow()?.anims[ceAn]}};e.target.setPointerCapture(e.pointerId);e.target.focus();};
+$('ceView').onpointermove=e=>{
+  const a=ceNow()?.anims[ceAn];if(!ceDrag||!a)return;
+  const k=$('ceView').width/$('ceView').getBoundingClientRect().width/ceView;
+  a.x=ceDrag.a.x;a.y=ceDrag.a.y;ceNudge((e.clientX-ceDrag.x)*k,(e.clientY-ceDrag.y)*k);
+};
+$('ceView').onpointerup=$('ceView').onpointercancel=()=>{if(ceDrag)store();ceDrag=null;};
+$('ceView').onkeydown=e=>{
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;
+  e.preventDefault();e.stopPropagation();const k=e.shiftKey?10:1;ceNudge(d[0]*k,d[1]*k);store();
+};
+$('ceIn').onclick=()=>{ceView=Math.min(8,ceView*1.25);};$('ceOut').onclick=()=>{ceView=Math.max(.1,ceView/1.25);};
+$('ced').addEventListener('keydown',e=>{if(e.key==='Escape')closeCed();});
+
+/* ---------- check my mod ---------- */
+function checkMod(){
+  snapshot();
+  const out=[],add=(where,text)=>out.push([where,text]);
+  const has=p=>assets.has(p)||game.has(p),loaded=game.size>0;
+  const names=project.states.map(fileName);
+  project.states.forEach((s,i)=>{
+    const where=fileName(s)+'.hx';
+    for(const w of withState(i,w=>generate(w,{...s,name:fileName(s)},'hx')).warnings)add(where,w);
+    if(names.indexOf(names[i])!==i)add(where,'Two states have this file name. The mod cannot be downloaded until you rename one.');
+    if(s.type==='song'&&s.song&&loaded&&!has(`songs/${s.song}/song/Inst.ogg`))add(where,`It only runs in the song “${s.song}”, which was not found. Check the spelling.`);
+  });
+  for(const c of project.chars||[]){
+    const where='Character '+c.name;
+    if(!c.sprite)add(where,'No spritesheet picked.');
+    else if(!has(`images/characters/${c.sprite}.png`)&&!has(`images/characters/${c.sprite}/Animation.json`))add(where,loaded?`The picture “${c.sprite}” was not found.`:`The picture “${c.sprite}” is not loaded here, so it could not be checked.`);
+    const missing=POSES.filter(p=>!c.anims.some(a=>(a.name===p||(p==='idle'&&a.name==='danceLeft'))&&a.anim));
+    if(missing.length)add(where,'Missing animations: '+missing.join(', ')+'.');
+    if(c.anims.some(a=>!a.anim))add(where,'Some animations have no spritesheet animation picked.');
+  }
+  for(const s of project.stages||[])for(const o of s.items)if(o.kind==='sprite'&&!has(`images/${o.image}.png`))add('Stage '+s.name,loaded?`The picture “${o.image}” was not found.`:`The picture “${o.image}” is not loaded here, so it could not be checked.`);
+  for(const w of project.weeks||[]){
+    const where='Week '+w.name;
+    if(!w.songs.length)add(where,'It has no songs, so the game will skip it.');
+    if(loaded)for(const song of w.songs)if(!has(`songs/${song}/song/Inst.ogg`))add(where,`The song “${song}” was not found.`);
+  }
+  for(const song of new Set([...assets.keys()].map(p=>/^songs\/([^/]+)\//.exec(p)?.[1]).filter(Boolean)))
+    if(assets.has(`songs/${song}/song/Voices.ogg`)&&!has(`songs/${song}/song/Inst.ogg`))add('Song '+song,'It has Voices.ogg but no Inst.ogg.');
+  return out;
+}
+$('bCheck').onclick=()=>{
+  stop();const out=checkMod(),box=$('chkList');box.innerHTML='';
+  $('chkHead').textContent=out.length?`${out.length} thing${out.length>1?'s':''} to look at`:'No problems found';
+  for(const [where,text] of out){const li=document.createElement('li'),b=document.createElement('b');b.textContent=where+': ';li.append(b,text);box.append(li);}
+  $('chk').hidden=false;$('chkClose').focus();
+};
+$('chkClose').onclick=()=>{$('chk').hidden=true;};
+$('chk').addEventListener('keydown',e=>{if(e.key==='Escape')$('chk').hidden=true;});
 
 /* ---------- tabs and startup ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
