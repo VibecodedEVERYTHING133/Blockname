@@ -265,7 +265,7 @@ ul.files .name{flex:1;min-width:0}
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 13 (shader bop block)</small></p>
+    <p><small>Build 14 (bop every shader)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -690,7 +690,7 @@ const myShader=n=>(project.shaders||[]).find(x=>x.name===shName(n));
 /* "uniform float power; // 0 1 0.5" = a slider from 0 to 1 that starts at 0.5 */
 function uniforms(code){
   return [...code.matchAll(/^[ \t]*uniform\s+float\s+([A-Za-z_]\w*)\s*;(?:[ \t]*\/\/[ \t]*(-?[\d.]+)[ \t]+(-?[\d.]+)[ \t]+(-?[\d.]+))?/gm)]
-    .filter(m=>m[1]!=='iTime').map(m=>({name:m[1],min:m[2]===undefined?0:+m[2],max:m[3]===undefined?1:+m[3],def:m[4]===undefined?.5:+m[4]}));
+    .filter(m=>m[1]!=='iTime'&&m[1]!=='bn_fade').map(m=>({name:m[1],min:m[2]===undefined?0:+m[2],max:m[3]===undefined?1:+m[3],def:m[4]===undefined?.5:+m[4]}));
 }
 const usesTime=code=>/uniform\s+float\s+iTime\s*;/.test(code);
 const shCams=(g,c)=>g.type!=='song'?['FlxG.camera']:c==='game'?['camGame']:c==='hud'?['camHUD']:['camGame','camHUD'];
@@ -733,6 +733,22 @@ def('Shaders','sh_bop','bop %U of shader %N to %V then back to %R over %SEC seco
 \t});
 }`;});
 
+/* every shader file gets an outer main() that can fade the whole effect.
+   bn_fade starts at 0 (full effect), so nothing changes until a block moves it. */
+function fadable(code){
+  if(!code.includes('#pragma header')||/\bbn_effect\b/.test(code)||!/void\s+main\s*\(/.test(code))return code;
+  return code.replace(/void\s+main\s*\(/,'void bn_effect(')+`
+uniform float bn_fade;
+void main() {
+\tbn_effect();
+\tif (bn_fade != 0.0) gl_FragColor = mix(gl_FragColor, textureCam(bitmap, getCamPos(openfl_TextureCoordv)), bn_fade);
+}
+`;
+}
+def('Shaders','sh_bopall','bop every shader to strength %V then back to %R over %SEC seconds',[V('V',1),V('R',0),V('SEC',0.3)],'st',(f,l,g)=>{
+  if(l==='js')return `R.shaderBopAll(${f.V},${f.R},${f.SEC});`;
+  g.bopAll=true;return `bopShaders(${f.V}, ${f.R}, ${f.SEC});`;});
+
 /* ---------- code generation ---------- */
 const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
 const ENGINE={boyfriend:'boyfriend',bf:'boyfriend',dad:'dad',opponent:'dad',girlfriend:'gf',gf:'gf',camhud:'camHUD',camgame:'camGame'};
@@ -740,7 +756,7 @@ const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
 const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
 function generate(ws,st,lang,mark){
-  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),userShaders:new Map(),noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,warnings:new Set(),where:new Map(),used:new Map(),loops:0,
+  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),userShaders:new Map(),bopAll:false,noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,warnings:new Set(),where:new Map(),used:new Map(),loops:0,
     spr(n,make){
       if(st.type==='song'){const e=ENGINE[String(n).toLowerCase()];if(e){if(make)g.warn(`“${n}” already exists in a song. Use another sprite name.`);else return hx?e:`R.engine(${q(e)})`;}}
       const id=ident(n,'s_');g.sprites.set(id,n);if(g.block&&!g.used.has(id))g.used.set(id,g.block.id);if(make)g.made.add(id);return id;},
@@ -878,6 +894,19 @@ function useCharacter(kind, id) {
   if(timed.length&&hx){
     (events.update=events.update||[]).unshift('shaderTime += elapsed;\n'+timed.map(([n])=>`if (sh_${n} != null) sh_${n}.iTime = shaderTime;\n`).join(''));
     g.helpers.set('shaderTime',{vars:['shaderTime = 0'],code:''});
+  }
+  if(g.bopAll&&hx){
+    const all=[...[...g.userShaders.keys()].map(n=>'sh_'+n),...[...g.shaders].map(k=>'fx_'+k)];
+    if(!all.length)g.warn('“bop every shader” has nothing to bop: turn a shader on in this same script.');
+    g.helpers.set('bopShaders',{vars:['bopAll'],code:`/* strength 1 = the full effect, 0 = no effect */
+function bopShaders(from, to, secs) {
+\tif (bopAll != null) bopAll.cancel();
+\tfadeShaders(1 - from);
+\tbopAll = FlxTween.num(1 - from, 1 - to, secs, {ease: FlxEase.quadOut}, fadeShaders);
+}
+
+function fadeShaders(v) {
+${all.map(x=>`\tif (${x} != null) ${x}.bn_fade = v;\n`).join('')}}`});
   }
   const decl=[];
   if(g.camLock&&hx)decl.push('var camLock = false;');
@@ -1187,9 +1216,9 @@ async function buildZip(){
   const zip=new JSZip(),root=zip.folder(safeMod());
   project.states.forEach((s,i)=>{
     const out=withState(i,w=>generate(w,{...s,name:fileName(s)},'hx'));root.file(modPath(s),out.code);
-    for(const k of out.shaders)root.file(`shaders/blockname_${k}.frag`,SHADERS[k][1]);
+    for(const k of out.shaders)root.file(`shaders/blockname_${k}.frag`,fadable(SHADERS[k][1]));
   });
-  for(const sh of project.shaders||[])root.file(`shaders/${sh.name}.frag`,shCode(sh));
+  for(const sh of project.shaders||[])root.file(`shaders/${sh.name}.frag`,fadable(shCode(sh)));
   const one=v=>v.replace(/["\r\n]/g,"'");
   let ini=`[Common]\nNAME="${one(project.mod)}"\nDESCRIPTION="Made with Blockname"\nVERSION="1.0"\nAPI_VERSION=4\n`;
   const rd=project.states.filter(s=>s.type==='state'&&s.redirect);
@@ -1669,6 +1698,12 @@ function api(layer){
     },
     shaderOff(n){run.shaders.delete(n);},
     shaderSet(n,u,v){const x=run.shaders.get(n);if(x)x.values[u]=+v;else log(`Turn on shader “${n}” before changing it.`);},
+    shaderBopAll(from,to,sec){
+      if(!run.shaders.size&&!run.effects.size)log('“bop every shader”: no shader is on yet.');
+      const total=Math.max(.02,+sec),steps=Math.ceil(total/.02);let done=0;
+      layer.timers=layer.timers.filter(t=>t!==run.fadeTimer);run.fade=1-from;
+      layer.timers.push(run.fadeTimer={left:.02,sec:.02,loops:steps,fn:()=>{const k=Math.min(1,++done/steps);run.fade=1-(+from+(to-from)*k*(2-k));}});
+    },
     shaderBop(n,u,from,to,sec){
       const x=run.shaders.get(n);if(!x){log(`Turn on shader “${n}” before changing it.`);return;}
       const bops=x.bops||(x.bops={}),total=Math.max(.02,+sec),steps=Math.ceil(total/.02);let done=0;
@@ -1750,7 +1785,7 @@ function stop(){
 function fail(e){log('Preview error: '+e.message);stop();}
 function play(){
   stop();snapshot();$('log').innerHTML='';
-  $('watch').hidden=true;run={layers:[],videos:[],effects:new Map(),shaders:new Map(),fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
+  $('watch').hidden=true;run={layers:[],videos:[],effects:new Map(),shaders:new Map(),fade:0,fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
   try{
     const l=makeLayer(fileName(project.states[cur]),null,cur);
     run.layers.push(l);
@@ -1890,7 +1925,8 @@ function postFx(where){
   }
   if(!list.length)return;
   glStage=glStage||glRunner();
-  for(const [code,values] of list){
+  for(let [code,values] of list){
+    if(run.fade){code=fadable(code);values={...values,bn_fade:run.fade};}
     const c=glStage.compile(code);
     if(c.error){if(!run.badShader){run.badShader=true;log('A shader did not compile. Open the Shader editor to see why.');}continue;}
     const out=glStage.run(cv,code,values);
@@ -2460,8 +2496,8 @@ $('shFile').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   addShaderTo({name:freeName(shName(file.name.replace(/\.\w+$/,''))||'my_shader'),mode:'code',code:(await file.text()).replace(/\r/g,''),values:{},layers:[]});
 };
-$('shDown').onclick=()=>{const sh=shNow();if(sh)download(sh.name+'.frag',new Blob([shCode(sh)],{type:'text/plain'}));};
-$('shCopy').onclick=async()=>{const sh=shNow();if(!sh)return;try{await navigator.clipboard.writeText(shCode(sh));toast('Copied.');}catch(e){toast('Could not copy. Use Download .frag.');}};
+$('shDown').onclick=()=>{const sh=shNow();if(sh)download(sh.name+'.frag',new Blob([fadable(shCode(sh))],{type:'text/plain'}));};
+$('shCopy').onclick=async()=>{const sh=shNow();if(!sh)return;try{await navigator.clipboard.writeText(fadable(shCode(sh)));toast('Copied.');}catch(e){toast('Could not copy. Use Download .frag.');}};
 $('shUse').onclick=()=>{
   const sh=shNow();if(!sh)return;closeShed();
   let top=ws.getTopBlocks(false).find(b=>b.type==='ev_create');
