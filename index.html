@@ -265,7 +265,7 @@ ul.files .name{flex:1;min-width:0}
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 12 (more shader effects)</small></p>
+    <p><small>Build 13 (shader bop block)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -719,6 +719,19 @@ def('Shaders','sh_tween','change %U of shader %N to %V over %SEC seconds',[T('U'
   const x=shader(g,f.N);if(!x)return '';const u=uniformOf(g,x,f.U);
   if(l==='js')return `R.shaderTween(${q(x.n)},${q(u)},${f.V},${f.SEC});`;
   return `if (${x.v} != null) FlxTween.num(${x.v}.${u}, ${f.V}, ${f.SEC}, {}, function(v) {\n\tif (${x.v} != null) ${x.v}.${u} = v;\n});`;});
+
+/* a bop jumps to one value and eases back to another; a new bop restarts it, so fast beats never pile up */
+def('Shaders','sh_bop','bop %U of shader %N to %V then back to %R over %SEC seconds',[T('U','split_strength'),T('N','my_shader'),V('V',1),V('R',0),V('SEC',0.3)],'st',(f,l,g)=>{
+  const x=shader(g,f.N);if(!x)return '';const u=uniformOf(g,x,f.U);
+  if(l==='js')return `R.shaderBop(${q(x.n)},${q(u)},${f.V},${f.R},${f.SEC});`;
+  const t=`bop_${x.n}_${u}`;g.helpers.set(t,{vars:[t],code:''});
+  return `if (${x.v} != null) {
+\tif (${t} != null) ${t}.cancel();
+\t${x.v}.${u} = ${f.V};
+\t${t} = FlxTween.num(${f.V}, ${f.R}, ${f.SEC}, {ease: FlxEase.quadOut}, function(v) {
+\t\tif (${x.v} != null) ${x.v}.${u} = v;
+\t});
+}`;});
 
 /* ---------- code generation ---------- */
 const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
@@ -1656,6 +1669,12 @@ function api(layer){
     },
     shaderOff(n){run.shaders.delete(n);},
     shaderSet(n,u,v){const x=run.shaders.get(n);if(x)x.values[u]=+v;else log(`Turn on shader “${n}” before changing it.`);},
+    shaderBop(n,u,from,to,sec){
+      const x=run.shaders.get(n);if(!x){log(`Turn on shader “${n}” before changing it.`);return;}
+      const bops=x.bops||(x.bops={}),total=Math.max(.02,+sec),steps=Math.ceil(total/.02);let done=0;
+      layer.timers=layer.timers.filter(t=>t!==bops[u]);x.values[u]=+from;
+      layer.timers.push(bops[u]={left:.02,sec:.02,loops:steps,fn:()=>{const k=Math.min(1,++done/steps);x.values[u]=+from+(to-from)*k*(2-k);}});
+    },
     shaderTween(n,u,v,sec){
       const x=run.shaders.get(n);if(!x){log(`Turn on shader “${n}” before changing it.`);return;}
       const from=x.values[u]||0,steps=Math.ceil(Math.max(.02,+sec)/.02);let done=0;
@@ -2216,6 +2235,11 @@ const READY={
   confetti:['Confetti when you click',()=>[stack('ev_update',[blk('controls_if',{},{IF0:{block:blk('sn_click')},DO0:{block:blk('fx_burst',{COL:'#ffd166'},{X:{block:blk('sn_mouse',{A:'x'})},Y:{block:blk('sn_mouse',{A:'y'})},V:nb(30)})}})])]],
   oldfilm:['Black and white drop (gameplay)',()=>[stack('ev_atstep',[blk('fx_shader',{E:'gray'},{V:nb(1)}),blk('fx_shader',{E:'vignette'},{V:nb(.8)})],{N:32}),
     stack('ev_atstep',[blk('fx_shaderoff',{E:'gray'}),blk('fx_shaderoff',{E:'vignette'}),blk('fx_flash',{COL:'#ffffff'},{SEC:nb(.4)})],{N:64})],true],
+  bop:['Shader bop on the beat',()=>{
+    if(!shList().some(x=>x.name==='bop'))shList().push({name:'bop',mode:'stack',code:'',values:{},layers:[mkLayer('split',{strength:0})]});
+    return [stack('ev_create',[blk('sh_on',{N:'bop',C:'all'})]),
+      stack('ev_beat',[blk('sh_bop',{U:'split_strength',N:'bop'},{V:nb(1),R:nb(0),SEC:nb(.3)})])];
+  }],
   hey:['Boyfriend says hey (gameplay)',()=>[stack('ev_nbeat',[blk('ps_anim',{W:'boyfriend',A:'hey'})],{N:16})],true]
 };
 for(const [k,[label]] of Object.entries(READY))$('ready').add(new Option(label,k));
