@@ -91,6 +91,21 @@ ul.files .name{flex:1;min-width:0}
 #warn li.go{cursor:pointer;text-decoration:underline dotted}
 #watch{font:12px ui-monospace,monospace;background:#0a0818;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-top:6px;max-height:84px;overflow:auto;word-break:break-all}
 #watch b{color:var(--cyan);font-weight:600}
+#shed{position:fixed;inset:0;z-index:100;background:var(--panel);display:flex;flex-direction:column}
+#shed[hidden]{display:none}
+#shed header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+#shBody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}
+#shBody>section{overflow:auto;padding:12px 16px;min-width:0}
+#shCodeBox{height:100%;display:flex;flex-direction:column}
+#shCodeBox[hidden],#shStack[hidden]{display:none}
+#shCode{flex:1;min-height:300px;width:100%;font:13px/1.5 ui-monospace,monospace;background:#0a0818;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre;tab-size:4}
+#shView{width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--line);border-radius:8px}
+#shErr{color:#ff9a9a;white-space:pre-wrap;font-size:12px}
+.layer{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--panel2)}
+.layer h4{display:flex;gap:6px;align-items:center;margin:0 0 4px}
+.layer h4 span{flex:1}
+.sl{display:grid;grid-template-columns:130px 1fr 52px;gap:8px;align-items:center;font-size:12px;word-break:break-all}
+@media (max-width:760px){#shBody{display:block;overflow:auto}#shBody>section{overflow:visible}}
 #tl{border-top:1px solid var(--line);background:var(--panel);padding:8px 10px}
 #tl .row{margin-bottom:6px}
 #tCanvas{height:128px;aspect-ratio:auto;cursor:pointer}
@@ -119,6 +134,7 @@ ul.files .name{flex:1;min-width:0}
 </div>
 <div id="tabs">
   <button id="bTl" title="Show or hide the song timeline">♪ Timeline</button>
+  <button id="bShed" title="Make your own screen effects">◐ Shader editor</button>
   <select id="stateSel" aria-label="State"></select>
   <button id="bAdd" title="Add another screen to your mod">+ Add state</button>
   <button id="bDup" title="Make a copy of this state">⧉ Copy state</button>
@@ -214,6 +230,7 @@ ul.files .name{flex:1;min-width:0}
       <p><b>Video:</b> add an .mp4 in <b>Assets</b> under <code>videos/</code>, then use <b>Video</b> blocks with the file name. In a song, the video does not pause with the game.</p>
       <p><b>Show pieces:</b> <b>Text</b> has lyrics and typed-out text, <b>Effects</b> has cinematic bars, and <b>Play State</b> can change characters or hide the HUD. A character changed mid-song may stutter for a moment in game.</p>
       <p><b>Screen effects:</b> found under <b>Effects</b>. They need their shader files, so use <b>Download mod</b>, not just the .hx.</p>
+      <p><b>Shader editor:</b> stack effects with sliders or write GLSL, then press <b>Use in this state</b>. The preview shows “HUD only” shaders on the whole screen.</p>
       <p><b>Custom notes:</b> the <b>Play State</b> “special note” blocks run for a note type. Place notes of that type in Codename Engine's chart editor. In the preview, press N to hit one and B to miss one.</p>
       <p><b>Shortcuts:</b> Ctrl+Enter runs the preview, Ctrl+S saves your project with its files.</p>
       <p>Your blocks save in this browser automatically. Use <b>Save</b> for a backup file.</p>
@@ -248,7 +265,7 @@ ul.files .name{flex:1;min-width:0}
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 10 (screen effects, custom notes, window effects, particles)</small></p>
+    <p><small>Build 11 (shader editor)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -266,6 +283,45 @@ ul.files .name{flex:1;min-width:0}
       <button class="card" data-ex="clicker"><b>Clicker game</b><small>Click a button to score points</small></button>
       <button class="card" data-ex="popup"><b>Popup window</b><small>Open and close a substate</small></button>
     </div>
+  </div>
+</div>
+<div id="shed" role="dialog" aria-modal="true" aria-label="Shader editor" hidden>
+  <header>
+    <b>Shader editor</b>
+    <select id="shPick" aria-label="Your shaders"></select>
+    <label>Name <input type="text" id="shName" size="12"></label>
+    <select id="shNew" aria-label="New shader"><option value="">+ New shader…</option></select>
+    <button id="shDel">Delete</button>
+    <button id="shImport">Open .frag</button><input type="file" id="shFile" accept=".frag,.glsl,.txt" hidden>
+    <span style="flex:1"></span>
+    <button id="shClose" class="hot">← Back to blocks</button>
+  </header>
+  <div id="shBody">
+    <section id="shLeft">
+      <div id="shStack">
+        <p>Add effects and drag the sliders. No code needed.</p>
+        <select id="shAdd" aria-label="Add an effect"><option value="">+ Add effect…</option></select>
+        <div id="shLayers"></div>
+        <button id="shToCode" title="Keep going by writing GLSL">Edit as code</button>
+      </div>
+      <div id="shCodeBox">
+        <p>A line like <code>uniform float power; // 0 1 0.5</code> makes a slider (lowest, highest, start). <code>uniform float iTime;</code> counts seconds. Read the screen with <code>textureCam(bitmap, uv)</code>.</p>
+        <textarea id="shCode" spellcheck="false" aria-label="Shader code"></textarea>
+      </div>
+    </section>
+    <section id="shRight">
+      <canvas id="shView" width="640" height="360" aria-label="Shader preview"></canvas>
+      <pre id="shErr" role="alert" hidden></pre>
+      <label>Preview on <select id="shSrc"><option value="test">test picture</option><option value="stage">your state's preview</option><option value="file">my picture…</option></select></label>
+      <input type="file" id="shImg" accept="image/*" hidden>
+      <div id="shSliders"></div>
+      <div class="row">
+        <button id="shUse" class="hot" title="Adds a block that turns this shader on when the state opens">Use in this state</button>
+        <button id="shDown">Download .frag</button>
+        <button id="shCopy">Copy code</button>
+      </div>
+      <p><small>Change a slider or set it while the game runs with the <b>Shaders</b> blocks. It works in normal states and in Play State.</small></p>
+    </section>
   </div>
 </div>
 <div id="toast" role="status" hidden></div>
@@ -627,6 +683,43 @@ def('PlayState','ps_notehp','this note changes health by %V instead',[V('V',-0.2
 def('PlayState','ps_noanim','do not play the note animation',[],'st',(f,l,g)=>inNote(g,'do not play the note animation')?'event.preventAnim();':'');
 def('PlayState','ps_forgive','ignore this miss (no penalty)',[],'st',(f,l,g)=>inNote(g,'ignore this miss',['onPlayerMiss'])?'event.cancel();\nif (event.note != null) event.note.strumLine.deleteNote(event.note);':'');
 
+/* ----- your own shaders (made in the shader editor) ----- */
+cat('Shaders','#8a3ffc');
+const shName=n=>String(n??'').replace(/[^A-Za-z0-9_]/g,'_').slice(0,40);
+const myShader=n=>(project.shaders||[]).find(x=>x.name===shName(n));
+/* "uniform float power; // 0 1 0.5" = a slider from 0 to 1 that starts at 0.5 */
+function uniforms(code){
+  return [...code.matchAll(/^[ \t]*uniform\s+float\s+([A-Za-z_]\w*)\s*;(?:[ \t]*\/\/[ \t]*(-?[\d.]+)[ \t]+(-?[\d.]+)[ \t]+(-?[\d.]+))?/gm)]
+    .filter(m=>m[1]!=='iTime').map(m=>({name:m[1],min:m[2]===undefined?0:+m[2],max:m[3]===undefined?1:+m[3],def:m[4]===undefined?.5:+m[4]}));
+}
+const usesTime=code=>/uniform\s+float\s+iTime\s*;/.test(code);
+const shCams=(g,c)=>g.type!=='song'?['FlxG.camera']:c==='game'?['camGame']:c==='hud'?['camHUD']:['camGame','camHUD'];
+function shader(g,name){
+  const n=shName(name),sh=myShader(n);
+  if(!sh){g.warn(`There is no shader called “${n}”. Make it in the Shader editor.`);return null;}
+  const v='sh_'+n;g.helpers.set(v,{vars:[v],code:''});g.userShaders.set(n,sh);return {n,v,sh,code:shCode(sh)};
+}
+const CAMS=[['everything','all'],['the game only','game'],['the HUD only','hud']];
+def('Shaders','sh_on','turn on shader %N on %C',[T('N','my_shader'),D('C',CAMS)],'st',(f,l,g)=>{
+  const x=shader(g,f.N);if(!x)return '';
+  if(l==='js')return `R.shaderOn(${q(x.n)},${q(f.C)});`;
+  const set=uniforms(x.code).map(u=>`\t${x.v}.${u.name} = ${shValue(x.sh,u)};\n`).join('');
+  return `if (${x.v} == null) {\n\t${x.v} = new CustomShader("${x.n}");\n${set}${usesTime(x.code)?`\t${x.v}.iTime = 0;\n`:''}${shCams(g,f.C).map(c=>`\t${c}.addShader(${x.v});\n`).join('')}}`;});
+def('Shaders','sh_off','turn off shader %N',[T('N','my_shader')],'st',(f,l,g)=>{
+  const x=shader(g,f.N);if(!x)return '';
+  if(l==='js')return `R.shaderOff(${q(x.n)});`;
+  return `if (${x.v} != null) {\n${shCams(g,'all').map(c=>`\t${c}.removeShader(${x.v});\n`).join('')}\t${x.v} = null;\n}`;});
+function uniformOf(g,x,name){
+  const u=shName(name);if(!uniforms(x.code).some(k=>k.name===u))g.warn(`Shader “${x.n}” has no slider called “${u}”.`);return u;
+}
+def('Shaders','sh_set','set %U of shader %N to %V',[T('U','strength'),T('N','my_shader'),V('V',1)],'st',(f,l,g)=>{
+  const x=shader(g,f.N);if(!x)return '';const u=uniformOf(g,x,f.U);
+  return l==='js'?`R.shaderSet(${q(x.n)},${q(u)},${f.V});`:`if (${x.v} != null) ${x.v}.${u} = ${f.V};`;});
+def('Shaders','sh_tween','change %U of shader %N to %V over %SEC seconds',[T('U','strength'),T('N','my_shader'),V('V',0),V('SEC',1)],'st',(f,l,g)=>{
+  const x=shader(g,f.N);if(!x)return '';const u=uniformOf(g,x,f.U);
+  if(l==='js')return `R.shaderTween(${q(x.n)},${q(u)},${f.V},${f.SEC});`;
+  return `if (${x.v} != null) FlxTween.num(${x.v}.${u}, ${f.V}, ${f.SEC}, {}, function(v) {\n\tif (${x.v} != null) ${x.v}.${u} = v;\n});`;});
+
 /* ---------- code generation ---------- */
 const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
 const ENGINE={boyfriend:'boyfriend',bf:'boyfriend',dad:'dad',opponent:'dad',girlfriend:'gf',gf:'gf',camhud:'camHUD',camgame:'camGame'};
@@ -634,7 +727,7 @@ const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
 const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
 function generate(ws,st,lang,mark){
-  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,warnings:new Set(),where:new Map(),used:new Map(),loops:0,
+  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),userShaders:new Map(),noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,warnings:new Set(),where:new Map(),used:new Map(),loops:0,
     spr(n,make){
       if(st.type==='song'){const e=ENGINE[String(n).toLowerCase()];if(e){if(make)g.warn(`“${n}” already exists in a song. Use another sprite name.`);else return hx?e:`R.engine(${q(e)})`;}}
       const id=ident(n,'s_');g.sprites.set(id,n);if(g.block&&!g.used.has(id))g.used.set(id,g.block.id);if(make)g.made.add(id);return id;},
@@ -768,6 +861,11 @@ function useCharacter(kind, id) {
   }
 
   const vars=ws.getVariableMap().getAllVariables().map(v=>ident(v.getName(),'v_'));
+  const timed=[...g.userShaders].filter(([,sh])=>usesTime(shCode(sh)));
+  if(timed.length&&hx){
+    (events.update=events.update||[]).unshift('shaderTime += elapsed;\n'+timed.map(([n])=>`if (sh_${n} != null) sh_${n}.iTime = shaderTime;\n`).join(''));
+    g.helpers.set('shaderTime',{vars:['shaderTime = 0'],code:''});
+  }
   const decl=[];
   if(g.camLock&&hx)decl.push('var camLock = false;');
   if(st.type==='substate'&&hx)decl.push('var subCam;');
@@ -793,7 +891,7 @@ const custom=(name,c,extra=[])=>({kind:'category',name,colour:c,contents:[...CAT
 const toolbox={kind:'categoryToolbox',contents:[
   custom('Events',CATS.Events.c),
   custom('Control',CATS.Control.c,[bl('controls_if'),bl('controls_if',{extraState:{hasElse:true}}),bl('controls_repeat_ext',{inputs:{TIMES:num(5)}})]),
-  custom('Sprites',CATS.Sprites.c),custom('Motion',CATS.Motion.c),custom('Camera',CATS.Camera.c),{...custom('PlayState',CATS.PlayState.c),name:'Play State'},custom('Text',CATS.Text.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),custom('Video',CATS.Video.c),
+  custom('Sprites',CATS.Sprites.c),custom('Motion',CATS.Motion.c),custom('Camera',CATS.Camera.c),{...custom('PlayState',CATS.PlayState.c),name:'Play State'},custom('Text',CATS.Text.c),custom('Shaders',CATS.Shaders.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),custom('Video',CATS.Video.c),
   custom('Game',CATS.Game.c),custom('Sensing',CATS.Sensing.c),
   {kind:'category',name:'Operators',colour:'#3d9a3d',contents:[bl('math_number'),bl('math_arithmetic',{inputs:{A:num(1),B:num(1)}}),bl('math_random_int',{inputs:{FROM:num(1),TO:num(10)}}),bl('math_modulo'),bl('math_round'),bl('logic_compare'),bl('logic_operation'),bl('logic_negate'),bl('logic_boolean'),...CATS.Chance.items,bl('text'),bl('text_join')]},
   {kind:'category',name:'Variables',colour:'#e06a2c',custom:'VARIABLE'},
@@ -1010,7 +1108,7 @@ const EXAMPLES={show:showExample,camera:cameraExample,song:songExample,menu:exam
 const starter=()=>({mod:'My Mod',song:{name:'',bpm:120},states:[{...blank('MyMenu'),blocks:{blocks:{languageVersion:0,blocks:[{type:'ev_create',x:40,y:40}]}}}]});
 function saved(){try{return valid(JSON.parse(localStorage.getItem('stateblocks')));}catch(e){return null;}}
 /* "has work" = anything beyond the empty starter, so we only ask before real loss */
-const hasWork=p=>!!p&&(p.states.length>1||(p.states[0].blocks.blocks?.blocks||[]).some(b=>b.type!=='ev_create'||b.inputs));
+const hasWork=p=>!!p&&(p.shaders?.length||p.states.length>1||(p.states[0].blocks.blocks?.blocks||[]).some(b=>b.type!=='ev_create'||b.inputs));
 const mayReplace=()=>!hasWork(saved())||confirm('This replaces your current project. Press “Save” first if you want to keep a copy. Continue?');
 function use(p,isExample){stop();trying=isExample;p.song=p.song||{name:'',bpm:120};tlWanted=false;tl.key='';tl.changes=[];project=p;$('banner').hidden=!isExample;$('home').hidden=true;show(0);}
 let toastTimer;
@@ -1054,7 +1152,7 @@ async function openProject(file){
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
   if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
-  return {mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
+  return {shaders:validShaders(p.shaders),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -1078,6 +1176,7 @@ async function buildZip(){
     const out=withState(i,w=>generate(w,{...s,name:fileName(s)},'hx'));root.file(modPath(s),out.code);
     for(const k of out.shaders)root.file(`shaders/blockname_${k}.frag`,SHADERS[k][1]);
   });
+  for(const sh of project.shaders||[])root.file(`shaders/${sh.name}.frag`,shCode(sh));
   const one=v=>v.replace(/["\r\n]/g,"'");
   let ini=`[Common]\nNAME="${one(project.mod)}"\nDESCRIPTION="Made with Blockname"\nVERSION="1.0"\nAPI_VERSION=4\n`;
   const rd=project.states.filter(s=>s.type==='state'&&s.redirect);
@@ -1476,6 +1575,7 @@ function drawSong(l,sx,sy){
   cx.save();cx.globalAlpha=1;cx.translate(640+sx+cg.x,360+sy+cg.y);cx.rotate(cg.angle*Math.PI/180);cx.rotate(l.R.camera.angle*Math.PI/180);cx.scale(z,z);cx.translate(-l.R.camera.x,-l.R.camera.y);
   for(const o of l.objs)if(!o.hud){const a=o.alpha;o.alpha=a*cg.alpha;drawWorld(l,[o]);o.alpha=a;}
   cx.restore();
+  postFx('game');
   cx.save();cx.translate(hud.x,hud.y);cx.translate(640,360);cx.rotate(hud.angle*Math.PI/180);cx.translate(-640,-360);
   if(!l.ui.hud){cx.restore();return;}
   for(const o of l.objs)if(o.hud){const a=o.alpha;o.alpha=a*hud.alpha;draw(o);o.alpha=a;}
@@ -1550,6 +1650,17 @@ function api(layer){
     open(n){run.open=n;},
     close(){run.closing=layer;},
     effect(k,v){v=Math.max(0,Math.min(1,+v||0));if(v)run.effects.set(k,v);else run.effects.delete(k);},
+    shaderOn(n,cams){
+      const sh=myShader(n);if(!sh||run.shaders.has(n))return;
+      run.shaders.set(n,{cams,values:Object.fromEntries(uniforms(shCode(sh)).map(u=>[u.name,shValue(sh,u)]))});
+    },
+    shaderOff(n){run.shaders.delete(n);},
+    shaderSet(n,u,v){const x=run.shaders.get(n);if(x)x.values[u]=+v;else log(`Turn on shader “${n}” before changing it.`);},
+    shaderTween(n,u,v,sec){
+      const x=run.shaders.get(n);if(!x){log(`Turn on shader “${n}” before changing it.`);return;}
+      const from=x.values[u]||0,steps=Math.ceil(Math.max(.02,+sec)/.02);let done=0;
+      layer.timers.push({left:.02,sec:.02,loops:steps,fn:()=>{x.values[u]=from+(v-from)*Math.min(1,++done/steps);}});
+    },
     burst(x,y,col,amount){
       for(let i=0;i<Math.min(200,amount);i++){
         const o=obj('rect',+x,+y,12,12,{fill:col,hud:true,scroll:0});layer.objs.push(o);
@@ -1620,7 +1731,7 @@ function stop(){
 function fail(e){log('Preview error: '+e.message);stop();}
 function play(){
   stop();snapshot();$('log').innerHTML='';
-  $('watch').hidden=true;run={layers:[],videos:[],effects:new Map(),fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
+  $('watch').hidden=true;run={layers:[],videos:[],effects:new Map(),shaders:new Map(),fx:[],shake:null,bpm:102,clock:0,step:-1,last:performance.now(),save:{},next:null,open:null,closing:null};
   try{
     const l=makeLayer(fileName(project.states[cur]),null,cur);
     run.layers.push(l);
@@ -1702,20 +1813,72 @@ function render(dt){
     cx.globalAlpha=f.out?f.t:1-f.t;cx.fillStyle=f.c;cx.fillRect(0,0,1280,720);cx.globalAlpha=1;
   }
   run.fx=run.fx.filter(f=>f.out||f.t<1);
-  postFx();
+  postFx('rest');
   if(run.win){run.win.s-=dt;const j=()=>(Math.random()-.5)*2*run.win.v;cv.style.translate=run.win.s>0?`${j()}px ${j()}px`:'';if(run.win.s<=0)run.win=null;}
 }
-/* a stand-in for the shaders: close enough to judge timing and strength */
-const copy=document.createElement('canvas');copy.width=1280;copy.height=720;const cc=copy.getContext('2d');
-function postFx(){
-  for(const [k,v] of run.effects){
-    if(k==='vignette'){const g=cx.createRadialGradient(640,360,330,640,360,900);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${v})`);cx.fillStyle=g;cx.fillRect(0,0,1280,720);continue;}
-    if(k==='gray'||k==='invert'){cx.save();cx.globalAlpha=v;cx.globalCompositeOperation=k==='gray'?'saturation':'difference';cx.fillStyle=k==='gray'?'#000':'#fff';cx.fillRect(0,0,1280,720);cx.restore();continue;}
-    cc.clearRect(0,0,1280,720);cc.drawImage(cv,0,0);
-    if(k==='pixel'){const s=1+v*15,w=Math.ceil(1280/s),h=Math.ceil(720/s);cx.save();cx.imageSmoothingEnabled=false;cc.drawImage(cv,0,0,w,h);cx.drawImage(copy,0,0,w,h,0,0,w*s,h*s);cx.restore();}
-    else{cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=.35*v;cx.drawImage(copy,-v*15,0);cx.drawImage(copy,v*15,0);cx.restore();}
+/* the same shader files the mod gets, run with WebGL over the preview picture */
+const HEAD=`precision highp float;
+uniform sampler2D bitmap;
+uniform vec2 openfl_TextureSize;
+varying vec2 openfl_TextureCoordv;
+#define flixel_texture2D texture2D
+vec2 getCamPos(vec2 p){return p;}
+vec4 textureCam(sampler2D b,vec2 p){return texture2D(b,p);}
+`;
+function glRunner(){
+  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:true});
+  if(!gl)return {compile:()=>({error:'This browser has no WebGL, so shaders cannot be previewed.'}),run:src=>src};
+  const make=(type,src)=>{const o=gl.createShader(type);gl.shaderSource(o,src);gl.compileShader(o);return o;};
+  const vert=make(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 openfl_TextureCoordv;void main(){openfl_TextureCoordv=vec2((p.x+1.0)/2.0,(1.0-p.y)/2.0);gl_Position=vec4(p,0.0,1.0);}');
+  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  for(const [k,v] of [['WRAP_S','CLAMP_TO_EDGE'],['WRAP_T','CLAMP_TO_EDGE'],['MIN_FILTER','LINEAR'],['MAG_FILTER','LINEAR']])gl.texParameteri(gl.TEXTURE_2D,gl['TEXTURE_'+k],gl[v]);
+  const cache=new Map();
+  function compile(code){
+    let c=cache.get(code);if(c)return c;
+    const full=code.includes('#pragma header')?code.replace('#pragma header',HEAD):HEAD+code;
+    const fs=make(gl.FRAGMENT_SHADER,full),prog=gl.createProgram();gl.attachShader(prog,vert);gl.attachShader(prog,fs);gl.bindAttribLocation(prog,0,'p');gl.linkProgram(prog);
+    if(gl.getProgramParameter(prog,gl.LINK_STATUS))c={prog};
+    else{
+      const extra=HEAD.split('\n').length-(code.includes('#pragma header')?1:0)-(code.includes('#pragma header')?0:1);
+      const log=(gl.getShaderInfoLog(fs)||gl.getProgramInfoLog(prog)||'could not compile').replace(/0:(\d+)/g,(m,n)=>'line '+Math.max(1,n-extra));
+      c={error:log.replace(/\0/g,'').trim()};gl.deleteProgram(prog);
+    }
+    gl.deleteShader(fs);if(cache.size>60){cache.forEach(x=>x.prog&&gl.deleteProgram(x.prog));cache.clear();}
+    cache.set(code,c);return c;
+  }
+  function run(source,code,values){
+    const c=compile(code);if(!c.prog)return source;
+    if(canvas.width!==source.width||canvas.height!==source.height){canvas.width=source.width;canvas.height=source.height;}
+    gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(c.prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);}catch(e){return source;}
+    gl.uniform2f(gl.getUniformLocation(c.prog,'openfl_TextureSize'),source.width,source.height);
+    for(const k in values)gl.uniform1f(gl.getUniformLocation(c.prog,k),+values[k]||0);
+    gl.drawArrays(gl.TRIANGLES,0,3);return canvas;
+  }
+  return {compile,run};
+}
+let glStage=null;
+/* where: 'game' runs before the HUD is drawn in a song, 'rest' runs on the finished frame */
+function postFx(where){
+  const list=[];
+  for(const [k,v] of run.effects)if(where==='rest')list.push([SHADERS[k][1],{amount:v}]);
+  for(const [n,x] of run.shaders){
+    if((x.cams==='game'&&run.song)!==(where==='game'))continue;
+    const sh=myShader(n);if(sh)list.push([shCode(sh),{...x.values,iTime:run.clock}]);
+  }
+  if(!list.length)return;
+  glStage=glStage||glRunner();
+  for(const [code,values] of list){
+    const c=glStage.compile(code);
+    if(c.error){if(!run.badShader){run.badShader=true;log('A shader did not compile. Open the Shader editor to see why.');}continue;}
+    const out=glStage.run(cv,code,values);
+    cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='copy';cx.drawImage(out,0,0);cx.restore();
   }
 }
+
 $('bRun').onclick=play;
 $('bStop').onclick=()=>{stop();log('stopped');};
 
@@ -1971,7 +2134,7 @@ $('mute').onchange=e=>{
   if(master)master.gain.value=m?0:1;
 };
 document.addEventListener('keydown',e=>{
-  if(!(e.ctrlKey||e.metaKey)||!$('home').hidden)return;
+  if(!(e.ctrlKey||e.metaKey)||!$('home').hidden||!$('shed').hidden)return;
   if(e.key.toLowerCase()==='f'){e.preventDefault();$('find').focus();$('find').select();return;}
   if(e.key.toLowerCase()==='s'){e.preventDefault();saveProject().catch(err=>alert(err.message));}
   else if(e.key==='Enter'){e.preventDefault();play();}
@@ -2067,6 +2230,184 @@ $('ready').onchange=e=>{
   }
   Blockly.Events.setGroup(false);
   snapshot();refresh();ws.centerOnBlock(first.id);toast(`Added “${label}”. Change anything you like, or press Undo.`);
+};
+
+/* ---------- shader editor ---------- */
+const P01=(name,def,min=0,max=1)=>({name,def,min,max});
+/* stage: 0 moves the picture, 1 samples it, 2 changes colours */
+const FX={
+  wave:['Wave',0,[P01('strength',.3),P01('speed',2,0,8),P01('size',20,2,60)],n=>`uv.x += sin(uv.y * ${n.size} + iTime * ${n.speed}) * ${n.strength} * 0.05;`,true],
+  shake:['Shake',0,[P01('strength',.3),P01('speed',30,1,60)],n=>`uv += vec2(sin(iTime * ${n.speed}), cos(iTime * ${n.speed} * 1.3)) * ${n.strength} * 0.02;`,true],
+  zoom:['Zoom',0,[P01('amount',1.2,.5,3)],n=>`uv = (uv - 0.5) / max(${n.amount}, 0.01) + 0.5;`],
+  swirl:['Swirl',0,[P01('strength',2,-6,6)],n=>`{\n\t\tvec2 d = uv - 0.5;\n\t\tfloat a = ${n.strength} * max(0.0, 0.5 - length(d));\n\t\tuv = 0.5 + vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a));\n\t}`],
+  fisheye:['Fisheye',0,[P01('strength',.4,-1,1)],n=>`{\n\t\tvec2 d = uv - 0.5;\n\t\tuv = 0.5 + d * (1.0 + ${n.strength} * (dot(d, d) - 0.25));\n\t}`],
+  mirror:['Mirror',0,[P01('amount',1)],n=>`if (${n.amount} > 0.5 && uv.x > 0.5) uv.x = 1.0 - uv.x;`],
+  pixel:['Pixelate',0,[P01('size',8,1,40)],n=>`{\n\t\tvec2 cell = max(${n.size}, 1.0) / vec2(1280.0, 720.0);\n\t\tuv = (floor(uv / cell) + 0.5) * cell;\n\t}`],
+  blur:['Blur',1,[P01('radius',4,0,20)],n=>`{\n\t\tvec2 r = ${n.radius} / vec2(1280.0, 720.0);\n\t\tcolor = (color * 2.0 + textureCam(bitmap, uv + vec2(r.x, 0.0)) + textureCam(bitmap, uv - vec2(r.x, 0.0)) + textureCam(bitmap, uv + vec2(0.0, r.y)) + textureCam(bitmap, uv - vec2(0.0, r.y)) + textureCam(bitmap, uv + r) + textureCam(bitmap, uv - r) + textureCam(bitmap, uv + vec2(r.x, -r.y)) + textureCam(bitmap, uv + vec2(-r.x, r.y))) / 10.0;\n\t}`],
+  split:['Colour split',1,[P01('strength',.4)],n=>`color.r = textureCam(bitmap, uv + vec2(${n.strength} * 0.015, 0.0)).r;\n\tcolor.b = textureCam(bitmap, uv - vec2(${n.strength} * 0.015, 0.0)).b;`],
+  gray:['Black and white',2,[P01('amount',1)],n=>`color.rgb = mix(color.rgb, vec3(dot(color.rgb, vec3(0.299, 0.587, 0.114))), ${n.amount});`],
+  invert:['Invert',2,[P01('amount',1)],n=>`color.rgb = mix(color.rgb, vec3(color.a) - color.rgb, ${n.amount});`],
+  tint:['Colour tint',2,[P01('red',1,0,2),P01('green',.7,0,2),P01('blue',1,0,2)],n=>`color.rgb *= vec3(${n.red}, ${n.green}, ${n.blue});`],
+  bright:['Brightness and contrast',2,[P01('brightness',0,-1,1),P01('contrast',1.2,0,3)],n=>`color.rgb = (color.rgb - 0.5) * ${n.contrast} + 0.5 + ${n.brightness};`],
+  sat:['Saturation',2,[P01('amount',1.8,0,3)],n=>`color.rgb = mix(vec3(dot(color.rgb, vec3(0.299, 0.587, 0.114))), color.rgb, ${n.amount});`],
+  hue:['Rainbow shift',2,[P01('shift',0,0,6.283),P01('speed',1,0,6)],n=>`{\n\t\tfloat a = ${n.shift} + iTime * ${n.speed};\n\t\tvec3 k = vec3(0.57735);\n\t\tcolor.rgb = color.rgb * cos(a) + cross(k, color.rgb) * sin(a) + k * dot(k, color.rgb) * (1.0 - cos(a));\n\t}`,true],
+  poster:['Posterize',2,[P01('levels',5,2,16)],n=>`color.rgb = floor(color.rgb * ${n.levels}) / max(${n.levels} - 1.0, 1.0);`],
+  scan:['Scanlines',2,[P01('strength',.3),P01('lines',240,60,360)],n=>`color.rgb *= 1.0 - ${n.strength} * (0.5 + 0.5 * sin(uv.y * ${n.lines} * 6.2831));`],
+  noise:['Static noise',2,[P01('strength',.15)],n=>`color.rgb += (fract(sin(dot(uv + fract(iTime), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * ${n.strength};`,true],
+  vignette:['Dark edges',2,[P01('amount',.8)],n=>`color.rgb *= 1.0 - ${n.amount} * smoothstep(0.3, 0.75, distance(uv, vec2(0.5)));`]
+};
+/* one slider name per effect setting: wave_strength, then wave2_strength for a second wave */
+function layerNames(layers){
+  const seen={};return layers.map(x=>{const n=seen[x.fx]=(seen[x.fx]||0)+1;return Object.fromEntries(FX[x.fx][2].map(p=>[p.name,`${x.fx}${n>1?n:''}_${p.name}`]));});
+}
+function build(layers){
+  const names=layerNames(layers),part=stage=>layers.map((x,i)=>FX[x.fx][1]===stage?'\t'+FX[x.fx][3](names[i])+'\n':'').join('');
+  const vars=layers.flatMap((x,i)=>FX[x.fx][2].map(p=>`uniform float ${names[i][p.name]}; // ${p.min} ${p.max} ${x.v[p.name]??p.def}\n`)).join('');
+  return `#pragma header\n\n${layers.some(x=>FX[x.fx][4])?'uniform float iTime;\n':''}${vars}\nvoid main() {\n\tvec2 uv = getCamPos(openfl_TextureCoordv);\n${part(0)}\tvec4 color = textureCam(bitmap, uv);\n${part(1)}${part(2)}\tgl_FragColor = color;\n}\n`;
+}
+const shCode=sh=>sh.mode==='code'?sh.code:build(sh.layers);
+const shValue=(sh,u)=>sh.mode==='code'&&Number.isFinite(sh.values?.[u.name])?sh.values[u.name]:u.def;
+const mkLayer=(fx,v={})=>({fx,v:{...Object.fromEntries(FX[fx][2].map(p=>[p.name,p.def])),...v}});
+const CODE_START=`#pragma header
+
+uniform float iTime;
+uniform float power; // 0 1 0.5
+
+void main() {
+\tvec2 uv = getCamPos(openfl_TextureCoordv);
+\tvec4 color = textureCam(bitmap, uv);
+\tcolor.rgb *= 1.0 + sin(iTime * 6.0) * 0.3 * power;
+\tgl_FragColor = color;
+}
+`;
+const TEMPLATES={
+  blank:['Empty effect stack','my_shader',()=>[]],
+  vhs:['VHS tape','vhs',()=>[mkLayer('split'),mkLayer('scan'),mkLayer('noise')]],
+  water:['Underwater','underwater',()=>[mkLayer('wave'),mkLayer('tint',{red:.6,green:.9,blue:1.3})]],
+  retro:['Retro pixels','retro',()=>[mkLayer('pixel',{size:6}),mkLayer('poster')]],
+  dream:['Dream','dream',()=>[mkLayer('blur'),mkLayer('bright',{brightness:.08,contrast:1})]],
+  film:['Old film','old_film',()=>[mkLayer('gray'),mkLayer('noise'),mkLayer('vignette')]],
+  party:['Party','party',()=>[mkLayer('hue',{speed:3}),mkLayer('zoom',{amount:1.05})]],
+  code:['Write code yourself','my_code',null]
+};
+function validShaders(list){
+  const names=new Set();
+  return (Array.isArray(list)?list:[]).slice(0,60).map(x=>{
+    let name=shName(x?.name)||'my_shader',n=2;const base=name;while(names.has(name))name=base+n++;names.add(name);
+    const values=Object.fromEntries(Object.entries(x?.values||{}).filter(([,v])=>Number.isFinite(v)));
+    if(x?.mode==='code')return {name,mode:'code',code:String(x.code||''),layers:[],values};
+    return {name,mode:'stack',code:'',values,layers:(x?.layers||[]).filter(l=>Object.hasOwn(FX,l?.fx)).map(l=>mkLayer(l.fx,Object.fromEntries(Object.entries(l.v||{}).filter(([k,v])=>FX[l.fx][2].some(p=>p.name===k)&&Number.isFinite(v)))))};
+  });
+}
+let shAt=0,shRaf=0,glEd=null,shPic=null;
+const shList=()=>project.shaders||(project.shaders=[]);
+const shNow=()=>shList()[shAt];
+function freeName(base){let name=base,n=2;while(shList().some(x=>x.name===name))name=base+n++;return name;}
+function addShaderTo(sh){shList().push(sh);shAt=shList().length-1;store();shDraw();}
+const testPic=document.createElement('canvas');testPic.width=640;testPic.height=360;
+{const c=testPic.getContext('2d'),g=c.createLinearGradient(0,0,0,360);g.addColorStop(0,'#2b1a6b');g.addColorStop(1,'#ff5c9a');c.fillStyle=g;c.fillRect(0,0,640,360);
+  c.fillStyle='#ffd166';c.beginPath();c.arc(500,90,48,0,7);c.fill();
+  c.fillStyle='#14102b';for(let i=0;i<9;i++)c.fillRect(i*76,250-(i*47%90),54,200);
+  ['#b04fd0','#37d6e8','#5ee07a','#ff5c5c'].forEach((col,i)=>{c.fillStyle=col;c.fillRect(150+i*90,285,64,44);});
+  c.fillStyle='#fff';c.font='bold 54px sans-serif';c.textAlign='center';c.fillText('BLOCKNAME',320,180);}
+function slider(box,label,p,value,set){
+  const row=document.createElement('label'),name=document.createElement('span'),input=document.createElement('input'),out=document.createElement('span');
+  row.className='sl';name.textContent=label;input.type='range';input.min=p.min;input.max=p.max;input.step=(p.max-p.min)/200||.01;input.value=value;out.textContent=+(+value).toFixed(2);
+  input.oninput=()=>{const v=+(+input.value).toFixed(3);out.textContent=+v.toFixed(2);set(v);store();};
+  row.append(name,input,out);box.append(row);
+}
+let sliderKey='';
+function codeSliders(){
+  const sh=shNow(),box=$('shSliders');if(!sh||sh.mode!=='code'){box.innerHTML='';sliderKey='';return;}
+  const list=uniforms(sh.code),key=shAt+JSON.stringify(list);if(key===sliderKey)return;sliderKey=key;box.innerHTML='';
+  for(const u of list)slider(box,u.name,u,shValue(sh,u),v=>sh.values[u.name]=v);
+}
+function layerCards(){
+  const sh=shNow(),box=$('shLayers');box.innerHTML='';
+  if(!sh||sh.mode!=='stack')return;
+  const names=layerNames(sh.layers);
+  sh.layers.forEach((x,i)=>{
+    const card=document.createElement('div'),h=document.createElement('h4'),title=document.createElement('span');card.className='layer';title.textContent=FX[x.fx][0];h.append(title);
+    for(const [text,label,go] of [['↑','Move up',()=>{if(i)sh.layers.splice(i-1,0,sh.layers.splice(i,1)[0]);}],['✕','Remove',()=>sh.layers.splice(i,1)]]){
+      const b=document.createElement('button');b.textContent=text;b.title=label;b.setAttribute('aria-label',label);b.onclick=()=>{go();store();layerCards();};h.append(b);
+    }
+    card.append(h);
+    for(const p of FX[x.fx][2]){slider(card,p.name,p,x.v[p.name],v=>x.v[p.name]=v);card.lastChild.title=`In blocks this slider is called ${names[i][p.name]}`;card.lastChild.firstChild.textContent=names[i][p.name];}
+    box.append(card);
+  });
+}
+function shDraw(){
+  shAt=Math.max(0,Math.min(shAt,shList().length-1));
+  const sh=shNow(),pick=$('shPick');pick.innerHTML='';shList().forEach((x,i)=>pick.add(new Option(x.name,i,false,i===shAt)));
+  $('shBody').hidden=!sh;$('shName').value=sh?.name||'';$('shName').disabled=$('shDel').disabled=pick.disabled=!sh;
+  if(!sh)return;
+  $('shStack').hidden=sh.mode!=='stack';$('shCodeBox').hidden=sh.mode!=='code';
+  if(sh.mode==='code')$('shCode').value=sh.code;
+  sliderKey='';layerCards();codeSliders();
+}
+function shFrame(now){
+  if($('shed').hidden)return;
+  shRaf=requestAnimationFrame(shFrame);
+  const sh=shNow();if(!sh)return;
+  glEd=glEd||glRunner();
+  const code=shCode(sh),c=glEd.compile(code),view=$('shView').getContext('2d');
+  $('shErr').hidden=!c.error;$('shErr').textContent=c.error||'';
+  const src=$('shSrc').value==='stage'?cv:$('shSrc').value==='file'&&shPic?shPic:testPic;
+  if(c.error){view.drawImage(src,0,0,640,360);return;}
+  const values=Object.fromEntries(uniforms(code).map(u=>[u.name,shValue(sh,u)]));
+  view.drawImage(glEd.run(src,code,{...values,iTime:now/1000}),0,0,640,360);
+}
+function openShed(){stop();$('shed').hidden=false;if(!shList().length)addShaderTo({name:'my_shader',mode:'stack',code:'',values:{},layers:[mkLayer('wave')]});shDraw();cancelAnimationFrame(shRaf);shRaf=requestAnimationFrame(shFrame);$('shClose').focus();}
+function closeShed(){cancelAnimationFrame(shRaf);$('shed').hidden=true;snapshot();refresh();}
+$('bShed').onclick=openShed;
+$('shClose').onclick=closeShed;
+$('shed').addEventListener('keydown',e=>{if(e.key==='Escape')closeShed();});
+for(const [k,[label]] of Object.entries(TEMPLATES))$('shNew').add(new Option(label,k));
+for(const [k,[label]] of Object.entries(FX))$('shAdd').add(new Option(label,k));
+$('shNew').onchange=e=>{
+  const t=TEMPLATES[e.target.value];e.target.value='';if(!t)return;
+  addShaderTo({name:freeName(t[1]),mode:t[2]?'stack':'code',code:t[2]?'':CODE_START,values:{},layers:t[2]?t[2]():[]});
+};
+$('shPick').onchange=e=>{shAt=+e.target.value;shDraw();};
+$('shName').onchange=e=>{
+  const sh=shNow(),old=sh.name,name=shName(e.target.value.trim());
+  if(!name||name===old){e.target.value=old;return;}
+  sh.name='';sh.name=freeName(name);
+  /* blocks in every state follow the new name */
+  snapshot();
+  const walk=o=>{if(!o||typeof o!=='object')return;if(/^sh_/.test(o.type)&&shName(o.fields?.N)===old)o.fields.N=sh.name;Object.values(o).forEach(walk);};
+  project.states.forEach(x=>walk(x.blocks));show(cur);store();shDraw();
+};
+$('shDel').onclick=()=>{if(!confirm(`Delete the shader “${shNow().name}”?`))return;shList().splice(shAt,1);store();shDraw();};
+$('shAdd').onchange=e=>{const k=e.target.value;e.target.value='';if(!k)return;shNow().layers.push(mkLayer(k));store();layerCards();};
+$('shToCode').onclick=()=>{
+  if(!confirm('Turn this into code? You can then edit anything, but the effect list cannot be brought back.'))return;
+  const sh=shNow();sh.code=build(sh.layers);sh.mode='code';sh.layers=[];sh.values={};store();shDraw();
+};
+$('shCode').oninput=e=>{shNow().code=e.target.value;store();codeSliders();};
+$('shCode').onkeydown=e=>{if(e.key!=='Tab'||e.shiftKey)return;e.preventDefault();e.target.setRangeText('\t',e.target.selectionStart,e.target.selectionEnd,'end');e.target.dispatchEvent(new Event('input'));};
+$('shSrc').onchange=e=>{if(e.target.value==='file')$('shImg').click();if(e.target.value==='stage'&&!project.states.length)e.target.value='test';};
+$('shImg').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{const img=await createImageBitmap(file),c=document.createElement('canvas');c.width=640;c.height=360;c.getContext('2d').drawImage(img,0,0,640,360);shPic=c;}catch(err){toast('That picture could not be opened.');}
+};
+$('shImport').onclick=()=>$('shFile').click();
+$('shFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  addShaderTo({name:freeName(shName(file.name.replace(/\.\w+$/,''))||'my_shader'),mode:'code',code:(await file.text()).replace(/\r/g,''),values:{},layers:[]});
+};
+$('shDown').onclick=()=>{const sh=shNow();if(sh)download(sh.name+'.frag',new Blob([shCode(sh)],{type:'text/plain'}));};
+$('shCopy').onclick=async()=>{const sh=shNow();if(!sh)return;try{await navigator.clipboard.writeText(shCode(sh));toast('Copied.');}catch(e){toast('Could not copy. Use Download .frag.');}};
+$('shUse').onclick=()=>{
+  const sh=shNow();if(!sh)return;closeShed();
+  let top=ws.getTopBlocks(false).find(b=>b.type==='ev_create');
+  Blockly.Events.setGroup(true);
+  if(!top){const y=Math.max(0,...ws.getTopBlocks(false).map(b=>b.getBoundingRectangle().bottom))+40;top=Blockly.serialization.blocks.append({type:'ev_create',x:20,y},ws,{recordUndo:true});}
+  if(!ws.getAllBlocks(false).some(b=>b.type==='sh_on'&&shName(b.getFieldValue('N'))===sh.name)){
+    const b=Blockly.serialization.blocks.append({type:'sh_on',fields:{N:sh.name,C:'all'}},ws,{recordUndo:true}),into=top.getInput('DO').connection,after=into.targetBlock();
+    into.connect(b.previousConnection);if(after)b.nextConnection.connect(after.previousConnection);
+  }
+  Blockly.Events.setGroup(false);snapshot();refresh();ws.centerOnBlock(top.id);toast(`“${sh.name}” turns on when this state opens. Press Run preview.`);
 };
 
 /* ---------- tabs and startup ---------- */
