@@ -101,6 +101,24 @@ ul.files .name{flex:1;min-width:0}
 #shCode{flex:1;min-height:300px;width:100%;font:13px/1.5 ui-monospace,monospace;background:#0a0818;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre;tab-size:4}
 #shView{width:100%;aspect-ratio:16/9;background:#000;border:1px solid var(--line);border-radius:8px}
 #shErr{color:#ff9a9a;white-space:pre-wrap;font-size:12px}
+#sted,#wked{position:fixed;inset:0;z-index:100;background:var(--panel);display:flex;flex-direction:column}
+#sted[hidden],#wked[hidden],#stBody[hidden],#wkBody[hidden]{display:none}
+#sted header,#wked header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+#stBody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+#stBody>section{overflow:auto;padding:12px 16px;min-width:0}
+#stView{width:100%;aspect-ratio:16/9;background:#0d0b1c;border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:move}
+.stRow{display:flex;gap:4px;margin:3px 0}
+.stRow .n{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stRow.on .n{border-color:#ffd166;color:#ffd166}
+.stField input:not([type=checkbox]):not([type=color]),.stField select{width:100%;min-width:0}
+.stField{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.stField input[type=checkbox]{justify-self:start}
+.dim{color:var(--dim);font-size:12px}
+#wkBody{flex:1;overflow:auto;padding:12px 16px;max-width:680px;width:100%;margin:0 auto}
+#wkSongs{width:100%;min-height:96px;font:14px ui-monospace,monospace;background:#0a0818;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+#wkTitle canvas{width:auto;height:auto;aspect-ratio:auto;max-width:100%;background:#222;border-radius:8px}
+#wkXml{background:#0a0818;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;overflow:auto}
+@media (max-width:760px){#stBody{display:block;overflow:auto}#stBody>section{overflow:visible}}
 .layer{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--panel2)}
 .layer h4{display:flex;gap:6px;align-items:center;margin:0 0 4px}
 .layer h4 span{flex:1}
@@ -135,6 +153,8 @@ ul.files .name{flex:1;min-width:0}
 <div id="tabs">
   <button id="bTl" title="Show or hide the song timeline">♪ Timeline</button>
   <button id="bShed" title="Make your own screen effects">◐ Shader editor</button>
+  <button id="bSted" title="Build the background for your songs">▦ Stage editor</button>
+  <button id="bWeek" title="Put your songs in Story Mode">★ Week maker</button>
   <select id="stateSel" aria-label="State"></select>
   <button id="bAdd" title="Add another screen to your mod">+ Add state</button>
   <button id="bDup" title="Make a copy of this state">⧉ Copy state</button>
@@ -233,6 +253,8 @@ ul.files .name{flex:1;min-width:0}
       <p><b>Dialogue:</b> <b>Text</b> has dialogue boxes. Split lines with <code>|</code>. Press Enter for the next line, or Space during a song. If a key starts it, check “not dialogue is open” first.</p>
       <p><b>Earlier versions:</b> the Home screen keeps your last few versions, so you can go back.</p>
       <p><b>Shader editor:</b> stack effects with sliders or write GLSL, then press <b>Use in this state</b>. The preview shows “HUD only” shaders on the whole screen.</p>
+      <p><b>Stage editor:</b> place pictures, colour boxes and the three characters, then press <b>Use in this song</b>. It works for your own songs. To change the stage of built-in songs, name your stage like the game's one (for example <code>stage</code>), which replaces it everywhere.</p>
+      <p><b>Week maker:</b> list songs, pick the menu characters, and the week appears in Story Mode.</p>
       <p><b>Custom notes:</b> the <b>Play State</b> “special note” blocks run for a note type. Place notes of that type in Codename Engine's chart editor. In the preview, press N to hit one and B to miss one.</p>
       <p><b>Shortcuts:</b> Ctrl+Enter runs the preview, Ctrl+S saves your project with its files.</p>
       <p>Your blocks save in this browser automatically. Use <b>Save</b> for a backup file.</p>
@@ -267,7 +289,7 @@ ul.files .name{flex:1;min-width:0}
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 16 (dialogue, bars, countdown, backups)</small></p>
+    <p><small>Build 17 (stage editor, week maker)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -290,6 +312,65 @@ ul.files .name{flex:1;min-width:0}
       <button class="card" data-ex="clicker"><b>Clicker game</b><small>Click a button to score points</small></button>
       <button class="card" data-ex="popup"><b>Popup window</b><small>Open and close a substate</small></button>
     </div>
+  </div>
+</div>
+<div id="sted" role="dialog" aria-modal="true" aria-label="Stage editor" hidden>
+  <header>
+    <b>Stage editor</b>
+    <select id="stPick" aria-label="Your stages"></select>
+    <label>Name <input type="text" id="stgName" size="12"></label>
+    <button id="stNew">+ New stage</button>
+    <select id="stCopy" aria-label="Copy an existing stage"></select>
+    <button id="stOpen">Open .xml</button><input type="file" id="stFile" accept=".xml" hidden>
+    <button id="stDel">Delete</button>
+    <span style="flex:1"></span>
+    <button id="stDown">Download .xml</button>
+    <button id="stUse" class="go">Use in this song</button>
+    <button id="stClose" class="hot">← Back to blocks</button>
+  </header>
+  <div id="stBody">
+    <section>
+      <canvas id="stView" width="1280" height="720" tabindex="0" aria-label="Stage picture"></canvas>
+      <div class="row"><button id="stIn">Zoom in</button><button id="stOut">Zoom out</button><label><input type="checkbox" id="stCam" checked> Show camera frame</label></div>
+      <p class="dim">Drag things to move them. Drag empty space to look around, scroll to zoom. Arrow keys nudge (Shift = 10). Hold Shift and drag to move a selected thing that is behind another.</p>
+    </section>
+    <section>
+      <div class="row"><select id="stPic" aria-label="Add a picture"></select></div>
+      <div class="row"><button id="stUp">Upload picture</button><input type="file" id="stUpFile" accept=".png,.xml" multiple hidden><button id="stBox">+ Colour box</button></div>
+      <p><b>Layers</b> (top of the list is in front)</p>
+      <div id="stLayers"></div>
+      <div id="stProps"></div>
+      <p><b>Camera</b></p>
+      <label class="stField"><span>Zoom</span><input type="number" id="stZoom" step="0.05"></label>
+      <label class="stField"><span>Start X</span><input type="number" id="stCamX" placeholder="automatic"></label>
+      <label class="stField"><span>Start Y</span><input type="number" id="stCamY" placeholder="automatic"></label>
+    </section>
+  </div>
+</div>
+<div id="wked" role="dialog" aria-modal="true" aria-label="Week maker" hidden>
+  <header>
+    <b>Week maker</b>
+    <select id="wkPick" aria-label="Your weeks"></select>
+    <button id="wkNew">+ New week</button>
+    <button id="wkDel">Delete</button>
+    <span style="flex:1"></span>
+    <button id="wkClose" class="hot">← Back to blocks</button>
+  </header>
+  <div id="wkBody">
+    <p>A week puts songs in <b>Story Mode</b>. Your own songs also show up in <b>Freeplay</b> once the mod has their Inst.ogg.</p>
+    <label class="stField"><span>Week name</span><input type="text" id="wkName" maxlength="60"></label>
+    <p>Songs, one per line, played from top to bottom</p>
+    <textarea id="wkSongs" aria-label="Songs" spellcheck="false"></textarea>
+    <div class="row"><select id="wkAdd" aria-label="Add a song"></select></div>
+    <p id="wkNote" class="dim"></p>
+    <label class="stField"><span>Opponent</span><select id="wkDad"></select></label>
+    <label class="stField"><span>Player</span><select id="wkBf"></select></label>
+    <label class="stField"><span>Middle</span><select id="wkGf"></select></label>
+    <label class="stField"><span>Background colour</span><input type="color" id="wkColor"></label>
+    <label class="stField"><span>Title picture</span><select id="wkPicture"><option value="auto">made from the week name</option><option>tutorial</option><option>week1</option><option>week2</option><option>week3</option><option>week4</option><option>week5</option><option>week6</option><option>week7</option></select></label>
+    <div id="wkTitle"></div>
+    <details><summary>See the week file</summary><pre id="wkXml"></pre></details>
+    <p class="dim">The week goes into <b>Download mod</b> automatically.</p>
   </div>
 </div>
 <div id="shed" role="dialog" aria-modal="true" aria-label="Shader editor" hidden>
@@ -1289,7 +1370,7 @@ const EXAMPLES={show:showExample,camera:cameraExample,song:songExample,menu:exam
 const starter=()=>({mod:'My Mod',song:{name:'',bpm:120},states:[{...blank('MyMenu'),blocks:{blocks:{languageVersion:0,blocks:[{type:'ev_create',x:40,y:40}]}}}]});
 function saved(){try{return valid(JSON.parse(localStorage.getItem('stateblocks')));}catch(e){return null;}}
 /* "has work" = anything beyond the empty starter, so we only ask before real loss */
-const hasWork=p=>!!p&&(p.shaders?.length||p.states.length>1||(p.states[0].blocks.blocks?.blocks||[]).some(b=>b.type!=='ev_create'||b.inputs));
+const hasWork=p=>!!p&&(p.shaders?.length||p.stages?.length||p.weeks?.length||p.states.length>1||(p.states[0].blocks.blocks?.blocks||[]).some(b=>b.type!=='ev_create'||b.inputs));
 const mayReplace=()=>!hasWork(saved())||confirm('This replaces your current project. Press “Save” first if you want to keep a copy. Continue?');
 function use(p,isExample){const was=saved();if(was)backup(was);stop();trying=isExample;p.song=p.song||{name:'',bpm:120};tlWanted=false;tl.key='';tl.changes=[];project=p;$('banner').hidden=!isExample;$('home').hidden=true;show(0);}
 let toastTimer;
@@ -1334,7 +1415,7 @@ async function openProject(file){
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
   if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
-  return {shaders:validShaders(p.shaders),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
+  return {shaders:validShaders(p.shaders),stages:validStages(p.stages),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -1364,15 +1445,27 @@ async function buildZip(){
   const rd=project.states.filter(s=>s.type==='state'&&s.redirect);
   if(rd.length)ini+='\n[StateRedirects]\n'+rd.map(s=>`${s.redirect}="${s.name}"`).join('\n')+'\n';
   root.file('data/config/modpack.ini',ini);
-  const song=project.song.name,dir=`songs/${song}/`;
-  for(const [path,blob] of assets)if(!path.startsWith('songs/')||(song&&path.startsWith(dir)))root.file(path,await blob.arrayBuffer());
-  if(song&&assets.has(dir+'song/Inst.ogg')){ /* your own song: make sure the game has all it needs */
-    root.file(dir+'meta.json',JSON.stringify({displayName:song,bpm:project.song.bpm,icon:'bf',color:'#FF4FA3',needsVoices:assets.has(dir+'song/Voices.ogg')},null,1));
+  /* the song on the timeline, plus every song of yours that a week plays */
+  const songs=[...new Set([project.song.name,...(project.weeks||[]).flatMap(w=>w.songs)])].filter(Boolean);
+  for(const [path,blob] of assets)if(!path.startsWith('songs/')||songs.some(x=>path.startsWith(`songs/${x}/`)))root.file(path,await blob.arrayBuffer());
+  for(const stage of project.stages||[])root.file(`data/stages/${stage.name}.xml`,stageXml(stage));
+  const ids=weekIds();
+  for(const [i,w] of (project.weeks||[]).entries()){
+    if(!w.songs.length)continue;
+    root.file(`data/weeks/weeks/${ids[i]}.xml`,weekXml(w,ids[i]));
+    if(w.picture==='auto')root.file(`images/menus/storymenu/weeks/${ids[i]}.png`,await (await new Promise(res=>weekTitle(w.name).toBlob(res))).arrayBuffer());
+  }
+  for(const song of songs){
+    const dir=`songs/${song}/`;
+    if(!assets.has(dir+'song/Inst.ogg'))continue; /* your own song: make sure the game has all it needs */
+    const match=project.states.find(x=>x.type==='song'&&x.song===song),bpm=song===project.song.name?project.song.bpm:null;
+    const own=assets.has(dir+'meta.json')&&parseJson(await assets.get(dir+'meta.json').text());
+    if(bpm||!own)root.file(dir+'meta.json',JSON.stringify({...own,displayName:own?.displayName||song,bpm:bpm||100,icon:own?.icon||'bf',color:own?.color||'#FF4FA3',needsVoices:assets.has(dir+'song/Voices.ogg')},null,1));
     const chart=(assets.has(dir+'charts/normal.json')&&parseJson(await assets.get(dir+'charts/normal.json').text()))||emptyChart();
-    const picked=project.states.find(x=>x.type==='song'&&x.song===song&&(x.stage||Object.values(x.cast||{}).some(Boolean)));
+    const picked=project.states.find(x=>x.type==='song'&&x.song===song&&(x.stage||Object.values(x.cast||{}).some(Boolean)))||match;
     if(picked){
       if(picked.stage)chart.stage=picked.stage;
-      for(const line of chart.strumLines){const id=picked.cast?.[['dad','bf','gf'][line.type]];if(id)line.characters=[id];}
+      for(const line of chart.strumLines||[]){const id=picked.cast?.[['dad','bf','gf'][line.type]];if(id)line.characters=[id];}
     }
     root.file(dir+'charts/normal.json',JSON.stringify(chart));
   }
@@ -1383,7 +1476,7 @@ $('bZip').onclick=async()=>{try{download(safeMod()+'.zip',await buildZip());toas
 /* ---------- assets (kept in IndexedDB) ---------- */
 const ownText=new Map();
 const parseJson=t=>{try{return JSON.parse(t.replace(/^\uFEFF/,''));}catch(e){return null;}};
-const textOf=p=>ownText.get(p)||gameText.get(p);
+const textOf=p=>projectStage(p)||ownText.get(p)||gameText.get(p);
 const assets=new Map(),media=new Map(),game=new Map(),gameMedia=new Map(),gameText=new Map();
 /* your own files win over the game's; game images are only decoded when used */
 function find(path){
@@ -1496,7 +1589,7 @@ $('aFile').onchange=async e=>{
 };
 
 /* ---------- preview ---------- */
-const cv=$('stage'),cx=cv.getContext('2d');
+const cv=$('stage');let cx=cv.getContext('2d'); /* the stage editor borrows draw() */
 const keys={down:new Set(),just:new Set(),up:new Set()},mouse={x:0,y:0,just:false};
 let run=null,raf=0,music=null;
 function log(m){const d=document.createElement('div');d.textContent=String(m);$('log').append(d);while($('log').children.length>40)$('log').firstChild.remove();$('log').scrollTop=1e6;}
@@ -1533,7 +1626,7 @@ function draw(o){
   const [w,h]=o.size();
   cx.save();cx.globalAlpha=Math.min(1,o.alpha);
   const jx=o.jig?(Math.random()-.5)*o.jig.v*w:0;
-  cx.translate(o.x-(o.offX||0)+jx+w*o._s/2,o.y-(o.offY||0)+h*o._s/2);cx.rotate(o.angle*Math.PI/180);cx.scale(o._s*(o.flip?-1:1),o._s);cx.translate(-w/2,-h/2);
+  cx.translate(o.x-(o.offX||0)+jx+w*(o.mid?1:o._s)/2,o.y-(o.offY||0)+h*(o.mid?1:o._s)/2);cx.rotate(o.angle*Math.PI/180);cx.scale(o._s*(o.flip?-1:1),o._s);cx.translate(-w/2,-h/2);
   if(o.vid){
     if(o.vid.readyState>=2)cx.drawImage(o.vid,0,0,w,h);else{cx.fillStyle='#000';cx.fillRect(0,0,w,h);cx.fillStyle='#fff';cx.font='24px sans-serif';cx.fillText('video…',10,30);}
   }
@@ -1652,19 +1745,16 @@ function character(id,x,y,label,asPlayer){
 }
 function setupSong(layer,state){
   const cast=state.cast||{},doc=textOf(`data/stages/${state.stage||'stage'}.xml`),root=doc?.querySelector('stage');
-  const folder=root?.getAttribute('folder')||'stages/default/';
+  let folder=root?.getAttribute('folder')||'';if(folder&&!folder.endsWith('/'))folder+='/';
+  if(!root)folder='stages/default/';
   const spots={girlfriend:[400,130],dad:[100,100],boyfriend:[770,100]};
   const back=[],front=[];let list=back;
-  for(const e of root?.children||[]){
-    const tag={girlfriend:'girlfriend',gf:'girlfriend',dad:'dad',opponent:'dad',boyfriend:'boyfriend',bf:'boyfriend'}[e.tagName];
+  for(const e of root?[...root.querySelectorAll(':scope>*:not(high-memory):not(low-memory),:scope>high-memory>*')]:[]){
+    const tag={girlfriend:'girlfriend',gf:'girlfriend',dad:'dad',opponent:'dad',boyfriend:'boyfriend',bf:'boyfriend',player:'boyfriend'}[e.tagName];
     if(tag){list=front;spots[tag]=[e.hasAttribute('x')?+e.getAttribute('x'):spots[tag][0],e.hasAttribute('y')?+e.getAttribute('y'):spots[tag][1]];continue;}
-    if(e.tagName!=='sprite'&&e.tagName!=='spr')continue;
-    const name=`images/${folder}${e.getAttribute('sprite')||e.getAttribute('name')}`,img=find(name+'.png');
-    if(!img)continue;
-    const o=obj('image',+e.getAttribute('x')||0,+e.getAttribute('y')||0,100,100,{img,atlas:name+'.xml',scroll:+(e.getAttribute('scroll')??1)});
-    o._s=+e.getAttribute('scale')||1;
-    const first=e.querySelector('anim');if(first){o.anims.a={prefix:first.getAttribute('anim'),fps:+first.getAttribute('fps')||24,loop:true};o.anim='a';}
-    list.push(o);
+    if(!['sprite','spr','sparrow','box','solid'].includes(e.tagName))continue;
+    e.folder=folder;const o=stageSprite(e.tagName,e);
+    if(o)list.push(o);
   }
   if(!root&&state.stage)log(`Stage "${state.stage}" is not loaded.`);
   const gf=character(cast.gf||'gf',...spots.girlfriend,'girlfriend',false),dad=character(cast.dad||'dad',...spots.dad,'dad',false),boyfriend=character(cast.bf||'bf',...spots.boyfriend,'boyfriend',true);
@@ -1678,13 +1768,14 @@ function setupSong(layer,state){
 }
 
 /* ---------- character and background pickers ---------- */
-const namesIn=re=>[...new Set([...assets.keys(),...game.keys()].map(p=>re.exec(p)?.[1]).filter(Boolean))].sort();
+const namesIn=(re,filesOnly)=>[...new Set([...assets.keys(),...game.keys(),...(filesOnly?[]:(project?.stages||[]).map(x=>`data/stages/${x.name}.xml`))].map(p=>re.exec(p)?.[1]).filter(Boolean))].sort();
 function fill(id,list,value,first){
   const el=$(id);el.innerHTML='';el.add(new Option(first,''));
   for(const v of value&&!list.includes(value)?[value,...list]:list)el.add(new Option(v,v));
   el.value=value||'';
 }
 function refreshPickers(){
+  stageReady++;
   const s=project?.states[cur];if(!s)return;
   const chars=namesIn(/^data\/characters\/([^/]+)\.xml$/),song=s.type==='song';
   for(const [id,k] of [['pBf','bf'],['pDad','dad'],['pGf','gf']])fill(id,chars,s.cast?.[k],'from the song');
@@ -2672,6 +2763,351 @@ $('shUse').onclick=()=>{
   }
   Blockly.Events.setGroup(false);snapshot();refresh();ws.centerOnBlock(top.id);toast(`“${sh.name}” turns on when this state opens. Press Run preview.`);
 };
+
+/* ---------- stages and weeks: shared bits ---------- */
+const cleanName=v=>String(v??'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,40);
+const attr=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;').replace(/[\r\n]+/g,' ');
+const numOr=(v,d)=>v!==''&&v!=null&&Number.isFinite(+v)?+v:d;
+const hexOr=(v,d)=>/^#[0-9a-f]{6}$/i.test(v)?v:d;
+const stageList=()=>project.stages||(project.stages=[]);
+const weekList=()=>project.weeks||(project.weeks=[]);
+const CHAR_KINDS={gf:['girlfriend',400,130,'Girlfriend'],dad:['dad',100,100,'Opponent'],bf:['boyfriend',770,100,'Player']};
+const extraAttrs=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>/^[A-Za-z_][\w.-]*$/.test(k)).map(([k,v])=>[k,String(v)]));
+
+function cleanItem(x){
+  const kind=['sprite','box','raw',...Object.keys(CHAR_KINDS)].includes(x?.kind)?x.kind:null;if(!kind)return null;
+  if(kind==='raw')return {kind,xml:String(x.xml||'')};
+  const d=CHAR_KINDS[kind],o={kind,x:numOr(x.x,d?d[1]:0),y:numOr(x.y,d?d[2]:0),extra:extraAttrs(x.extra),inner:String(x.inner||'')};
+  if(d)return o;
+  Object.assign(o,{name:String(x.name||kind).slice(0,60),scroll:numOr(x.scroll,1),alpha:numOr(x.alpha,1)});
+  if(kind==='box')return Object.assign(o,{w:Math.max(1,numOr(x.w,400)),h:Math.max(1,numOr(x.h,200)),color:String(x.color||'#333355'),tag:x.tag==='box'?'box':'solid'});
+  return Object.assign(o,{image:String(x.image||''),scale:numOr(x.scale,1),flip:!!x.flip,hit:x.hit!==false});
+}
+function validStages(list){
+  const names=new Set();
+  return (Array.isArray(list)?list:[]).slice(0,30).map(s=>{
+    let name=cleanName(s?.name)||'my_stage',n=2;const base=name;while(names.has(name))name=base+n++;names.add(name);
+    return {name,zoom:Math.min(5,Math.max(.1,numOr(s?.zoom,.9))),camX:numOr(s?.camX,null),camY:numOr(s?.camY,null),extra:extraAttrs(s?.extra),items:(Array.isArray(s?.items)?s.items:[]).slice(0,200).map(cleanItem).filter(Boolean)};
+  });
+}
+function validWeeks(list){
+  return (Array.isArray(list)?list:[]).slice(0,30).map(w=>({name:String(w?.name||'My Week').slice(0,60),songs:(Array.isArray(w?.songs)?w.songs:[]).map(cleanSong).filter(Boolean).slice(0,30),
+    chars:[0,1,2].map(i=>cleanName(w?.chars?.[i])),color:hexOr(w?.color,'#f9cf51'),picture:/^(auto|week[1-7]|tutorial)$/.test(w?.picture)?w.picture:'auto'}));
+}
+function stageXml(s){
+  const a=o=>Object.entries(o).filter(([,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>` ${k}="${attr(v)}"`).join('');
+  const lines=s.items.map(o=>{
+    if(o.kind==='raw')return o.xml;
+    const d=CHAR_KINDS[o.kind],tag=d?d[0]:o.kind==='box'?o.tag:'sprite';
+    const own=d?{x:o.x,y:o.y}:o.kind==='box'?{name:o.name,x:o.x,y:o.y,width:o.w,height:o.h,color:o.color,scroll:o.scroll===1?null:o.scroll,alpha:o.alpha===1?null:o.alpha}
+      :{name:o.name,sprite:o.image,x:o.x,y:o.y,scale:o.scale===1?null:o.scale,scroll:o.scroll===1?null:o.scroll,alpha:o.alpha===1?null:o.alpha,flipX:o.flip?'true':null,updateHitbox:o.hit&&o.scale!==1?'true':null};
+    const extra=Object.fromEntries(Object.entries(o.extra).filter(([k])=>!(k in own)));
+    return `<${tag}${a({...own,...extra})}`+(o.inner?`>${o.inner}</${tag}>`:'/>');
+  });
+  const head={zoom:s.zoom,name:s.name,startCamPosX:s.camX,startCamPosY:s.camY};
+  return `<!DOCTYPE codename-engine-stage>\n<stage${a({...head,...Object.fromEntries(Object.entries(s.extra).filter(([k])=>!(k in head)))})}>\n${lines.map(l=>'\t'+l).join('\n')}\n</stage>\n`;
+}
+/* a stage drawn in the editor counts as a file of your mod, everywhere a stage file is read */
+const stageCache=new Map();
+function projectStage(path){
+  const m=/^data\/stages\/([^/]+)\.xml$/.exec(path),s=m&&project?.stages?.find(x=>x.name===m[1]);
+  if(!s)return;
+  const xml=stageXml(s);let c=stageCache.get(s.name);
+  if(!c||c.xml!==xml)stageCache.set(s.name,c={xml,doc:parseXml(xml)});
+  return c.doc;
+}
+function stageFromXml(doc,name){
+  const root=doc?.querySelector('stage');if(!root)return null;
+  let folder=root.getAttribute('folder')||'';if(folder&&!folder.endsWith('/'))folder+='/';
+  const attrs=e=>Object.fromEntries([...e.attributes].map(a=>[a.name,a.value]));
+  const ser=new XMLSerializer(),take=(o,keys)=>{for(const k of keys)delete o[k];return o;};
+  const flat=el=>[...el.children].flatMap(e=>e.tagName==='high-memory'?flat(e):e.tagName==='low-memory'?[]:[e]);
+  const items=flat(root).map(e=>{
+    const t=e.tagName,x=attrs(e),inner=[...e.childNodes].map(n=>ser.serializeToString(n)).join('').trim();
+    const c={girlfriend:'gf',gf:'gf',dad:'dad',opponent:'dad',boyfriend:'bf',bf:'bf',player:'bf'}[t];
+    if(c)return {kind:c,x:x.x,y:x.y,inner,extra:take({...x},['x','y'])};
+    if(t==='box'||t==='solid')return {...x,kind:'box',tag:t,w:x.width,h:x.height,inner,extra:take({...x},['name','x','y','width','height','color','scroll','alpha'])};
+    if((t==='sprite'||t==='spr'||t==='sparrow')&&x.sprite)return {kind:'sprite',name:x.name,image:folder+x.sprite,x:x.x,y:x.y,scale:x.scale,scroll:x.scroll,alpha:x.alpha,flip:x.flipX==='true',hit:x.updateHitbox==='true',inner,extra:take({...x},['name','sprite','x','y','scale','scroll','alpha','flipX','updateHitbox'])};
+    return {kind:'raw',xml:ser.serializeToString(e)};
+  });
+  const extra=take(attrs(root),['zoom','name','folder','startCamPosX','startCamPosY']);
+  return validStages([{name,zoom:root.getAttribute('zoom'),camX:root.getAttribute('startCamPosX'),camY:root.getAttribute('startCamPosY'),extra,items}])[0];
+}
+/* one stage entry → something the preview can draw */
+function stageSprite(tag,e){
+  const n=(k,d)=>numOr(e.getAttribute(k),d),scroll=n('scroll',n('scrollx',1));
+  if(tag==='box'||tag==='solid'){
+    const c=(e.getAttribute('color')||'#ffffff').split(',')[0].trim();
+    const o=obj('rect',n('x',0),n('y',0),n('width',100),n('height',100),{fill:c.replace(/^0x(ff)?/i,'#'),scroll});o.alpha=n('alpha',1);return o;
+  }
+  const path=`images/${e.folder||''}${e.getAttribute('sprite')||e.getAttribute('name')}`,img=find(path+'.png');
+  if(!img)return null;
+  const o=obj('image',n('x',0),n('y',0),100,100,{img,atlas:path+'.xml',scroll,flip:e.getAttribute('flipX')==='true',mid:e.getAttribute('updateHitbox')!=='true'});
+  o._s=n('scale',1);o.alpha=n('alpha',1);
+  const first=e.querySelector('anim');if(first){o.anims.a={prefix:first.getAttribute('anim'),fps:+first.getAttribute('fps')||24,loop:true};o.anim='a';}
+  return o;
+}
+function boundsOf(o){
+  const [w,h]=o.size(),s=o._s;
+  return {x:o.x-(o.offX||0)+(o.mid?w*(1-s)/2:0),y:o.y-(o.offY||0)+(o.mid?h*(1-s)/2:0),w:w*s,h:h*s};
+}
+
+/* ---------- stage editor ---------- */
+let stAt=0,stSel=null,stRaf=0,stView={x:690,y:470,z:.5},stDrag=null,stObjs=new WeakMap();
+const stNow=()=>stageList()[stAt];
+const freeStage=base=>{let name=base,n=2;while(stageList().some(s=>s.name===name)||assets.has(`data/stages/${name}.xml`))name=base+n++;return name;};
+const newStage=name=>({name,zoom:.9,camX:null,camY:null,extra:{},items:[
+  {kind:'box',tag:'solid',name:'sky',x:-600,y:-300,w:2600,h:1500,color:'#2a2450',scroll:.3,alpha:1,extra:{},inner:''},
+  {kind:'box',tag:'solid',name:'floor',x:-600,y:760,w:2600,h:500,color:'#5a4a6e',scroll:1,alpha:1,extra:{},inner:''},
+  {kind:'gf',x:400,y:130,extra:{},inner:''},{kind:'dad',x:100,y:100,extra:{},inner:''},{kind:'bf',x:770,y:100,extra:{},inner:''}]});
+function addStage(s){stageList().push(s);stAt=stageList().length-1;stSel=null;stView={x:s.camX??690,y:s.camY??470,z:.5};store();stDraw();}
+const stSave=()=>store();
+const itemName=o=>CHAR_KINDS[o.kind]?CHAR_KINDS[o.kind][3]:o.kind==='raw'?`(kept as is) ${(/^<([\w-]+)/.exec(o.xml)||[])[1]||''}`:o.name;
+function stObj(o){
+  if(o.kind==='raw')return null;
+  const sig=JSON.stringify({...o,x:0,y:0})+(CHAR_KINDS[o.kind]?'|'+JSON.stringify(project.states[cur].cast||{}):'');
+  let c=stObjs.get(o);
+  if(!c||c.sig!==sig||c.ready!==stageReady){
+    let obj_;
+    if(CHAR_KINDS[o.kind])obj_=character((project.states[cur].cast||{})[o.kind]||o.kind,o.x,o.y,CHAR_KINDS[o.kind][0],o.kind==='bf');
+    else{
+      const doc=parseXml(stageXml({name:'a',zoom:1,camX:null,camY:null,extra:{},items:[o]})),e=doc.querySelector('stage').firstElementChild;
+      obj_=e&&stageSprite(e.tagName,e);
+      if(!obj_){obj_=obj('rect',o.x,o.y,400,300,{label:`missing picture: ${o.image}`,fill:'#553344'});}
+    }
+    stObjs.set(o,c={sig,ready:stageReady,obj:obj_,dx:obj_.x-o.x,dy:obj_.y-o.y});
+  }
+  c.obj.x=o.x+c.dx;c.obj.y=o.y+c.dy;
+  return c.obj;
+}
+let stageReady=0; /* bumps when files arrive, so missing pictures are looked up again */
+function stFrame(){
+  if($('sted').hidden)return;
+  const c=$('stView'),g=c.getContext('2d'),s=stNow(),v=stView;
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#0d0b1c';g.fillRect(0,0,c.width,c.height);
+  if(s){
+    g.setTransform(v.z,0,0,v.z,c.width/2-v.x*v.z,c.height/2-v.y*v.z);
+    const main=cx;cx=g;
+    try{for(const o of s.items){const d=stObj(o);if(d){d.time+=1/60;draw(d);}}}finally{cx=main;}
+    const fx=s.camX??690,fy=s.camY??470,w=1280/s.zoom,h=720/s.zoom;
+    g.lineWidth=2/v.z;g.strokeStyle='#38d9ff';g.setLineDash([12/v.z,8/v.z]);
+    if($('stCam').checked){g.strokeRect(fx-w/2,fy-h/2,w,h);g.fillStyle='#38d9ff';g.font=`${14/v.z}px sans-serif`;g.fillText('camera at start',fx-w/2+6/v.z,fy-h/2+18/v.z);}
+    g.setLineDash([]);
+    const sel=stSel&&s.items.includes(stSel)&&stObj(stSel);
+    if(sel){const b=boundsOf(sel);g.strokeStyle='#ffd166';g.lineWidth=3/v.z;g.strokeRect(b.x,b.y,b.w,b.h);}
+  }
+  stRaf=requestAnimationFrame(stFrame);
+}
+function stPictures(){
+  const all=map=>[...map.keys()].map(p=>/^images\/(.+)\.png$/.exec(p)?.[1]).filter(Boolean).sort();
+  const own=all(assets),theirs=all(game).filter(p=>!/^(icons|characters|game\/(notes|score))\//.test(p)&&!own.includes(p)).sort((a,b)=>b.startsWith('stages/')-a.startsWith('stages/')||a.localeCompare(b));
+  const el=$('stPic');el.innerHTML='';el.add(new Option(own.length||theirs.length?'+ Add a picture…':'No pictures yet: upload one',''));
+  for(const [title,list] of [['Your pictures',own],['Game pictures',theirs]]){if(!list.length)continue;const gr=document.createElement('optgroup');gr.label=title;for(const p of list)gr.append(new Option(p,p));el.append(gr);}
+}
+function stDraw(){
+  const s=stNow(),pick=$('stPick');
+  pick.innerHTML='';stageList().forEach((x,i)=>pick.add(new Option(x.name,i,false,i===stAt)));
+  const copy=$('stCopy');copy.innerHTML='';copy.add(new Option('Copy an existing stage…',''));
+  for(const n of namesIn(/^data\/stages\/([^/]+)\.xml$/,true))copy.add(new Option(n,n));
+  $('stBody').hidden=!s;$('stgName').value=s?.name||'';
+  for(const id of ['stDel','stDown','stUse','stgName'])$(id).disabled=!s;
+  if(!s)return;
+  stPictures();
+  $('stZoom').value=s.zoom;$('stCamX').value=s.camX??'';$('stCamY').value=s.camY??'';
+  stLayers();stProps();
+}
+function stLayers(){
+  const s=stNow(),box=$('stLayers');box.innerHTML='';
+  [...s.items].reverse().forEach(o=>{
+    const i=s.items.indexOf(o),row=document.createElement('div');row.className='stRow'+(o===stSel?' on':'');
+    const b=(text,title,fn,off)=>{const e=document.createElement('button');e.textContent=text;e.title=title;e.setAttribute('aria-label',title);e.disabled=!!off;e.onclick=ev=>{ev.stopPropagation();fn();};row.append(e);return e;};
+    const name=b(itemName(o),'Select '+itemName(o),()=>{stSel=o;stLayers();stProps();});name.className='n';
+    const swap=j=>{[s.items[i],s.items[j]]=[s.items[j],s.items[i]];stSave();stLayers();};
+    b('↑','Move in front',()=>swap(i+1),i===s.items.length-1);b('↓','Move behind',()=>swap(i-1),i===0);
+    b('✕','Remove',()=>{s.items.splice(i,1);if(stSel===o)stSel=null;stSave();stLayers();stProps();},CHAR_KINDS[o.kind]&&s.items.filter(x=>x.kind===o.kind).length<2);
+    box.append(row);
+  });
+}
+function stProps(){
+  const box=$('stProps'),o=stSel;box.innerHTML='';
+  if(!o||!stNow().items.includes(o)){box.innerHTML='<p class="dim">Click something in the picture to change it.</p>';return;}
+  const field=(label,input)=>{const l=document.createElement('label');l.className='stField';const t=document.createElement('span');t.textContent=label;l.append(t,input);box.append(l);return input;};
+  const num=(label,key,step=1)=>{const i=document.createElement('input');i.type='number';i.step=step;i.value=o[key];i.dataset.k=key;i.onchange=()=>{o[key]=numOr(i.value,o[key]);if(key==='w'||key==='h')o[key]=Math.max(1,o[key]);i.value=o[key];stSave();};field(label,i);};
+  const h=document.createElement('h4');h.textContent=itemName(o);box.append(h);
+  if(o.kind==='raw'){box.insertAdjacentHTML('beforeend','<p class="dim">The editor cannot change this entry. It is written back to the file as it was.</p>');return;}
+  if(!CHAR_KINDS[o.kind]){const i=document.createElement('input');i.type='text';i.value=o.name;i.onchange=()=>{o.name=i.value.trim()||o.name;stSave();stLayers();};field('Name',i);}
+  num('X','x');num('Y','y');
+  if(CHAR_KINDS[o.kind]){box.insertAdjacentHTML('beforeend','<p class="dim">Shown with the character picked for this state.</p>');return;}
+  if(o.kind==='box'){
+    num('Width','w');num('Height','h');
+    const i=document.createElement('input');i.type='color';i.value=hexOr(o.color,'#333355');i.oninput=()=>{o.color=i.value;stSave();};field('Colour',i);
+  } else {
+    num('Size','scale',.05);
+    const i=document.createElement('input');i.type='checkbox';i.checked=o.flip;i.onchange=()=>{o.flip=i.checked;stSave();};field('Flip',i);
+    const frames_=find(`images/${o.image}.xml`);
+    if(frames_?.length){
+      const sel=document.createElement('select');sel.add(new Option('none (first frame)',''));
+      const now=/<anim\b[^>]*\banim="([^"]*)"/.exec(o.inner)?.[1]||'';
+      const list=[...new Set(frames_.map(f=>f.name.replace(/\d{4}$/,'')))];if(now&&!list.includes(now))list.unshift(now);
+      for(const p of list)sel.add(new Option(p,p,false,p===now));
+      sel.onchange=()=>{o.inner=sel.value?`<anim name="idle" anim="${attr(sel.value)}" fps="24" loop="true"/>`:'';if(sel.value)o.extra.type='loop';else delete o.extra.type;stSave();};
+      field('Animation',sel);
+    }
+  }
+  num('Camera follow (scroll)','scroll',.05);num('Opacity (0 to 1)','alpha',.05);
+  box.insertAdjacentHTML('beforeend','<p class="dim">Scroll 1 moves with the characters. Lower numbers look further away. 0 stays still.</p>');
+}
+function stAdd(o){
+  const s=stNow(),i=s.items.findIndex(x=>CHAR_KINDS[x.kind]);
+  o=cleanItem(o);
+  s.items.splice(i<0?s.items.length:i,0,o);stSel=o;stSave();stLayers();stProps();
+}
+function openSted(){
+  stop();$('sted').hidden=false;stObjs=new WeakMap();
+  if(!stageList().length)addStage(newStage(freeStage('my_stage')));
+  stAt=Math.min(stAt,stageList().length-1);stDraw();
+  cancelAnimationFrame(stRaf);stRaf=requestAnimationFrame(stFrame);$('stClose').focus();
+}
+function closeSted(){cancelAnimationFrame(stRaf);$('sted').hidden=true;snapshot();store();refreshPickers();refresh();}
+const stPoint=e=>{const c=$('stView'),r=c.getBoundingClientRect(),k=c.width/r.width;return {px:(e.clientX-r.left)*k,py:(e.clientY-r.top)*k};};
+const stWorld=p=>({x:(p.px-640)/stView.z+stView.x,y:(p.py-360)/stView.z+stView.y});
+$('stView').onpointerdown=e=>{
+  const s=stNow();if(!s)return;
+  const p=stPoint(e),w=stWorld(p),inside=o=>{const d=stObj(o);if(!d)return false;const b=boundsOf(d);return w.x>=b.x&&w.x<=b.x+b.w&&w.y>=b.y&&w.y<=b.y+b.h;};
+  const hit=stSel&&s.items.includes(stSel)&&e.shiftKey&&inside(stSel)?stSel:[...s.items].reverse().find(inside);
+  stSel=hit||null;stDrag={p,o:hit,x:hit?hit.x:stView.x,y:hit?hit.y:stView.y,moved:false};
+  e.target.setPointerCapture(e.pointerId);e.target.focus();stLayers();stProps();
+};
+$('stView').onpointermove=e=>{
+  if(!stDrag)return;const p=stPoint(e),dx=(p.px-stDrag.p.px)/stView.z,dy=(p.py-stDrag.p.py)/stView.z;
+  if(stDrag.o){if(Math.abs(dx)+Math.abs(dy)>0){stDrag.o.x=Math.round(stDrag.x+dx);stDrag.o.y=Math.round(stDrag.y+dy);stDrag.moved=true;}}
+  else{stView.x=stDrag.x-dx;stView.y=stDrag.y-dy;}
+};
+$('stView').onpointerup=$('stView').onpointercancel=()=>{if(stDrag?.moved){stSave();stProps();}stDrag=null;};
+$('stView').addEventListener('wheel',e=>{e.preventDefault();const p=stPoint(e),a=stWorld(p);stView.z=Math.min(3,Math.max(.1,stView.z*(e.deltaY<0?1.15:1/1.15)));const b=stWorld(p);stView.x+=a.x-b.x;stView.y+=a.y-b.y;},{passive:false});
+$('stView').onkeydown=e=>{
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(!d||!stSel||stSel.kind==='raw')return;e.preventDefault();e.stopPropagation();
+  const k=e.shiftKey?10:1;stSel.x+=d[0]*k;stSel.y+=d[1]*k;stSave();stProps();
+};
+$('stIn').onclick=()=>{stView.z=Math.min(3,stView.z*1.25);};
+$('stOut').onclick=()=>{stView.z=Math.max(.1,stView.z/1.25);};
+$('bSted').onclick=openSted;$('stClose').onclick=closeSted;
+$('stPick').onchange=e=>{stAt=+e.target.value;stSel=null;const s=stNow();stView={x:s.camX??690,y:s.camY??470,z:.5};stDraw();};
+$('stNew').onclick=()=>addStage(newStage(freeStage('my_stage')));
+$('stCopy').onchange=e=>{
+  const n=e.target.value;e.target.value='';if(!n)return;
+  const s=stageFromXml(textOf(`data/stages/${n}.xml`),freeStage(n+'_copy'));
+  if(s)addStage(s);else toast('That stage file could not be read.');
+};
+$('stOpen').onclick=()=>$('stFile').click();
+$('stFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const s=stageFromXml(parseXml(await f.text()),freeStage(cleanName(f.name.replace(/\.xml$/i,''))||'my_stage'));
+  if(s)addStage(s);else toast('That is not a stage .xml file.');
+};
+$('stgName').onchange=e=>{
+  const s=stNow(),old=s.name,name=cleanName(e.target.value);
+  if(!name||name===old){e.target.value=old;return;}
+  s.name='';s.name=freeStage(name);
+  for(const x of project.states)if(x.stage===old)x.stage=s.name;
+  stSave();stDraw();
+};
+$('stDel').onclick=()=>{
+  const s=stNow();if(!confirm(`Delete the stage “${s.name}”?`))return;
+  stageList().splice(stAt,1);for(const x of project.states)if(x.stage===s.name)x.stage='';
+  stAt=0;stSel=null;stSave();stDraw();
+};
+$('stPic').onchange=e=>{
+  const image=e.target.value;e.target.value='';if(!image)return;
+  stAdd({kind:'sprite',name:image.split('/').pop(),image,x:Math.round(stView.x-300),y:Math.round(stView.y-200)});
+};
+$('stBox').onclick=()=>stAdd({kind:'box',name:'box',x:Math.round(stView.x-200),y:Math.round(stView.y-100)});
+$('stUp').onclick=()=>$('stUpFile').click();
+$('stUpFile').onchange=e=>{
+  const files=[...e.target.files];e.target.value='';const s=stNow(),added=[];
+  for(const f of files){
+    const m=/^(.*)\.(png|xml)$/i.exec(f.name);if(!m)continue;
+    const base=cleanName(m[1])||'picture',path=`images/stages/${s.name}/${base}.${m[2].toLowerCase()}`;
+    register(path,f);tx()?.put(f,path);if(/png$/i.test(m[2]))added.push(`stages/${s.name}/${base}`);
+  }
+  atlases.clear();listAssets();stPictures();
+  for(const image of added)stAdd({kind:'sprite',name:image.split('/').pop(),image,x:Math.round(stView.x-300),y:Math.round(stView.y-200)});
+};
+$('stZoom').onchange=e=>{const s=stNow();s.zoom=Math.min(5,Math.max(.1,numOr(e.target.value,s.zoom)));e.target.value=s.zoom;stSave();};
+for(const [id,k] of [['stCamX','camX'],['stCamY','camY']])$(id).onchange=e=>{stNow()[k]=numOr(e.target.value,null);stSave();};
+$('stDown').onclick=()=>{const s=stNow();download(s.name+'.xml',new Blob([stageXml(s)],{type:'text/xml'}));};
+$('stUse').onclick=()=>{
+  const s=stNow();
+  const i=project.states[cur].type==='song'?cur:project.states.findIndex(x=>x.type==='song');
+  if(i<0){toast('Stages are for songs. Add a state with the type “Gameplay (Play State)” first.');return;}
+  closeSted();project.states[i].stage=s.name;if(i!==cur)show(i);else{refreshPickers();refresh();}store();
+  toast(`This song now uses “${s.name}”. In game this applies to your own songs; built-in songs keep their stage.`);
+};
+
+/* ---------- week maker (Story Mode) ---------- */
+let wkAt=0,wkSeq=0;
+const wkNow=()=>weekList()[wkAt];
+const WEEK_CHARS=['bf','dad','gf','mom','parents-christmas','pico','pico-player','senpai','spooky','tankman'];
+const weekIds=()=>{const used=new Set();return weekList().map(w=>{const base='bn-'+(w.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'week');let id=base,n=2;while(used.has(id))id=base+'-'+n++;used.add(id);return id;});};
+const songHas=(song,file)=>assets.has(`songs/${song}/${file}`);
+function chartNames(song){
+  const own=[...assets.keys()].map(p=>p.startsWith(`songs/${song}/charts/`)&&p.slice(`songs/${song}/charts/`.length).replace(/\.json$/,'')).filter(Boolean);
+  return own.length?own:['normal'];
+}
+function weekXml(w,id){
+  const own=w.songs.filter(s=>songHas(s,'song/Inst.ogg'));
+  let diffs=null;
+  if(own.length){diffs=own.map(chartNames).reduce((a,b)=>a.filter(x=>b.includes(x)));if(!diffs.length)diffs=['normal'];const order=['easy','normal','hard'];diffs.sort((a,b)=>order.indexOf(a)-order.indexOf(b));}
+  const lines=[...w.songs.map(s=>`\t<song>${esc(s)}</song>`),...(diffs||[]).map(d=>`\t<difficulty name="${attr(d)}"/>`)];
+  return `<!DOCTYPE codename-engine-week>\n<week name="${attr(w.name)}" chars="${w.chars.map(c=>c||'none').join(',')}" sprite="${w.picture==='auto'?id:w.picture}" bgColor="${w.color.toUpperCase()}">\n${lines.join('\n')}\n</week>\n`;
+}
+function weekTitle(name){
+  const c=document.createElement('canvas'),g=c.getContext('2d'),font='italic 900 64px Impact, "Arial Black", sans-serif';
+  g.font=font;const text=name.toUpperCase();c.width=Math.min(900,Math.ceil(g.measureText(text).width)+40);c.height=90;
+  g.font=font;g.textBaseline='middle';g.textAlign='center';g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#000';g.strokeText(text,c.width/2,47,c.width-24);g.fillStyle='#fff';g.fillText(text,c.width/2,47,c.width-24);
+  return c;
+}
+function wkDraw(){
+  const w=wkNow(),pick=$('wkPick');
+  pick.innerHTML='';weekList().forEach((x,i)=>pick.add(new Option(x.name,i,false,i===wkAt)));
+  $('wkBody').hidden=!w;$('wkDel').disabled=!w;
+  if(!w){return;}
+  $('wkName').value=w.name;$('wkSongs').value=w.songs.join('\n');$('wkColor').value=w.color;$('wkPicture').value=w.picture;
+  const add=$('wkAdd');add.innerHTML='';add.add(new Option('+ Add a song…',''));
+  for(const s of [...new Set([project.song.name,...namesIn(/^songs\/([^/]+)\/song\/Inst\.ogg$/)])].filter(Boolean))add.add(new Option(s,s));
+  const chars=[...new Set([...WEEK_CHARS,...namesIn(/^data\/weeks\/characters\/([^/]+)\.xml$/)])];
+  ['wkDad','wkBf','wkGf'].forEach((id,i)=>fill(id,chars,w.chars[i],'nobody'));
+  wkCheck();
+}
+function wkCheck(){
+  const w=wkNow(),id=weekIds()[wkAt];
+  const known=new Set(namesIn(/^songs\/([^/]+)\/song\/Inst\.ogg$/)),notes=[];
+  if(!w.songs.length)notes.push('Add at least one song. A week with no songs is skipped by the game.');
+  const unknown=w.songs.filter(s=>!known.has(s));
+  if(unknown.length)notes.push(`Not loaded here: ${unknown.join(', ')}. That is fine for songs the game already has (check the spelling). For your own song, add its Inst.ogg with Music.`);
+  $('wkNote').textContent=notes.join(' ');
+  $('wkXml').textContent=weekXml(w,id);
+  const box=$('wkTitle');box.innerHTML='';
+  if(w.picture==='auto')box.append(weekTitle(w.name));else box.textContent=`Uses the game's “${w.picture}” title picture.`;
+}
+function openWeek(){
+  stop();$('wked').hidden=false;
+  if(!weekList().length){weekList().push(validWeeks([{name:'My Week',songs:project.song.name?[project.song.name]:[],chars:['dad','bf','gf']}])[0]);store();}
+  wkAt=Math.min(wkAt,weekList().length-1);wkDraw();$('wkClose').focus();
+}
+$('bWeek').onclick=openWeek;
+$('wkClose').onclick=()=>{$('wked').hidden=true;store();};
+$('wkPick').onchange=e=>{wkAt=+e.target.value;wkDraw();};
+$('wkNew').onclick=()=>{weekList().push(validWeeks([{name:'New Week',chars:['dad','bf','gf']}])[0]);wkAt=weekList().length-1;store();wkDraw();};
+$('wkDel').onclick=()=>{if(!confirm(`Delete the week “${wkNow().name}”?`))return;weekList().splice(wkAt,1);wkAt=0;store();wkDraw();};
+$('wkName').onchange=e=>{wkNow().name=e.target.value.trim()||wkNow().name;store();wkDraw();};
+$('wkSongs').oninput=e=>{wkNow().songs=e.target.value.split('\n').map(cleanSong).filter(Boolean);store();wkCheck();};
+$('wkAdd').onchange=e=>{const s=e.target.value;e.target.value='';if(!s)return;wkNow().songs.push(s);store();wkDraw();};
+['wkDad','wkBf','wkGf'].forEach((id,i)=>$(id).onchange=e=>{wkNow().chars[i]=e.target.value;store();wkCheck();});
+$('wkColor').oninput=e=>{wkNow().color=e.target.value;store();wkCheck();};
+$('wkPicture').onchange=e=>{wkNow().picture=e.target.value;store();wkCheck();};
+for(const el of [$('sted'),$('wked')])el.addEventListener('keydown',e=>{if(e.key==='Escape')(el.id==='sted'?closeSted:()=>$('wkClose').click())();});
 
 /* ---------- tabs and startup ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
