@@ -265,7 +265,7 @@ ul.files .name{flex:1;min-width:0}
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 14 (bop every shader)</small></p>
+    <p><small>Build 15 (bop a whole shader)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -748,6 +748,21 @@ void main() {
 def('Shaders','sh_bopall','bop every shader to strength %V then back to %R over %SEC seconds',[V('V',1),V('R',0),V('SEC',0.3)],'st',(f,l,g)=>{
   if(l==='js')return `R.shaderBopAll(${f.V},${f.R},${f.SEC});`;
   g.bopAll=true;return `bopShaders(${f.V}, ${f.R}, ${f.SEC});`;});
+
+/* bn_fade is "how much is taken away", so strength 1 means bn_fade 0 */
+def('Shaders','sh_bopwhole','bop all of shader %N to strength %V then back to %R over %SEC seconds',[T('N','my_shader'),V('V',1),V('R',0),V('SEC',0.3)],'st',(f,l,g)=>{
+  const x=shader(g,f.N);if(!x)return '';
+  if(l==='js')return `R.shaderBop(${q(x.n)},"bn_fade",1 - (${f.V}),1 - (${f.R}),${f.SEC});`;
+  const t=`bop_${x.n}_whole`;g.helpers.set(t,{vars:[t],code:''});
+  return `if (${x.v} != null) {
+\tif (${t} != null) ${t}.cancel();
+\t${x.v}.bn_fade = 1 - (${f.V});
+\t${t} = FlxTween.num(1 - (${f.V}), 1 - (${f.R}), ${f.SEC}, {ease: FlxEase.quadOut}, function(v) {
+\t\tif (${x.v} != null) ${x.v}.bn_fade = v;
+\t});
+}`;});
+/* the older "every shader" block still loads in saved projects, but is no longer offered */
+CATS.Shaders.items=CATS.Shaders.items.filter(i=>i.type!=='sh_bopall');
 
 /* ---------- code generation ---------- */
 const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=',LT:'<',LTE:'<=',GT:'>',GTE:'>='};
@@ -1927,6 +1942,7 @@ function postFx(where){
   glStage=glStage||glRunner();
   for(let [code,values] of list){
     if(run.fade){code=fadable(code);values={...values,bn_fade:run.fade};}
+    else if(values.bn_fade)code=fadable(code);
     const c=glStage.compile(code);
     if(c.error){if(!run.badShader){run.badShader=true;log('A shader did not compile. Open the Shader editor to see why.');}continue;}
     const out=glStage.run(cv,code,values);
