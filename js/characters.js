@@ -75,6 +75,16 @@ function ceFrame(){
       if(sel&&!show(sel.name)&&keys.length)show(keys[0]);
       if($('cePlay').checked){o.time=time+1/60;const a=o.anims[o.anim];if(a&&!a.loop&&o.time>1.2)o.time=0;}else o.time=0;
       draw(o);
+      /* camera target: midpoint + camx/camy (same as the game) */
+      if($('ceCam')?.checked!==false){
+        const fx=o.x+o.width/2+(c.camx||0),fy=o.y+o.height/2+(c.camy||0);
+        const w=1280,h=720;
+        g.strokeStyle='#38d9ff';g.lineWidth=2/z;g.setLineDash([8/z,6/z]);
+        g.strokeRect(fx-w/2,fy-h/2,w,h);g.setLineDash([]);
+        g.beginPath();g.moveTo(fx-18/z,fy);g.lineTo(fx+18/z,fy);g.moveTo(fx,fy-18/z);g.lineTo(fx,fy+18/z);g.stroke();
+        g.fillStyle='#38d9ff';g.font=`${13/z}px sans-serif`;
+        g.fillText('camera (camx '+Math.round(c.camx||0)+', camy '+Math.round(c.camy||0)+')',fx-w/2+8/z,fy-h/2+16/z);
+      }
     }finally{cx=main;}
   }
   ceRaf=requestAnimationFrame(ceFrame);

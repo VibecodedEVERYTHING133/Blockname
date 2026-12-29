@@ -148,6 +148,9 @@ function character(id,x,y,label,asPlayer){
     }
   } else o=obj('rect',x,y+(label==='girlfriend'?0:200),250,label==='girlfriend'?450:400,{label:`${label}: ${id}`,fill:label==='boyfriend'?'#1f7a8c':label==='dad'?'#6b3fa0':'#8c2f4f'});
   if(img)o._s=+el.getAttribute('scale')||1;
+  /* Codename getCameraPosition() uses these offsets from the character .xml */
+  o.camX=el?(+el.getAttribute('camx')||0):0;
+  o.camY=el?(+el.getAttribute('camy')||0):0;
   const set=key=>{const a=o.anims[key];if(!a)return false;o.anim=key;o.time=0;o.offX=a.ox;o.offY=a.oy;return true;};
   o.playAnim=key=>{if(!set(key))log(o.kind==='rect'?`${label} plays ${key}`:`${label} has no animation "${key}"`);o.hold=key==='idle'?0:.6;};
   o.dance=beat=>{if(o.hold>0)return;set('idle')||set(beat%2?'danceRight':'danceLeft');};
