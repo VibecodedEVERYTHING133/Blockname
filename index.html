@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blockname - block coding for Codename Engine</title>
-<link rel="stylesheet" href="css/style.css?v=21">
+<link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
 <header>
   <h1>Block<span>name</span></h1>
   <button id="bHome" title="Start a new project or try an example">⌂ Home</button>
   <label>Mod name <input type="text" id="modName" size="14"></label>
+  <label title="Codename Engine version">Engine <select id="engVer"><option value="1.0.1">1.0.1</option><option value="1.1.0">1.1.0</option></select></label>
   <span class="sp"></span>
   <button id="bUndo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button id="bRedo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
@@ -227,6 +228,10 @@
       <label class="stField"><span>Zoom</span><input type="number" id="stZoom" step="0.05"></label>
       <label class="stField"><span>Start X</span><input type="number" id="stCamX" placeholder="automatic"></label>
       <label class="stField"><span>Start Y</span><input type="number" id="stCamY" placeholder="automatic"></label>
+      <p><b>Stage script (.hx)</b></p>
+      <p class="dim">Runs as data/stages/Name.hx next to the XML. Optional.</p>
+      <textarea id="stHx" class="codeBox" rows="10" spellcheck="false" placeholder="function create() {}"></textarea>
+      <div class="row"><button id="stDownHx">Download .hx</button></div>
     </section>
   </div>
 </div>
@@ -296,6 +301,10 @@
       <label class="stField"><span>Flip</span><input type="checkbox" id="ce_flip"></label>
       <label class="stField"><span>Drawn as the player</span><input type="checkbox" id="ce_player"></label>
       <p class="dim">To use it, close this and choose it as Player, Opponent or Girlfriend in a Gameplay state, or in a change character block.</p>
+      <p><b>Character script (.hx)</b></p>
+      <p class="dim">Runs as data/characters/Name.hx. Optional.</p>
+      <textarea id="ceHx" class="codeBox" rows="10" spellcheck="false" placeholder="function create() {}"></textarea>
+      <div class="row"><button id="ceDownHx">Download .hx</button></div>
     </section>
   </div>
 </div>
@@ -354,21 +363,21 @@
 <script src="https://unpkg.com/blockly@13.5.1/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@13.5.1/msg/en.js"></script>
 <script src="https://unpkg.com/jszip@3.10.2/dist/jszip.min.js"></script>
-<script src="js/core.js?v=21"></script>
-<script src="js/blocks.js?v=21"></script>
-<script src="js/generate.js?v=21"></script>
-<script src="js/project.js?v=21"></script>
-<script src="js/assets.js?v=21"></script>
-<script src="js/preview.js?v=21"></script>
-<script src="js/pickers.js?v=21"></script>
-<script src="js/timeline.js?v=21"></script>
-<script src="js/tools.js?v=21"></script>
-<script src="js/shaders.js?v=21"></script>
-<script src="js/shaderblocks.js?v=21"></script>
-<script src="js/stages.js?v=21"></script>
-<script src="js/weeks.js?v=21"></script>
-<script src="js/characters.js?v=21"></script>
-<script src="js/check.js?v=21"></script>
-<script src="js/main.js?v=21"></script>
+<script src="js/core.js?v=22"></script>
+<script src="js/blocks.js?v=22"></script>
+<script src="js/generate.js?v=22"></script>
+<script src="js/project.js?v=22"></script>
+<script src="js/assets.js?v=22"></script>
+<script src="js/preview.js?v=22"></script>
+<script src="js/pickers.js?v=22"></script>
+<script src="js/timeline.js?v=22"></script>
+<script src="js/tools.js?v=22"></script>
+<script src="js/shaders.js?v=22"></script>
+<script src="js/shaderblocks.js?v=22"></script>
+<script src="js/stages.js?v=22"></script>
+<script src="js/weeks.js?v=22"></script>
+<script src="js/characters.js?v=22"></script>
+<script src="js/check.js?v=22"></script>
+<script src="js/main.js?v=22"></script>
 </body>
 </html>

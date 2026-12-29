@@ -143,3 +143,6 @@ ul.files .name{flex:1;min-width:0}
 #shBlockBox p{margin:0}
 #shBlocks{flex:1;width:100%;min-height:420px}
 @media (max-width:760px){#shBody.blocks{display:block}#shBlocks{height:70vh;flex:none}}
+
+.codeBox{width:100%;min-height:140px;font:12px/1.45 ui-monospace,monospace;background:#0f1419;color:#d6e2ff;border:1px solid #2a3544;border-radius:8px;padding:8px;resize:vertical}
+#engVer{background:#1a2230;color:#e8eef8;border:1px solid #2a3544;border-radius:6px;padding:4px 6px}
