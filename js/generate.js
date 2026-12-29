@@ -171,7 +171,7 @@ ${all.map(x=>`\tif (${x} != null) ${x}.bn_fade = v;\n`).join('')}}`});
   for(const s of g.sprites.keys())decl.push(`${hx?'var':'let'} ${s};`);
   const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep',measureHit:'curMeasure',onPlayerHit:'event',onDadHit:'event',onPlayerMiss:'event',onCameraMove:'event'};
   const fns=CALLBACKS.filter(k=>events[k]).map(k=>`function ${k}(${sig[k]||''}) {\n${indent(events[k].join(''))}}`);
-  const head=hx?[`// ${st.name}.hx  (made with Blockname)`,...[...g.imports].map(i=>`import ${i};`)].join('\n'):'"use strict";';
+  const eng=(typeof engineVer==='function'?engineVer():'1.0.1');const head=hx?[`// ${st.name}.hx  (made with Blockname · Codename ${eng})`,...[...g.imports].map(i=>`import ${i};`)].join('\n'):'"use strict";';
   let code=[head,decl.join('\n'),...funcs,...fns].filter(Boolean).join('\n\n')+'\n';
   if(!hx){
     const watch=[...ws.getVariableMap().getAllVariables().map(v=>[v.getName(),ident(v.getName(),'v_')]),...[...g.lists].map(x=>['list '+x.slice(2),x])];
