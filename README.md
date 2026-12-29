@@ -16,6 +16,7 @@ Open it at https://vibecodedeverything133.github.io/Blockname/
 | `js/preview.js`, `js/pickers.js` | The preview and the pretend Play State |
 | `js/timeline.js`, `js/tools.js` | Song timeline, full screen, block search |
 | `js/shaders.js`, `js/stages.js`, `js/characters.js`, `js/weeks.js` | The editors |
+| `js/shaderblocks.js` | Blocks for building shaders |
 | `js/check.js` | Check my mod |
 | `js/core.js`, `js/main.js` | Start of the page |
 

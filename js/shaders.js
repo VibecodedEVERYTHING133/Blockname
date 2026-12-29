@@ -67,6 +67,24 @@ Object.assign(FX,{
   strobe:['Party lights',2,[P01('strength',.35),P01('speed',4,.5,12)],n=>`{\n\t\tfloat t = iTime * ${n.speed};\n\t\tvec3 light = 0.5 + 0.5 * cos(floor(t) * 2.4 + vec3(0.0, 4.19, 2.09));\n\t\tcolor.rgb += light * (1.0 - fract(t)) * ${n.strength};\n\t}`,true]
 });
 
+/* the block workspace of the shader editor, made the first time it is needed */
+let shWs=null,shLoading=false;
+function showShBlocks(){
+  if($('shed').hidden)return;
+  if(!shWs){
+    shWs=Blockly.inject('shBlocks',{media:'https://unpkg.com/blockly@13.5.1/media/',toolbox:SH_TOOLBOX,theme,renderer:'zelos',zoom:{controls:true,wheel:true,startScale:.6},trashcan:true,move:{scrollbars:true,drag:true,wheel:false}});
+    shWs.addChangeListener(e=>{const sh=shNow();if(shLoading||e.isUiEvent||sh?.mode!=='blocks'||shWs.shader!==sh)return;saveShBlocks(sh);store();codeSliders();});
+  }
+  const sh=shNow();shWs.shader=null;shLoading=true;Blockly.Events.disable();
+  try{shWs.clear();Blockly.serialization.workspaces.load(sh.blocks||{},shWs);}
+  catch(err){toast('Some blocks in this shader could not be loaded.');}
+  finally{Blockly.Events.enable();shLoading=false;}
+  shWs.getToolbox()?.clearSelection();Blockly.hideChaff();
+  shWs.clearUndo();Blockly.svgResize(shWs);shWs.scrollCenter();
+  shWs.shader=sh;sh.code=glslFrom(shWs);
+}
+function saveShBlocks(sh){sh.blocks=Blockly.serialization.workspaces.save(shWs);sh.code=glslFrom(shWs);}
+
 /* one slider name per effect setting: wave_strength, then wave2_strength for a second wave */
 function layerNames(layers){
   const seen={};return layers.map(x=>{const n=seen[x.fx]=(seen[x.fx]||0)+1;return Object.fromEntries(FX[x.fx][2].map(p=>[p.name,`${x.fx}${n>1?n:''}_${p.name}`]));});
@@ -77,8 +95,8 @@ function build(layers){
   const vars=layers.flatMap((x,i)=>FX[x.fx][2].map(p=>`uniform float ${names[i][p.name]}; // ${p.min} ${p.max} ${x.v[p.name]??p.def}\n`)).join('');
   return `#pragma header\n\n${layers.some(x=>FX[x.fx][4])?'uniform float iTime;\n':''}${vars}\nvoid main() {\n\tvec2 uv = getCamPos(openfl_TextureCoordv);\n${part(0)}\tvec4 color = textureCam(bitmap, uv);\n${after}${part(1)}${part(2)}\tgl_FragColor = color;\n}\n`;
 }
-const shCode=sh=>sh.mode==='code'?sh.code:build(sh.layers);
-const shValue=(sh,u)=>sh.mode==='code'&&Number.isFinite(sh.values?.[u.name])?sh.values[u.name]:u.def;
+const shCode=sh=>sh.mode==='stack'?build(sh.layers):sh.code; /* block shaders keep their generated code here */
+const shValue=(sh,u)=>sh.mode!=='stack'&&Number.isFinite(sh.values?.[u.name])?sh.values[u.name]:u.def;
 const mkLayer=(fx,v={})=>({fx,v:{...Object.fromEntries(FX[fx][2].map(p=>[p.name,p.def])),...v}});
 const CODE_START=`#pragma header
 
@@ -113,6 +131,7 @@ function validShaders(list){
     let name=shName(x?.name)||'my_shader',n=2;const base=name;while(names.has(name))name=base+n++;names.add(name);
     const values=Object.fromEntries(Object.entries(x?.values||{}).filter(([,v])=>Number.isFinite(v)));
     if(x?.mode==='code')return {name,mode:'code',code:String(x.code||''),layers:[],values};
+    if(x?.mode==='blocks')return {name,mode:'blocks',code:String(x.code||''),blocks:x.blocks&&typeof x.blocks==='object'?x.blocks:{},layers:[],values};
     return {name,mode:'stack',code:'',values,layers:(x?.layers||[]).filter(l=>Object.hasOwn(FX,l?.fx)).map(l=>mkLayer(l.fx,Object.fromEntries(Object.entries(l.v||{}).filter(([k,v])=>FX[l.fx][2].some(p=>p.name===k)&&Number.isFinite(v)))))};
   });
 }
@@ -135,8 +154,8 @@ function slider(box,label,p,value,set){
 }
 let sliderKey='';
 function codeSliders(){
-  const sh=shNow(),box=$('shSliders');if(!sh||sh.mode!=='code'){box.innerHTML='';sliderKey='';return;}
-  const list=uniforms(sh.code),key=shAt+JSON.stringify(list);if(key===sliderKey)return;sliderKey=key;box.innerHTML='';
+  const sh=shNow(),box=$('shSliders');if(!sh||sh.mode==='stack'){box.innerHTML='';sliderKey='';return;}
+  const list=uniforms(sh.code).filter(u=>u.name!=='iTime'),key=shAt+JSON.stringify(list);if(key===sliderKey)return;sliderKey=key;box.innerHTML='';
   for(const u of list)slider(box,u.name,u,shValue(sh,u),v=>sh.values[u.name]=v);
 }
 function layerCards(){
@@ -160,6 +179,8 @@ function shDraw(){
   if(!sh)return;
   $('shStack').hidden=sh.mode!=='stack';$('shCodeBox').hidden=sh.mode!=='code';
   if(sh.mode==='code')$('shCode').value=sh.code;
+  $('shBlockBox').hidden=sh.mode!=='blocks';$('shBody').classList.toggle('blocks',sh.mode==='blocks');
+  if(sh.mode==='blocks')showShBlocks();
   sliderKey='';layerCards();codeSliders();
 }
 function shFrame(now){
@@ -178,14 +199,15 @@ function openShed(){stop();$('shed').hidden=false;if(!shList().length)addShaderT
 function closeShed(){cancelAnimationFrame(shRaf);$('shed').hidden=true;snapshot();refresh();}
 $('bShed').onclick=openShed;
 $('shClose').onclick=closeShed;
-$('shed').addEventListener('keydown',e=>{if(e.key==='Escape')closeShed();});
-for(const [k,[label]] of Object.entries(TEMPLATES))$('shNew').add(new Option(label,k));
+$('shed').addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.target.closest?.('#shBlocks'))closeShed();});
 ['Move the picture','Blur, glow and edges','Colour and style'].forEach((title,stage)=>{
   const group=document.createElement('optgroup');group.label=title;
   for(const [k,v] of Object.entries(FX))if(v[1]===stage)group.append(new Option(v[0],k));
   $('shAdd').append(group);
 });
 $('shNew').onchange=e=>{
+  const bs=BLOCK_STARTS[e.target.value];
+  if(bs){e.target.value='';addShaderTo({name:freeName(bs[1]),mode:'blocks',code:'',blocks:bs[2](),values:{},layers:[]});return;}
   const t=TEMPLATES[e.target.value];e.target.value='';if(!t)return;
   addShaderTo({name:freeName(t[1]),mode:t[2]?'stack':'code',code:t[2]?'':CODE_START,values:{},layers:t[2]?t[2]():[]});
 };
@@ -204,6 +226,10 @@ $('shAdd').onchange=e=>{const k=e.target.value;e.target.value='';if(!k)return;sh
 $('shToCode').onclick=()=>{
   if(!confirm('Turn this into code? You can then edit anything, but the effect list cannot be brought back.'))return;
   const sh=shNow();sh.code=build(sh.layers);sh.mode='code';sh.layers=[];sh.values={};store();shDraw();
+};
+$('shBlocksToCode').onclick=()=>{
+  if(!confirm('Turn this into code? You can then edit anything, but the blocks cannot be brought back.'))return;
+  const sh=shNow();sh.mode='code';delete sh.blocks;store();shDraw();
 };
 $('shCode').oninput=e=>{shNow().code=e.target.value;store();codeSliders();};
 $('shCode').onkeydown=e=>{if(e.key!=='Tab'||e.shiftKey)return;e.preventDefault();e.target.setRangeText('\t',e.target.selectionStart,e.target.selectionEnd,'end');e.target.dispatchEvent(new Event('input'));};

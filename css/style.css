@@ -136,3 +136,10 @@ ul.files .name{flex:1;min-width:0}
 #editors button,#tabs button,#tabs select,#tabs input[type=text]{padding-top:4px;padding-bottom:4px}
 #editors .sp{flex:1}
 #editors .group{font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-right:4px}
+
+#shBlockBox[hidden]{display:none}
+#shBody.blocks{grid-template-columns:minmax(0,1fr) minmax(300px,34%)}
+#shBlockBox{display:flex;flex-direction:column;height:100%;gap:8px;align-items:flex-start}
+#shBlockBox p{margin:0}
+#shBlocks{flex:1;width:100%;min-height:420px}
+@media (max-width:760px){#shBody.blocks{display:block}#shBlocks{height:70vh;flex:none}}

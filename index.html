@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blockname - block coding for Codename Engine</title>
-<link rel="stylesheet" href="css/style.css?v=19">
+<link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
 <header>
@@ -172,7 +172,7 @@
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 19 (tidier, faster)</small></p>
+    <p><small>Build 20 (shader blocks)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -323,6 +323,11 @@
         <div id="shLayers"></div>
         <button id="shToCode" title="Keep going by writing GLSL">Edit as code</button>
       </div>
+      <div id="shBlockBox" hidden>
+        <p>Put blocks inside <b>for every pixel on screen</b>. Move blocks bend the picture, colour blocks paint it.</p>
+        <div id="shBlocks"></div>
+        <button id="shBlocksToCode" title="Keep going by writing GLSL">Edit as code</button>
+      </div>
       <div id="shCodeBox">
         <p>A line like <code>uniform float power; // 0 1 0.5</code> makes a slider (lowest, highest, start). <code>uniform float iTime;</code> counts seconds. Read the screen with <code>textureCam(bitmap, uv)</code>.</p>
         <textarea id="shCode" spellcheck="false" aria-label="Shader code"></textarea>
@@ -349,20 +354,21 @@
 <script src="https://unpkg.com/blockly@13.5.1/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@13.5.1/msg/en.js"></script>
 <script src="https://unpkg.com/jszip@3.10.2/dist/jszip.min.js"></script>
-<script src="js/core.js?v=19"></script>
-<script src="js/blocks.js?v=19"></script>
-<script src="js/generate.js?v=19"></script>
-<script src="js/project.js?v=19"></script>
-<script src="js/assets.js?v=19"></script>
-<script src="js/preview.js?v=19"></script>
-<script src="js/pickers.js?v=19"></script>
-<script src="js/timeline.js?v=19"></script>
-<script src="js/tools.js?v=19"></script>
-<script src="js/shaders.js?v=19"></script>
-<script src="js/stages.js?v=19"></script>
-<script src="js/weeks.js?v=19"></script>
-<script src="js/characters.js?v=19"></script>
-<script src="js/check.js?v=19"></script>
-<script src="js/main.js?v=19"></script>
+<script src="js/core.js?v=20"></script>
+<script src="js/blocks.js?v=20"></script>
+<script src="js/generate.js?v=20"></script>
+<script src="js/project.js?v=20"></script>
+<script src="js/assets.js?v=20"></script>
+<script src="js/preview.js?v=20"></script>
+<script src="js/pickers.js?v=20"></script>
+<script src="js/timeline.js?v=20"></script>
+<script src="js/tools.js?v=20"></script>
+<script src="js/shaders.js?v=20"></script>
+<script src="js/shaderblocks.js?v=20"></script>
+<script src="js/stages.js?v=20"></script>
+<script src="js/weeks.js?v=20"></script>
+<script src="js/characters.js?v=20"></script>
+<script src="js/check.js?v=20"></script>
+<script src="js/main.js?v=20"></script>
 </body>
 </html>
