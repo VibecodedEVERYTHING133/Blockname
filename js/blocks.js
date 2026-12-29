@@ -519,7 +519,6 @@ def('Control','ct_count','count down %SEC seconds on text %S at x %X y %Y , then
 \t}, total);
 }`});
   return `${x} = new FunkinText(${f.X}, ${f.Y}, 0, "", 96);\n${x}.scrollFactor.set(0, 0);${hud?`\n${x}.cameras = [camHUD];`:''}\nadd(${x});\ncountDown(${x}, ${f.SEC}, function() {\n${f.DO}});`;});
-
 def('FoxLite','fox_init','initialize FoxLite (once)',[],'st',(f,l,g)=>{if(l==='js')return '/* FoxLite */';g.imports.add('foxlite.renderer.FoxRenderer');g.imports.add('foxlite.loaders.FoxLoaderUtil');return 'FoxRenderer.initLibs();\nFoxLoaderUtil.initPathClass(Paths);';});
 def('FoxLite','fox_scene','create FoxLite scene as %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return '';g.imports.add('foxlite.FoxScene');return `${s} = new FoxScene(FlxG.width, FlxG.height);\n${s}.zoomFactor = 0;\n${s}.scrollFactor.set(0, 0);\nadd(${s});`;});
 def('FoxLite','fox_cam','add FPS camera to scene %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return '';g.imports.add('foxlite.extras.FoxFPSCamera');return `var foxCam = new FoxFPSCamera();\nfoxCam.bgColor = 0xFF222222;\n${s}.foxCameras.push(foxCam);`;});
