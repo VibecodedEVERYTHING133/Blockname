@@ -1,0 +1,158 @@
+name: patch-project-fox
+on:
+  push:
+    paths: [".github/workflows/patch-project-fox.yml"]
+  workflow_dispatch:
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch project.js and blocks.js
+        run: |
+          python3 << 'PY'
+          from pathlib import Path
+
+          # --- project.js ---
+          p = Path("js/project.js")
+          t = p.read_text()
+
+          if "const engineVer=" not in t:
+              t = t.replace(
+                  '"use strict";\n/* ---------- workspace ---------- */',
+                  '"use strict";\n/* engine version (1.0.1 vs 1.1.0) */\nconst engineVer=()=>project?.engine===\'1.1.0\'?\'1.1.0\':\'1.0.1\';\nfunction syncEngine(){if($(\'engVer\'))$(\'engVer\').value=engineVer();}\n/* ---------- workspace ---------- */',
+                  1,
+              )
+              print("engineVer")
+
+          if "function buildToolbox" not in t:
+              old = """const toolbox={kind:'categoryToolbox',contents:[
+  custom('Events',CATS.Events.c),
+  custom('Control',CATS.Control.c,[bl('controls_if'),bl('controls_if',{extraState:{hasElse:true}}),bl('controls_repeat_ext',{inputs:{TIMES:num(5)}})]),
+  custom('Sprites',CATS.Sprites.c),custom('Motion',CATS.Motion.c),custom('Camera',CATS.Camera.c),{...custom('PlayState',CATS.PlayState.c),name:'Play State'},custom('Text',CATS.Text.c),custom('Shaders',CATS.Shaders.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),custom('Video',CATS.Video.c),
+  custom('Game',CATS.Game.c),custom('Sensing',CATS.Sensing.c),
+  {kind:'category',name:'Operators',colour:'#3d9a3d',contents:[bl('math_number'),bl('math_arithmetic',{inputs:{A:num(1),B:num(1)}}),bl('math_random_int',{inputs:{FROM:num(1),TO:num(10)}}),bl('math_modulo'),bl('math_round'),bl('logic_compare'),bl('logic_operation'),bl('logic_negate'),bl('logic_boolean'),...CATS.Chance.items,bl('text'),bl('text_join')]},
+  {kind:'category',name:'Variables',colour:'#e06a2c',custom:'VARIABLE'},
+  custom('Lists',CATS.Lists.c),
+  {kind:'category',name:'My Blocks',colour:'#e0506e',custom:'PROCEDURE'},
+  custom('Advanced',CATS.Advanced.c)
+]};"""
+              new = """function buildToolbox(){
+  const contents=[
+    custom('Events',CATS.Events.c),
+    custom('Control',CATS.Control.c,[bl('controls_if'),bl('controls_if',{extraState:{hasElse:true}}),bl('controls_repeat_ext',{inputs:{TIMES:num(5)}})]),
+    custom('Sprites',CATS.Sprites.c),custom('Motion',CATS.Motion.c),custom('Camera',CATS.Camera.c),{...custom('PlayState',CATS.PlayState.c),name:'Play State'},custom('Text',CATS.Text.c),custom('Shaders',CATS.Shaders.c),custom('Effects',CATS.Effects.c),custom('Sound',CATS.Sound.c),custom('Video',CATS.Video.c),
+    custom('Game',CATS.Game.c),custom('Sensing',CATS.Sensing.c),
+    {kind:'category',name:'Operators',colour:'#3d9a3d',contents:[bl('math_number'),bl('math_arithmetic',{inputs:{A:num(1),B:num(1)}}),bl('math_random_int',{inputs:{FROM:num(1),TO:num(10)}}),bl('math_modulo'),bl('math_round'),bl('logic_compare'),bl('logic_operation'),bl('logic_negate'),bl('logic_boolean'),...CATS.Chance.items,bl('text'),bl('text_join')]},
+    {kind:'category',name:'Variables',colour:'#e06a2c',custom:'VARIABLE'},
+    custom('Lists',CATS.Lists.c),
+    {kind:'category',name:'My Blocks',colour:'#e0506e',custom:'PROCEDURE'},
+    custom('Advanced',CATS.Advanced.c)
+  ];
+  if(typeof engineVer==='function'&&engineVer()==='1.1.0'&&CATS.FoxLite)contents.push(custom('FoxLite',CATS.FoxLite.c));
+  return {kind:'categoryToolbox',contents};
+}
+const toolbox=buildToolbox();
+function rebuildToolbox(){try{ws.updateToolbox(buildToolbox());}catch(e){console.warn(e);}}"""
+              if old not in t:
+                  raise SystemExit('toolbox missing')
+              t = t.replace(old, new, 1)
+              print('toolbox')
+
+          if "engine:['1.0.1'" not in t:
+              old = "return {shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),"
+              new = "return {engine:['1.0.1','1.1.0'].includes(p.engine)?p.engine:'1.0.1',shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),"
+              if old not in t: raise SystemExit('valid missing')
+              t = t.replace(old, new, 1)
+              print('valid engine')
+
+          if "stage.script" not in t:
+              old = "for(const stage of project.stages||[])root.file(`data/stages/${stage.name}.xml`,stageXml(stage));\n  for(const c of project.chars||[])root.file(`data/characters/${c.name}.xml`,charXml(c));"
+              new = """for(const stage of project.stages||[]){
+    root.file(`data/stages/${stage.name}.xml`,stageXml(stage));
+    if((stage.script||'').trim())root.file(`data/stages/${stage.name}.hx`,stage.script.trim()+(stage.script.endsWith('\\n')?'':'\\n'));
+  }
+  for(const c of project.chars||[]){
+    root.file(`data/characters/${c.name}.xml`,charXml(c));
+    if((c.script||'').trim())root.file(`data/characters/${c.name}.hx`,c.script.trim()+(c.script.endsWith('\\n')?'':'\\n'));
+  }"""
+              if old not in t: raise SystemExit('buildZip missing')
+              t = t.replace(old, new, 1)
+              print('buildZip hx')
+
+          if "syncEngine()" not in t:
+              old = "project=p;$('banner').hidden=!isExample;$('home').hidden=true;show(0);}"
+              new = "project=p;$('banner').hidden=!isExample;$('home').hidden=true;syncEngine();try{rebuildToolbox();}catch(_){}show(0);}"
+              if old in t:
+                  t = t.replace(old, new, 1)
+                  print('use sync')
+
+          if "$('engVer')" not in t or "addEventListener('change'" not in t[t.find("engVer") if "engVer" in t else 0:]:
+              t += "\n$('engVer')?.addEventListener('change',e=>{if(!project)return;project.engine=e.target.value==='1.1.0'?'1.1.0':'1.0.1';store();refresh();try{rebuildToolbox();}catch(_){}});\n"
+              print('engVer listener')
+
+          p.write_text(t)
+
+          # --- blocks.js FoxLite ---
+          b = Path("js/blocks.js")
+          bt = b.read_text()
+          if "cat('FoxLite'" not in bt:
+              old = "cat('Chance','#3d9a3d');"
+              if old not in bt: raise SystemExit('cats missing')
+              bt = bt.replace(old, old + "\ncat('FoxLite','#ff7a18');", 1)
+              bt += r'''
+/* ---------- FoxLite (Codename 1.1.0+ 3D) ---------- */
+def('FoxLite','fox_init','initialize FoxLite (once)',[],'st',(f,l,g)=>{
+  if(l==='js')return '/* FoxLite: requires Codename 1.1.0+ */';
+  g.fox=true;g.imports.add('foxlite.renderer.FoxRenderer');g.imports.add('foxlite.loaders.FoxLoaderUtil');
+  return 'FoxRenderer.initLibs();\nFoxLoaderUtil.initPathClass(Paths);';
+});
+def('FoxLite','fox_scene','create FoxLite scene as %S',[T('S','foxScene')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true);
+  if(l==='js')return `/* FoxLite scene ${f.S} */`;
+  g.fox=true;g.imports.add('foxlite.FoxScene');
+  return `${s} = new FoxScene(FlxG.width, FlxG.height);\n${s}.zoomFactor = 0;\n${s}.scrollFactor.set(0, 0);\nadd(${s});`;
+});
+def('FoxLite','fox_cam','add FPS camera to scene %S (WASD + drag)',[T('S','foxScene')],'st',(f,l,g)=>{
+  const s=g.spr(f.S);
+  if(l==='js')return '/* FoxLite camera */';
+  g.fox=true;g.imports.add('foxlite.extras.FoxFPSCamera');
+  return `var foxCam = new FoxFPSCamera();\nfoxCam.bgColor = 0xFF222222;\n${s}.foxCameras.push(foxCam);`;
+});
+def('FoxLite','fox_obj','load OBJ %P into model %S',[T('P','models/mesh.obj'),T('S','model')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true);
+  if(l==='js')return `/* FoxLite OBJ ${f.P} */`;
+  g.fox=true;g.imports.add('foxlite.FoxModel');
+  return `${s} = new FoxModel();\n${s}.loadOBJ(${q(f.P)});`;
+});
+def('FoxLite','fox_gltf','load GLTF %P into %S',[T('P','models/mesh.gltf'),T('S','model')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true);
+  if(l==='js')return `/* FoxLite GLTF ${f.P} */`;
+  g.fox=true;g.imports.add('foxlite.loaders.FoxGLTFLoader');
+  return `var _gltf = FoxGLTFLoader.load(${q(f.P)});\n${s} = _gltf.scenes[0];`;
+});
+def('FoxLite','fox_add','add model %M to scene %S',[T('M','model'),T('S','foxScene')],'st',(f,l,g)=>{
+  const m=g.spr(f.M),s=g.spr(f.S);
+  if(l==='js')return '/* FoxLite add model */';
+  return `${s}.add(${m});`;
+});
+def('FoxLite','fox_destroy','destroy FoxLite scene %S',[T('S','foxScene')],'st',(f,l,g)=>{
+  const s=g.spr(f.S);
+  if(l==='js')return '/* FoxLite destroy */';
+  return `${s}?.destroy();`;
+});
+'''
+              b.write_text(bt)
+              print('FoxLite blocks')
+          else:
+              print('FoxLite already')
+
+          print('DONE')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add js/project.js js/blocks.js
+          git commit -m "Engine 1.1.0 mode, FoxLite blocks, export stage/char .hx" || exit 0
+          git push
