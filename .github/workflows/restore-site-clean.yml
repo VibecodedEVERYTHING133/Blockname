@@ -1,0 +1,87 @@
+name: restore-site-clean
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/restore-site-clean.yml'
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore from a01f74f and apply safe camera patches
+        run: |
+          git show a01f74f:js/preview.js > js/preview.js
+          git show a01f74f:js/pickers.js > js/pickers.js
+          git show a01f74f:js/characters.js > js/characters.js
+          git show a01f74f:index.html > index.html
+          python3 << 'EOF'
+          from pathlib import Path
+
+          p = Path('js/preview.js')
+          t = p.read_text()
+          old = "  if(img)o._s=+el.getAttribute('scale')||1;\n  const set=key=>{const a=o.anims[key];if(!a)return false;o.anim=key;o.time=0;o.offX=a.ox;o.offY=a.oy;return true;};"
+          new = "  if(img)o._s=+el.getAttribute('scale')||1;\n  o.camX=(el&&(+el.getAttribute('camx')||0))||0;\n  o.camY=(el&&(+el.getAttribute('camy')||0))||0;\n  const set=key=>{const a=o.anims[key];if(!a)return false;o.anim=key;o.time=0;o.offX=a.ox;o.offY=a.oy;return true;};"
+          if old in t:
+              p.write_text(t.replace(old, new, 1))
+              print('preview patched')
+          else:
+              print('preview skip', 'camX' in t)
+
+          p = Path('js/pickers.js')
+          t = p.read_text()
+          old = "centre:o=>({x:o.x+o.width/2,y:o.y+o.height/2}),"
+          new = "centre:o=>o?({x:o.x+o.width/2+(o.camX||0),y:o.y+o.height/2+(o.camY||0)}):({x:0,y:0}),"
+          if old in t:
+              p.write_text(t.replace(old, new, 1))
+              print('pickers patched')
+          else:
+              print('pickers skip', 'camX||0' in t)
+
+          p = Path('js/characters.js')
+          t = p.read_text()
+          needle = "      draw(o);\n    }finally{cx=main;}"
+          insert = """      draw(o);
+      const camEl=$('ceCam');
+      if(camEl && camEl.checked){
+        const fx=o.x+o.width/2+(c.camx||0),fy=o.y+o.height/2+(c.camy||0);
+        const w=1280,h=720;
+        g.strokeStyle='#38d9ff';g.lineWidth=2/z;g.setLineDash([8/z,6/z]);
+        g.strokeRect(fx-w/2,fy-h/2,w,h);g.setLineDash([]);
+        g.beginPath();g.moveTo(fx-18/z,fy);g.lineTo(fx+18/z,fy);g.moveTo(fx,fy-18/z);g.lineTo(fx,fy+18/z);g.stroke();
+        g.fillStyle='#38d9ff';g.font=`${13/z}px sans-serif`;
+        g.fillText('camera (camx '+Math.round(c.camx||0)+', camy '+Math.round(c.camy||0)+')',fx-w/2+8/z,fy-h/2+16/z);
+      }
+    }finally{cx=main;}"""
+          if 'camera (camx' in t:
+              print('characters already ok')
+          elif needle in t:
+              p.write_text(t.replace(needle, insert, 1))
+              print('characters patched')
+          else:
+              print('characters pattern missing')
+
+          p = Path('index.html')
+          t = p.read_text()
+          if 'id="ceCam"' not in t:
+              old = '<label><input type="checkbox" id="ceGhost" checked> Show idle ghost</label></div>'
+              new = '<label><input type="checkbox" id="ceGhost" checked> Show idle ghost</label><label><input type="checkbox" id="ceCam" checked> Show camera</label></div>'
+              if old in t:
+                  t = t.replace(old, new, 1)
+                  print('index checkbox')
+          t = t.replace('?v=19', '?v=22').replace('?v=20', '?v=22').replace('?v=21', '?v=22')
+          p.write_text(t)
+          print('index cache bump')
+          EOF
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add js/preview.js js/pickers.js js/characters.js index.html
+          git status
+          git commit -m 'Restore site from good build with safe camera fixes' || exit 0
+          git push
