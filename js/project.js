@@ -310,8 +310,15 @@ $('fOpen').onchange=async e=>{
   }
   catch(err){alert('Could not open that file: '+err.message);}
 };
-$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').textContent);$('bCopy').textContent='Copied';}catch(e){$('bCopy').textContent='Select the code to copy';}setTimeout(()=>$('bCopy').textContent='Copy code',1500);};
-$('bHx').onclick=()=>download(fileName(project.states[cur])+'.hx',new Blob([$('code').textContent]));
+$('bCopy').onclick=async()=>{try{snapshot();const s=project.states[cur];const out=generate(ws,{...s,name:fileName(s)},'hx');await navigator.clipboard.writeText(out.code);$('bCopy').textContent='Copied';}catch(e){$('bCopy').textContent='Select the code to copy';}setTimeout(()=>$('bCopy').textContent='Copy code',1500);};
+function downloadStateHx(){
+  snapshot();
+  const s=project.states[cur];
+  const out=generate(ws,{...s,name:fileName(s)},'hx');
+  download(fileName(s)+'.hx',new Blob([out.code],{type:'text/plain'}));
+}
+$('bHx').onclick=downloadStateHx;
+if($('bStateHx'))$('bStateHx').onclick=downloadStateHx;
 
 async function buildZip(){
   snapshot();
