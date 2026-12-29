@@ -105,6 +105,8 @@ function generate(ws,st,lang,mark){
     return d.gen(f,lang,g);
   }
   if(g.camLock&&hx){(events.onCameraMove=events.onCameraMove||[]).push('if (camLock) event.cancel();\n');}
+  /* the lean is added to wherever the game wants the camera: this works on engine 1.0.1 and newer */
+  if(g.camLean&&hx){(events.onCameraMove=events.onCameraMove||[]).push('event.position.x += leanX;\nevent.position.y += leanY;\n');}
   if(loose)g.warn(`${loose} block stack(s) are not under an Events block, so they never run.`,looseAt);
   g.block=null;
   for(const [id,name] of g.sprites)if(!g.made.has(id))g.warn(`Sprite “${name}” is used but this state never creates it.`,g.used.get(id));
@@ -161,6 +163,7 @@ ${all.map(x=>`\tif (${x} != null) ${x}.bn_fade = v;\n`).join('')}}`});
   if(g.dialogue)(events.update=events.update||[]).unshift(hx?'updateDialogue();\n':'R.dialogueTick();\n');
   const decl=[];
   if(g.camLock&&hx)decl.push('var camLock = false;');
+  if(g.camLean&&hx)decl.push('var leanX = 0;','var leanY = 0;');
   if(st.type==='substate'&&hx)decl.push('var subCam;');
   for(const h of g.helpers.values()){for(const v of h.vars)decl.push(`var ${v};`);if(h.code)funcs.push(h.code);}
   for(const x of g.lists)decl.push(`${hx?'var':'let'} ${x} = [];`);
