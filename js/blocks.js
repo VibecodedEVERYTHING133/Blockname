@@ -540,3 +540,27 @@ def('FoxLite','fox_ambient','set scene %S ambient light color %COL',[T('S','foxS
 def('FoxLite','fox_anim','play animation %A on GLTF %G scene %I',[T('A','Walk'),T('G','gltf'),N('I',0)],'st',(f,l,g)=>{const gtf=g.spr(f.G),i=Math.max(0,Math.round(+f.I||0));return l==='js'?'':`var foxAnim = ${gtf}.scenes[${i}].animation;\nif (foxAnim != null) foxAnim.play(${q(f.A)});`;});
 def('FoxLite','fox_destroy','destroy FoxLite scene %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`if (${s} != null) ${s}.destroy();`;});
 def('FoxLite','fox_metrics','show FoxLite render metrics',[],'st',(f,l,g)=>{if(l==='js')return '';g.imports.add('foxlite.extras.FoxRenderMetrics');return 'add(new FoxRenderMetrics());';});
+
+def('FoxLite','fox_sky','add panorama sky as %S to scene %SCENE',[T('S','sky'),T('SCENE','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S,true),sc=g.spr(f.SCENE);if(l==='js')return '';g.imports.add('foxlite.sky.FoxPanoramaSky');return `${s} = new FoxPanoramaSky();\n${sc}.add(${s});`;});
+def('FoxLite','fox_sky_offset','set sky %S offset x %X y %Y',[T('S','sky'),V('X',0),V('Y',0)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.offset.set(${f.X}, ${f.Y});`;});
+def('FoxLite','fox_pic','2D picture %S from image %I pixel size %PX in scene %SCENE',[T('S','plane'),T('I','menus/menuBG'),V('PX',0.01),T('SCENE','foxScene')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true),sc=g.spr(f.SCENE);
+  if(l==='js')return '';
+  g.imports.add('foxlite.flixel.FoxFlxSprite');
+  const base=g.spr(f.S+'_2d',true);
+  return `${base} = new FunkinSprite().loadGraphic(Paths.image(${q(f.I)}));\n${s} = new FoxFlxSprite(${base}, null, ${f.PX});\n${sc}.add(${s});`;
+});
+def('FoxLite','fox_pic_from','make 2D plane %S from sprite %SRC pixel size %PX in scene %SCENE',[T('S','plane'),T('SRC','logo'),V('PX',0.01),T('SCENE','foxScene')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true),src=g.spr(f.SRC),sc=g.spr(f.SCENE);
+  if(l==='js')return '';
+  g.imports.add('foxlite.flixel.FoxFlxSprite');
+  return `${s} = new FoxFlxSprite(${src}, null, ${f.PX});\n${sc}.add(${s});`;
+});
+def('FoxLite','fox_funkin_plane','FunkinSprite plane %S from sprite %SRC pixel size %PX in scene %SCENE',[T('S','plane'),T('SRC','logo'),V('PX',0.01),T('SCENE','foxScene')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true),src=g.spr(f.SRC),sc=g.spr(f.SCENE);
+  if(l==='js')return '';
+  g.imports.add('foxlite.funkin.FoxFunkinSprite');
+  g.imports.add('flixel.graphics.tile.FlxGraphicsShader');
+  return `${src}.useRenderTexture = true;\n${src}.shader = new FlxGraphicsShader();\n${s} = new FoxFunkinSprite(${src}, null, ${f.PX});\n${sc}.add(${s});`;
+});
+def('FoxLite','fox_pixel','set 2D plane %S pixel size %PX',[T('S','plane'),V('PX',0.01)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.pixelSize = ${f.PX};`;});
