@@ -1,1 +1,1 @@
-file:///tmp/Blockname_repo/js/pickers.js
+PLACEHOLDER
