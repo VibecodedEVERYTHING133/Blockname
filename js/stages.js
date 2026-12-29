@@ -22,7 +22,7 @@ function validStages(list){
   const names=new Set();
   return (Array.isArray(list)?list:[]).slice(0,30).map(s=>{
     let name=cleanName(s?.name)||'my_stage',n=2;const base=name;while(names.has(name))name=base+n++;names.add(name);
-    return {name,zoom:Math.min(5,Math.max(.1,numOr(s?.zoom,.9))),camX:numOr(s?.camX,null),camY:numOr(s?.camY,null),extra:extraAttrs(s?.extra),items:(Array.isArray(s?.items)?s.items:[]).slice(0,200).map(cleanItem).filter(Boolean)};
+    return {name,zoom:Math.min(5,Math.max(.1,numOr(s?.zoom,.9))),camX:numOr(s?.camX,null),camY:numOr(s?.camY,null),extra:extraAttrs(s?.extra),script:String(s?.script||''),items:(Array.isArray(s?.items)?s.items:[]).slice(0,200).map(cleanItem).filter(Boolean)};
   });
 }
 function validWeeks(list){
@@ -148,7 +148,7 @@ function stDraw(){
   for(const id of ['stDel','stDown','stUse','stgName'])$(id).disabled=!s;
   if(!s)return;
   stPictures();
-  $('stZoom').value=s.zoom;$('stCamX').value=s.camX??'';$('stCamY').value=s.camY??'';
+  $('stZoom').value=s.zoom;$('stCamX').value=s.camX??'';$('stCamY').value=s.camY??'';if($('stHx'))$('stHx').value=s.script||'';
   stLayers();stProps();
 }
 function stLayers(){
@@ -279,3 +279,12 @@ $('stUse').onclick=()=>{
   closeSted();project.states[i].stage=s.name;if(i!==cur)show(i);else{refreshPickers();refresh();}store();
   toast(`This song now uses “${s.name}”. In game this applies to your own songs; built-in songs keep their stage.`);
 };
+
+/* stage script (.hx) */
+$('stHx')?.addEventListener('change',e=>{const s=stNow();if(!s)return;s.script=e.target.value;store();});
+$('stHx')?.addEventListener('input',e=>{const s=stNow();if(!s)return;s.script=e.target.value;});
+$('stDownHx')?.addEventListener('click',()=>{
+  const s=stNow();if(!s)return;
+  const code=(s.script||'').trim()||('// '+s.name+'.hx\nfunction create() {\n}\n');
+  download(s.name+'.hx', new Blob([code],{type:'text/plain'}));
+});
