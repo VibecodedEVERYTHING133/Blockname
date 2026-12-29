@@ -1,0 +1,24 @@
+name: patch-camera-v2
+on:
+  push:
+    paths:
+      - '.github/workflows/patch-camera-v2.yml'
+      - 'scripts/patch_*.py'
+  workflow_dispatch:
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/patch_preview.py
+      - run: python3 scripts/patch_characters.py
+      - run: python3 scripts/patch_index.py
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add js/preview.js js/characters.js index.html
+          git commit -m 'Camera: store camx/camy, show frame in character editor' || exit 0
+          git push
