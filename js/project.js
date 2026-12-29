@@ -14,7 +14,8 @@ const toolbox={kind:'categoryToolbox',contents:[
   {kind:'category',name:'Variables',colour:'#e06a2c',custom:'VARIABLE'},
   custom('Lists',CATS.Lists.c),
   {kind:'category',name:'My Blocks',colour:'#e0506e',custom:'PROCEDURE'},
-  custom('Advanced',CATS.Advanced.c)
+  custom('Advanced',CATS.Advanced.c),
+  custom('FoxLite',CATS.FoxLite.c)
 ]};
 const theme=Blockly.Theme.defineTheme('fnf',{name:'fnf',base:Blockly.Themes.Zelos,componentStyles:{workspaceBackgroundColour:'#191433',toolboxBackgroundColour:'#1e1940',toolboxForegroundColour:'#f3f0ff',flyoutBackgroundColour:'#252050',flyoutOpacity:.97,scrollbarColour:'#5b52a0'}});
 const ws=Blockly.inject('blockly',{media:'https://unpkg.com/blockly@13.5.1/media/',toolbox,theme,renderer:'zelos',grid:{spacing:28,length:2,colour:'#342d66'},zoom:{controls:true,wheel:true,startScale:.65},trashcan:true,move:{scrollbars:true,drag:true,wheel:false}});
