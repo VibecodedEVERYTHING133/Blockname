@@ -38,6 +38,7 @@ function def(cat,type,msg,args,kind,gen){
 function cat(name,c){CATS[name]={c,items:[]};}
 cat('Events','#c99400'); cat('Control','#d9822b'); cat('Sprites','#7a5cff'); cat('Text','#b04fd0');
 cat('Motion','#e85d4c'); cat('Camera','#0f9d9a'); cat('PlayState','#d6336c'); cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a'); cat('Lists','#cc5b22'); cat('Video','#5661c9'); cat('Chance','#3d9a3d');
+cat('FoxLite','#ff7a18');
 
 /* ----- events: gen returns [callback, guard] ----- */
 const KEYS=['SPACE','ENTER','ESCAPE','SHIFT','UP','DOWN','LEFT','RIGHT',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),'ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'];
@@ -518,3 +519,9 @@ def('Control','ct_count','count down %SEC seconds on text %S at x %X y %Y , then
 \t}, total);
 }`});
   return `${x} = new FunkinText(${f.X}, ${f.Y}, 0, "", 96);\n${x}.scrollFactor.set(0, 0);${hud?`\n${x}.cameras = [camHUD];`:''}\nadd(${x});\ncountDown(${x}, ${f.SEC}, function() {\n${f.DO}});`;});
+
+def('FoxLite','fox_init','initialize FoxLite (once)',[],'st',(f,l,g)=>{if(l==='js')return '/* FoxLite */';g.imports.add('foxlite.renderer.FoxRenderer');g.imports.add('foxlite.loaders.FoxLoaderUtil');return 'FoxRenderer.initLibs();\nFoxLoaderUtil.initPathClass(Paths);';});
+def('FoxLite','fox_scene','create FoxLite scene as %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return '';g.imports.add('foxlite.FoxScene');return `${s} = new FoxScene(FlxG.width, FlxG.height);\n${s}.zoomFactor = 0;\n${s}.scrollFactor.set(0, 0);\nadd(${s});`;});
+def('FoxLite','fox_cam','add FPS camera to scene %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return '';g.imports.add('foxlite.extras.FoxFPSCamera');return `var foxCam = new FoxFPSCamera();\nfoxCam.bgColor = 0xFF222222;\n${s}.foxCameras.push(foxCam);`;});
+def('FoxLite','fox_obj','load OBJ %P into model %S',[T('P','models/mesh.obj'),T('S','model')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return '';g.imports.add('foxlite.FoxModel');return `${s} = new FoxModel();\n${s}.loadOBJ(${q(f.P)});`;});
+def('FoxLite','fox_add','add model %M to scene %S',[T('M','model'),T('S','foxScene')],'st',(f,l,g)=>{const m=g.spr(f.M),s=g.spr(f.S);return l==='js'?'':`${s}.add(${m});`;});

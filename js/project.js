@@ -1,4 +1,6 @@
 "use strict";
+const engineVer=()=>project?.engine==='1.1.0'?'1.1.0':'1.0.1';
+function syncEngine(){if($('engVer'))$('engVer').value=engineVer();}
 /* ---------- workspace ---------- */
 const bl=(type,extra)=>({kind:'block',type,...extra});
 const num=n=>({shadow:{type:'math_number',fields:{NUM:n}}});
@@ -295,7 +297,7 @@ async function openProject(file){
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
   if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
-  return {shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
+  return {engine:['1.0.1','1.1.0'].includes(p.engine)?p.engine:'1.0.1',shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -328,8 +330,8 @@ async function buildZip(){
   /* the song on the timeline, plus every song of yours that a week plays */
   const songs=[...new Set([project.song.name,...(project.weeks||[]).flatMap(w=>w.songs)])].filter(Boolean);
   for(const [path,blob] of assets)if(!path.startsWith('songs/')||songs.some(x=>path.startsWith(`songs/${x}/`)))root.file(path,await blob.arrayBuffer());
-  for(const stage of project.stages||[])root.file(`data/stages/${stage.name}.xml`,stageXml(stage));
-  for(const c of project.chars||[])root.file(`data/characters/${c.name}.xml`,charXml(c));
+  for(const stage of project.stages||[]){root.file(`data/stages/${stage.name}.xml`,stageXml(stage));if((stage.script||'').trim())root.file(`data/stages/${stage.name}.hx`,stage.script.trim()+'\n');}
+  for(const c of project.chars||[]){root.file(`data/characters/${c.name}.xml`,charXml(c));if((c.script||'').trim())root.file(`data/characters/${c.name}.hx`,c.script.trim()+'\n');}
   const ids=weekIds();
   for(const [i,w] of (project.weeks||[]).entries()){
     if(!w.songs.length)continue;
