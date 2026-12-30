@@ -125,6 +125,45 @@ function api(layer){
     cancel(o){layer.tweens=layer.tweens.filter(t=>t.o!==o);},
     jiggle(o,v,sec){if(o)o.jig={v,left:sec};},
     pop(o,v){if(!o)return;const b=o._s;o._s=b+v;R.tween(o,'_s',b,.3,'quadOut');},
+
+    /* FoxLite preview stand-in (not real 3D — use Codename for that) */
+    foxLog(m){log('[FoxLite] '+m);},
+    foxSetup(name,camName,col,x,y,z){
+      log('[FoxLite] Preview stand-in — real 3D only in Codename Engine');
+      const scene=obj('rect',40,40,1200,640,{fill:col||'#1a1a2e',label:'',fox:true,foxName:name||'scene',cam:{x:+x||0,y:+y||1.5,z:+z||6},models:[]});
+      scene.hud=true;scene.scroll=0;scene._w=1200;scene._h=640;
+      layer.objs.push(scene);
+      scene.cam={x:+x||0,y:+y||1.5,z:+z||6,name:camName||'foxCam'};
+      return scene;
+    },
+    foxSetupFull(name,camName){
+      const s=R.foxSetup(name,camName,'#1a1a2e',0,1.5,6);
+      s.full=true;s.sky=true;s.light=true;
+      log('[FoxLite] Full setup (lights + sky) — preview only');
+      return s;
+    },
+    foxCam(scene,name,col){
+      if(scene&&scene.fox){scene.cam=scene.cam||{x:0,y:1.5,z:6};scene.cam.name=name||'foxCam';if(col)scene.fill=col;}
+      return scene&&scene.cam;
+    },
+    foxModel(name,path){
+      log('[FoxLite] Model "'+(path||name)+'" (box in preview)');
+      return {kind:'foxModel',name:name||'model',path:path||'',x:0,y:0,z:0,color:'#ff7a18'};
+    },
+    foxPic(name,image,px){
+      log('[FoxLite] 2D picture "'+image+'" as plane');
+      return {kind:'foxPic',name:name||'plane',image:image||'',x:0,y:0,z:0,color:'#7a5cff',px:px};
+    },
+    foxAdd(scene,model){
+      if(scene&&scene.fox&&model){scene.models=scene.models||[];scene.models.push(model);}
+    },
+    foxPos(m,x,y,z){if(m){m.x=+x;m.y=+y;m.z=+z;}},
+    foxDestroy(scene){
+      if(!scene)return;
+      layer.objs=layer.objs.filter(o=>o!==scene);
+      log('[FoxLite] scene destroyed');
+    },
+
     elapsed:0,
     cam:{locked:false,target:null,lerp:.04,off:{x:0,y:0},sprite:null,
       centre:o=>({x:o.x+o.width/2+(o.camX||0),y:o.y+o.height/2+(o.camY||0)}),

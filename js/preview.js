@@ -49,6 +49,40 @@ function draw(o){
     cx.font=o.font();cx.textBaseline='top';
     if(o.style==='bold'){cx.lineWidth=o._h/7;cx.strokeStyle='#000';cx.lineJoin='round';cx.strokeText(String(o.text),0,0);}
     cx.fillStyle=o.color||'#fff';cx.fillText(String(o.text),0,0);
+  } else if(o.fox){
+    /* FoxLite viewport stand-in */
+    cx.fillStyle=o.fill||'#1a1a2e';cx.fillRect(0,0,w,h);
+    /* floor grid */
+    cx.strokeStyle='rgba(255,122,24,0.25)';cx.lineWidth=1;
+    const horizon=h*0.55;
+    for(let i=0;i<=12;i++){
+      const t=i/12, y=horizon+(h-horizon)*t*t;
+      cx.beginPath();cx.moveTo(0,y);cx.lineTo(w,y);cx.stroke();
+      const x=w/2+(i-6)*(40+t*80);
+      cx.beginPath();cx.moveTo(w/2,horizon);cx.lineTo(x,h);cx.stroke();
+    }
+    if(o.sky){const g=cx.createLinearGradient(0,0,0,horizon);g.addColorStop(0,'#3a4a6a');g.addColorStop(1,'#1a1a2e');cx.fillStyle=g;cx.fillRect(0,0,w,horizon);}
+    /* models as boxes in perspective */
+    const models=o.models||[];
+    for(const m of models){
+      const depth=Math.max(0.15, 1/(1+(m.z||0)*0.15));
+      const cx3=w/2+(m.x||0)*80*depth, cy3=horizon-(m.y||0)*60*depth-30*depth;
+      const sz=Math.max(20, 90*depth);
+      cx.fillStyle=m.color||'#ff7a18';cx.globalAlpha=0.9;
+      cx.fillRect(cx3-sz/2,cy3-sz/2,sz,sz);
+      cx.strokeStyle='#fff';cx.lineWidth=2;cx.strokeRect(cx3-sz/2,cy3-sz/2,sz,sz);
+      cx.fillStyle='#fff';cx.font='14px sans-serif';cx.fillText(m.name||m.path||'model',cx3-sz/2,cy3-sz/2-6);
+      cx.globalAlpha=1;
+    }
+    cx.fillStyle='rgba(255,122,24,0.9)';cx.font='bold 22px sans-serif';
+    cx.fillText('FoxLite preview (not real 3D)',16,32);
+    cx.font='14px sans-serif';cx.fillStyle='#c8c0ff';
+    const cam=o.cam||{};
+    cx.fillText(`camera ${cam.name||'foxCam'}  x=${(cam.x||0).toFixed?.(1)??cam.x} y=${(cam.y||0).toFixed?.(1)??cam.y} z=${(cam.z||0).toFixed?.(1)??cam.z}`,16,54);
+    if(o.light)cx.fillText('directional light on',16,74);
+    if(o.sky)cx.fillText('panorama sky on',16,o.light?94:74);
+    cx.fillText('Export mod and open in Codename Engine for real FoxLite 3D',16,h-20);
+    cx.strokeStyle='#ff7a18';cx.lineWidth=3;cx.strokeRect(2,2,w-4,h-4);
   } else {
     cx.fillStyle=o.color||o.fill||'#4b447f';cx.fillRect(0,0,w,h);
     if(o.label){cx.strokeStyle='#fff';cx.setLineDash([10,8]);cx.strokeRect(0,0,w,h);cx.fillStyle='#fff';cx.font='24px sans-serif';cx.fillText(o.label,10,30);}
