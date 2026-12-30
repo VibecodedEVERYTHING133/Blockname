@@ -8,7 +8,7 @@ function validChars(list){
   return (Array.isArray(list)?list:[]).slice(0,30).map(c=>{
     let name=cleanName(c?.name)||'my_character',n=2;const base=name;while(names.has(name))name=base+n++;names.add(name);
     return {name,sprite:fileBase(c?.sprite),icon:cleanName(c?.icon)||'face',color:hexOr(c?.color,'#a1a1a1'),scale:Math.min(20,Math.max(.05,numOr(c?.scale,1))),flip:!!c?.flip,player:!!c?.player,
-      x:numOr(c?.x,0),y:numOr(c?.y,0),camx:numOr(c?.camx,0),camy:numOr(c?.camy,0),hold:numOr(c?.hold,4),extra:extraAttrs(c?.extra),inner:String(c?.inner||''),script:String(c?.script||''),
+      x:numOr(c?.x,0),y:numOr(c?.y,0),camx:numOr(c?.camx,0),camy:numOr(c?.camy,0),hold:numOr(c?.hold,4),extra:extraAttrs(c?.extra),inner:String(c?.inner||''),script:String(c?.script||''),...keptXml(c),
       anims:(Array.isArray(c?.anims)?c.anims:[]).slice(0,100).map(a=>({name:String(a?.name||'idle').slice(0,60),anim:String(a?.anim||''),x:numOr(a?.x,0),y:numOr(a?.y,0),fps:numOr(a?.fps,24),loop:!!a?.loop,indices:String(a?.indices||'').replace(/[^0-9.,-]/g,''),extra:extraAttrs(a?.extra)}))};
   });
 }

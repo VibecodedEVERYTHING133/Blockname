@@ -149,3 +149,8 @@ ul.files .name{flex:1;min-width:0}
 .codeNote{margin:4px 0;font-size:12px;opacity:.75;min-height:1em}
 .codeNote.bad{color:#ff9aa8;opacity:1}
 .codeBox{tab-size:2;white-space:pre}
+dialog{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:12px;padding:16px;width:min(720px,94vw);max-height:90vh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h3{margin:0 0 8px;overflow-wrap:anywhere}
+dialog p{overflow-wrap:anywhere}
+#edText{width:100%;height:55vh;box-sizing:border-box;font:13px ui-monospace,monospace;tab-size:2;white-space:pre}

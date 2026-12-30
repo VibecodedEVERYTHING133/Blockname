@@ -296,11 +296,11 @@ async function saveProject(){
   download(safeMod()+'.blockname.zip',await zip.generateAsync({type:'blob'}));toast('Saved your blocks and your files together.');
 }
 $('bSave').onclick=()=>saveProject().catch(e=>alert(e.message));
-const OWN=/^(images|sounds|music|videos|data|songs|models)\/(?!.*\.\.)[^\\]+\.(png|xml|json|ogg|ini|mp4|webm|mkv|mov|obj|mtl|gltf|glb|bin)$/;
+const OWN=/^(?!\/)(?!(?:.*\/)?\.\.(?:\/|$))[^\\\0]+$/; /* any path that stays inside the mod */
 async function openProject(file){
   if(!/\.zip$/i.test(file.name))return {p:valid(JSON.parse(await file.text())),files:[]};
   const z=await JSZip.loadAsync(file),main=z.file('project.json');
-  if(!main)throw new Error('not a Blockname project');
+  if(!main)return {mod:true};
   const p=valid(JSON.parse(await main.async('string'))),files=[];
   for(const x of Object.values(z.files)){const path=x.name.replace(/^files\//,'');if(!x.dir&&x.name.startsWith('files/')&&OWN.test(path))files.push([path,await x.async('blob')]);}
   return {p,files};
@@ -308,12 +308,13 @@ async function openProject(file){
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
   if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
-  return {engine:['1.0.1','1.1.0'].includes(p.engine)?p.engine:'1.0.1',shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
+  return {keep:p.keep===true,engine:['1.0.1','1.1.0'].includes(p.engine)?p.engine:'1.0.1',shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
   try{
-    const {p,files}=await openProject(file);
+    const {p,files,mod}=await openProject(file);
+    if(mod){await convertMod(file);return;}
     if(!mayReplace())return;
     for(const [path,blob] of files){register(path,blob);tx()?.put(blob,path);}
     atlases.clear();listAssets();use(p,false);songChanged();
@@ -338,6 +339,7 @@ async function buildZip(){
   if(new Set(names).size!==names.length)throw new Error('Two states have the same file name. Rename one first.');
   const zip=new JSZip(),root=zip.folder(safeMod());
   project.states.forEach((s,i)=>{
+    if(project.keep&&!s.blocks?.blocks?.blocks?.length)return; /* the empty state a conversion starts with */
     const out=withState(i,w=>generate(w,{...s,name:fileName(s)},'hx'));root.file(modPath(s),out.code);
     for(const k of out.shaders)root.file(`shaders/blockname_${k}.frag`,fadable(SHADERS[k][1]));
   });
@@ -347,11 +349,18 @@ async function buildZip(){
   const rd=project.states.filter(s=>s.type==='state'&&s.redirect);
   if(rd.length)ini+='\n[StateRedirects]\n'+rd.map(s=>`${s.redirect}="${s.name}"`).join('\n')+'\n';
   root.file('data/config/modpack.ini',ini);
+  /* a mod's own modpack.ini is kept; screens you redirect here are added to it */
+  const keptIni=assets.get('data/config/modpack.ini');
   /* the song on the timeline, plus every song of yours that a week plays */
   const songs=[...new Set([project.song.name,...(project.weeks||[]).flatMap(w=>w.songs)])].filter(Boolean);
-  for(const [path,blob] of assets)if(!path.startsWith('songs/')||songs.some(x=>path.startsWith(`songs/${x}/`)))root.file(path,await (await fox3dForGame(path,blob)).arrayBuffer());
-  for(const stage of project.stages||[]){root.file(`data/stages/${stage.name}.xml`,stageXml(stage));if((stage.script||'').trim())root.file(`data/stages/${stage.name}.hx`,stage.script.trim()+'\n');}
-  for(const c of project.chars||[]){root.file(`data/characters/${c.name}.xml`,charXml(c));if((c.script||'').trim())root.file(`data/characters/${c.name}.hx`,c.script.trim()+'\n');}
+  for(const [path,blob] of assets)if((project.keep||!path.startsWith('songs/')||songs.some(x=>path.startsWith(`songs/${x}/`)))&&!(/\.hx$/.test(path)&&root.file(path)))root.file(path,await (await fox3dForGame(path,blob)).arrayBuffer());
+  for(const stage of project.stages||[]){root.file(`data/stages/${stage.name}.xml`,outXml(stage,stageXml(stage)));if((stage.script||'').trim())root.file(`data/stages/${stage.name}.hx`,stage.script.trim()+'\n');}
+  for(const c of project.chars||[]){root.file(`data/characters/${c.name}.xml`,outXml(c,charXml(c)));if((c.script||'').trim())root.file(`data/characters/${c.name}.hx`,c.script.trim()+'\n');}
+  if(keptIni&&rd.length){
+    let text=await keptIni.text();const lines=rd.map(s=>`${s.redirect}="${s.name}"`).join('\n');
+    text=/^\[StateRedirects\]/m.test(text)?text.replace(/^\[StateRedirects\][^\n]*\n?/m,m=>m.trim()+'\n'+lines+'\n'):text.trimEnd()+'\n\n[StateRedirects]\n'+lines+'\n';
+    root.file('data/config/modpack.ini',text);
+  }
   const ids=weekIds();
   for(const [i,w] of (project.weeks||[]).entries()){
     if(!w.songs.length)continue;
@@ -362,6 +371,7 @@ async function buildZip(){
     const dir=`songs/${song}/`;
     if(!assets.has(dir+'song/Inst.ogg'))continue; /* your own song: make sure the game has all it needs */
     const match=project.states.find(x=>x.type==='song'&&x.song===song),bpm=song===project.song.name?project.song.bpm:null;
+    if(project.keep&&!match)continue; /* a converted mod's songs stay exactly as they were until you script one */
     const own=assets.has(dir+'meta.json')&&parseJson(await assets.get(dir+'meta.json').text());
     if(bpm||!own)root.file(dir+'meta.json',JSON.stringify({...own,displayName:own?.displayName||song,bpm:bpm||100,icon:own?.icon||'bf',color:own?.color||'#FF4FA3',needsVoices:assets.has(dir+'song/Voices.ogg')},null,1));
     const chart=(assets.has(dir+'charts/normal.json')&&parseJson(await assets.get(dir+'charts/normal.json').text()))||emptyChart();
@@ -370,6 +380,7 @@ async function buildZip(){
       if(picked.stage)chart.stage=picked.stage;
       for(const line of chart.strumLines||[]){const id=picked.cast?.[['dad','bf','gf'][line.type]];if(id)line.characters=[id];}
     }
+    if(project.keep&&!assets.has(dir+'charts/normal.json')&&[...assets.keys()].some(k=>k.startsWith(dir+'charts/')))continue; /* it has other difficulties only */
     root.file(dir+'charts/normal.json',JSON.stringify(chart));
   }
   return zip.generateAsync({type:'blob'});

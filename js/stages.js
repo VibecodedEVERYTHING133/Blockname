@@ -18,11 +18,14 @@ function cleanItem(x){
   if(kind==='box')return Object.assign(o,{w:Math.max(1,numOr(x.w,400)),h:Math.max(1,numOr(x.h,200)),color:String(x.color||'#333355'),tag:x.tag==='box'?'box':'solid'});
   return Object.assign(o,{image:String(x.image||''),scale:numOr(x.scale,1),flip:!!x.flip,hit:x.hit!==false});
 }
+/* a converted stage or character keeps its original file until you change it in the editor */
+const keptXml=o=>typeof o?.orig?.xml==='string'&&typeof o.orig.made==='string'?{orig:{xml:o.orig.xml,made:o.orig.made}}:null;
+const outXml=(o,made)=>o.orig?.made===made?o.orig.xml:made;
 function validStages(list){
   const names=new Set();
   return (Array.isArray(list)?list:[]).slice(0,30).map(s=>{
     let name=cleanName(s?.name)||'my_stage',n=2;const base=name;while(names.has(name))name=base+n++;names.add(name);
-    return {name,zoom:Math.min(5,Math.max(.1,numOr(s?.zoom,.9))),camX:numOr(s?.camX,null),camY:numOr(s?.camY,null),extra:extraAttrs(s?.extra),script:String(s?.script||''),items:(Array.isArray(s?.items)?s.items:[]).slice(0,200).map(cleanItem).filter(Boolean)};
+    return {name,zoom:Math.min(5,Math.max(.1,numOr(s?.zoom,.9))),camX:numOr(s?.camX,null),camY:numOr(s?.camY,null),extra:extraAttrs(s?.extra),script:String(s?.script||''),...keptXml(s),items:(Array.isArray(s?.items)?s.items:[]).slice(0,200).map(cleanItem).filter(Boolean)};
   });
 }
 function validWeeks(list){

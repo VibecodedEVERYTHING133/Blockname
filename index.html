@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blockname - block coding for Codename Engine</title>
-<link rel="stylesheet" href="css/style.css?v=36">
+<link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body>
 <header>
@@ -175,13 +175,14 @@
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 24 (model fixes, more 3D)</small></p>
+    <p><small>Build 25 (mod converter)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
       <button class="card" id="hContinue"><b>Continue</b><small id="hName"></small></button>
       <button class="card" id="hNew"><b>＋ New project</b><small>Start with an empty screen</small></button>
       <button class="card" id="hOpen"><b>Open a file</b><small>Load a project you saved</small></button>
+      <button class="card" id="hConvert"><b>⇄ Convert a mod</b><small>Turn a Codename Engine mod .zip into a Blockname project</small></button><input type="file" id="fConvert" accept=".zip" hidden>
     </div>
     <div id="hBackBox" hidden>
       <h3>Earlier versions</h3>
@@ -361,6 +362,8 @@
 </div>
 <div id="toast" role="status" hidden></div>
 
+<dialog id="convDlg" aria-label="Mod converted"><h3>Mod converted</h3><p id="convText"></p><div class="row"><button id="convSave">⬇ Save Blockname .zip</button><button id="convClose">Start editing</button></div></dialog>
+<dialog id="fileEd" aria-labelledby="edName"><h3 id="edName"></h3><textarea id="edText" spellcheck="false" wrap="off"></textarea><p id="edNote" class="codeNote bad" role="status"></p><div class="row"><button id="edSave">Save file</button><button id="edCancel">Cancel</button></div></dialog>
 <script src="https://unpkg.com/blockly@13.5.1/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@13.5.1/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@13.5.1/msg/en.js"></script>
@@ -369,23 +372,24 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/examples/js/loaders/OBJLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/examples/js/loaders/MTLLoader.js"></script>
-<script src="js/core.js?v=36"></script>
-<script src="js/blocks.js?v=36"></script>
-<script src="js/generate.js?v=36"></script>
-<script src="js/project.js?v=36"></script>
-<script src="js/assets.js?v=36"></script>
-<script src="js/preview.js?v=36"></script>
-<script src="js/pickers.js?v=36"></script>
-<script src="js/fox3d.js?v=36"></script>
-<script src="js/timeline.js?v=36"></script>
-<script src="js/tools.js?v=36"></script>
-<script src="js/shaders.js?v=36"></script>
-<script src="js/shaderblocks.js?v=36"></script>
-<script src="js/stages.js?v=36"></script>
-<script src="js/weeks.js?v=36"></script>
-<script src="js/characters.js?v=36"></script>
-<script src="js/code.js?v=36"></script>
-<script src="js/check.js?v=36"></script>
-<script src="js/main.js?v=36"></script>
+<script src="js/core.js?v=37"></script>
+<script src="js/blocks.js?v=37"></script>
+<script src="js/generate.js?v=37"></script>
+<script src="js/project.js?v=37"></script>
+<script src="js/assets.js?v=37"></script>
+<script src="js/preview.js?v=37"></script>
+<script src="js/pickers.js?v=37"></script>
+<script src="js/fox3d.js?v=37"></script>
+<script src="js/timeline.js?v=37"></script>
+<script src="js/tools.js?v=37"></script>
+<script src="js/shaders.js?v=37"></script>
+<script src="js/shaderblocks.js?v=37"></script>
+<script src="js/stages.js?v=37"></script>
+<script src="js/weeks.js?v=37"></script>
+<script src="js/characters.js?v=37"></script>
+<script src="js/code.js?v=37"></script>
+<script src="js/check.js?v=37"></script>
+<script src="js/convert.js?v=37"></script>
+<script src="js/main.js?v=37"></script>
 </body>
 </html>

@@ -80,14 +80,20 @@ function thumb(path){
   else{el=document.createElement('span');el.textContent=path.split('.').pop();}
   el.classList.add('thumb');return el;
 }
+const TEXT_FILE=/\.(hx|hxs|hscript|xml|json|ini|txt|frag|vert|yaml|yml|toml|md|csv)$/i;
+function removeAsset(path){
+  const u=urls.get(path);if(u){URL.revokeObjectURL(u.url);urls.delete(path);}
+  assets.delete(path);media.delete(path);ownText.delete(path);tx()?.delete(path);
+}
 function listAssets(){
   const ul=$('aList');ul.innerHTML='';
   if(!assets.size){ul.innerHTML='<li>No files added yet. Built-in game files work without adding them.</li>';return;}
   for(const path of [...assets.keys()].sort()){
     const row=document.createElement('li'),span=document.createElement('span'),copy=document.createElement('button'),btn=document.createElement('button');
     span.textContent=path;span.className='name';copy.textContent='Copy name';copy.onclick=()=>copyName(blockName(path));btn.textContent='Remove';
-    btn.onclick=()=>{const u=urls.get(path);if(u){URL.revokeObjectURL(u.url);urls.delete(path);}assets.delete(path);media.delete(path);ownText.delete(path);atlases.clear();tx()?.delete(path);listAssets();refreshPickers();};
+    btn.onclick=()=>{removeAsset(path);atlases.clear();listAssets();refreshPickers();};
     row.append(thumb(path),span,copy,btn);
+    if(TEXT_FILE.test(path)){const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>editFile(path);row.insertBefore(edit,copy);}
     if(/^models\/.*\.(obj|gltf|glb)$/i.test(path)){const use=document.createElement('button');use.textContent='Use in 3D';use.onclick=()=>fox3dUse(path);row.insertBefore(use,copy);}ul.append(row);
   }
 }
