@@ -534,7 +534,8 @@ def('FoxLite Legacy','fox_obj','load OBJ %P into model %S',[T('P','models/mesh.o
 
 def('FoxLite Legacy','fox_gltf','load GLTF %P into %S',[T('P','models/scene.gltf'),T('S','gltf')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return '';g.imports.add('foxlite.loaders.FoxGLTFLoader');return `${s} = FoxGLTFLoader.load(${q(f.P)});`;});
 def('FoxLite Legacy','fox_glb','load GLB %P into %S',[T('P','models/scene.glb'),T('S','gltf')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return '';g.imports.add('foxlite.loaders.FoxGLTFLoader');return `${s} = FoxGLTFLoader.loadBinary(${q(f.P)});`;});
-def('FoxLite Legacy','fox_add','add model %M to scene %S',[T('M','model'),T('S','foxScene')],'st',(f,l,g)=>{const m=g.spr(f.M),s=g.spr(f.S);return l==='js'?`R.foxAdd(${s},${m});`:`${s}.add(${m});`;});
+def('FoxLite Legacy','fox_add','add model %M to scene %S',[T('M','model'),T('S','foxScene')],'st',(f,l,g)=>{const m=g.spr(f.M),s=g.spr(f.S);if(l==='js')return `R.foxAdd(${s},${m});`;return `if (${m} != null && ${m}.scenes != null && ${m}.scenes.length > 0) ${s}.add(${m}.scenes[0]);
+else ${s}.add(${m});`;});
 
 def('FoxLite Legacy','fox_addgltf','add GLTF %G scene %I to scene %S',[T('G','gltf'),N('I',0),T('S','foxScene')],'st',(f,l,g)=>{const gtf=g.spr(f.G),s=g.spr(f.S),i=Math.max(0,Math.round(+f.I||0));return l==='js'?'':`${s}.add(${gtf}.scenes[${i}]);`;});
 def('FoxLite Legacy','fox_remove','remove %M from scene %S',[T('M','model'),T('S','foxScene')],'st',(f,l,g)=>{const m=g.spr(f.M),s=g.spr(f.S);return l==='js'?'':`${s}.remove(${m});`;});
@@ -650,11 +651,15 @@ def('FoxLite','fl_obj','new model %S load OBJ %P',[T('S','model'),T('P','models/
 });
 def('FoxLite','fl_add','add %M to scene %S',[T('M','model'),T('S','scene')],'st',(f,l,g)=>{
   const m=g.spr(f.M),s=g.spr(f.S);
-  return l==='js'?`R.foxAdd(${s},${m});`:`${s}.add(${m});`;
+  if(l==='js')return `R.foxAdd(${s},${m});`;
+  return `if (${m} != null && ${m}.scenes != null && ${m}.scenes.length > 0) ${s}.add(${m}.scenes[0]);
+else ${s}.add(${m});`;
 });
 def('FoxLite','fl_remove','remove %M from scene %S',[T('M','model'),T('S','scene')],'st',(f,l,g)=>{
   const m=g.spr(f.M),s=g.spr(f.S);
-  return l==='js'?'':`${s}.remove(${m});`;
+  if(l==='js')return '';
+  return `if (${m} != null && ${m}.scenes != null && ${m}.scenes.length > 0) ${s}.remove(${m}.scenes[0]);
+else ${s}.remove(${m});`;
 });
 def('FoxLite','fl_gltf','load GLTF %P into %S',[T('P','models/scene.gltf'),T('S','gltf')],'st',(f,l,g)=>{
   const s=g.spr(f.S,true);
@@ -679,15 +684,21 @@ def('FoxLite','fl_anim','play animation %A on GLTF %G scene %I',[T('A','Walk'),T
 });
 def('FoxLite','fl_pos','set %S position x %X y %Y z %Z',[T('S','model'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{
   const s=g.spr(f.S);
-  return l==='js'?`R.foxPos(${s},${f.X},${f.Y},${f.Z});`:`${s}.setPosition(${f.X}, ${f.Y}, ${f.Z});`;
+  if(l==='js')return `R.foxPos(${s},${f.X},${f.Y},${f.Z});`;
+  return `var foxT = (${s} != null && ${s}.scenes != null && ${s}.scenes.length > 0) ? ${s}.scenes[0] : ${s};
+if (foxT != null) foxT.setPosition(${f.X}, ${f.Y}, ${f.Z});`;
 });
 def('FoxLite','fl_rot','set %S rotation degrees x %X y %Y z %Z',[T('S','model'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{
   const s=g.spr(f.S);
-  return l==='js'?'':`${s}.setAngle(${f.X}, ${f.Y}, ${f.Z});`;
+  if(l==='js')return '';
+  return `var foxT = (${s} != null && ${s}.scenes != null && ${s}.scenes.length > 0) ? ${s}.scenes[0] : ${s};
+if (foxT != null) foxT.setAngle(${f.X}, ${f.Y}, ${f.Z});`;
 });
 def('FoxLite','fl_scale','set %S scale x %X y %Y z %Z',[T('S','model'),V('X',1),V('Y',1),V('Z',1)],'st',(f,l,g)=>{
   const s=g.spr(f.S);
-  return l==='js'?'':`${s}.setScale(${f.X}, ${f.Y}, ${f.Z});`;
+  if(l==='js')return '';
+  return `var foxT = (${s} != null && ${s}.scenes != null && ${s}.scenes.length > 0) ? ${s}.scenes[0] : ${s};
+if (foxT != null) foxT.setScale(${f.X}, ${f.Y}, ${f.Z});`;
 });
 def('FoxLite','fl_cam_pos','set camera %C position x %X y %Y z %Z',[T('C','cam'),V('X',0),V('Y',1.5),V('Z',6)],'st',(f,l,g)=>{
   const c=g.spr(f.C);
