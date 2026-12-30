@@ -1,7 +1,7 @@
 name: apply-webgl
 on:
   push:
-    paths: ['.github/workflows/apply-webgl.yml', 'scripts/apply_webgl_full.py']
+    paths: ['.github/workflows/apply-webgl.yml', 'scripts/webgl_out/**']
   workflow_dispatch:
 jobs:
   apply:
@@ -10,7 +10,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/apply_webgl_full.py
+      - run: python3 scripts/webgl_out/apply.py
       - run: node --check js/pickers.js && node --check js/preview.js
       - name: Commit
         run: |
