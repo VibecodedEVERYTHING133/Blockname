@@ -34,7 +34,7 @@ aside{display:flex;flex-direction:column;border-left:1px solid var(--line);min-h
 #stageWrap{padding:10px}
 canvas{display:block;width:100%;aspect-ratio:16/9;background:#05040c;border-radius:12px;border:1px solid var(--line);touch-action:none;box-shadow:inset 0 0 40px rgba(0,0,0,.5)}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-#log{height:52px;overflow:auto;font:12px ui-monospace,monospace;color:var(--dim);margin-top:6px;padding:4px 0}
+#log{height:92px;overflow:auto;font:12px ui-monospace,monospace;color:var(--dim);margin-top:6px;padding:4px 0}
 nav{display:flex;gap:6px;padding:0 10px 8px}
 .pane{flex:1;overflow:auto;padding:0 10px 10px;min-height:0}
 pre{margin:0;font:12px/1.5 ui-monospace,Consolas,monospace;background:#0a0818;padding:12px;border-radius:10px;overflow:auto;white-space:pre;border:1px solid var(--line)}

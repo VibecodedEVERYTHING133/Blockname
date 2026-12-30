@@ -603,6 +603,7 @@ function fl(type,msg,args,hx,js,imports){
   def('FoxLite',type,msg,args,'st',(f,l,g)=>{
     if(l==='js'){const p=(typeof FOX_PREVIEW==='object'&&FOX_PREVIEW[type])||js;return p?p(f,g):'';}
     for(const i of imports||[])g.imports.add(i);
+    if(/^fl_(obj|gltf|glb|objdata)$/.test(type)&&!assets.has(f.P)&&!game.has(f.P))g.warn(`“${f.P}” is not in your Assets, so the game will not find it.`);
     return hx(f,g);
   });
 }
@@ -699,3 +700,30 @@ fl('fl_optimize','faster 3D: 1 sun, no shadows (put before loading models)',[],
 fl('fl_metrics','show 3D speed numbers',[],()=>'add(new FoxRenderMetrics());',null,['foxlite.flixel.FoxRenderMetrics']);
 fl('fl_destroy','destroy 3D scene %S',[T('S','scene')],
   (f,g)=>{const s=g.spr(f.S);return `if (${s} != null) {\n\tremove(${s});\n\t${s}.destroy();\n\t${s} = null;\n}`;},(f,g)=>`R.foxDestroy(${g.spr(f.S)});`);
+
+/* shapes and looks */
+fl('fl_shape','make a %K %S size %V colour %COL in scene %SC (no file needed)',[D('K',[['box','box'],['floor','floor']]),T('S','box'),V('V',2),C('COL','#ff3fa4'),T('SC','scene')],
+  (f,g)=>{const s=g.spr(f.S,true),floor=f.K==='floor';
+    g.imports.add(floor?'foxlite.mesh.FoxQuadMesh':'foxlite.mesh.FoxCubeMesh');
+    const mat=`FoxMaterial.create(null).setColor(${flCol(f.COL,'#ff3fa4')})`;
+    /* 1 = the quad faces up */
+    return `${s} = new FoxModel();\n${s}.meshes = [${floor?`new FoxQuadMesh(${f.V}, ${f.V}, ${mat}, 1)`:`new FoxCubeMesh(${f.V}, ${f.V}, ${f.V}, ${mat})`}];\n${g.spr(f.SC)}.add(${s});`;},null,['foxlite.FoxModel','foxlite.material.FoxMaterial']);
+fl('fl_color','colour shape or OBJ %S %COL',[T('S','box'),C('COL','#3fd0ff')],
+  (f,g)=>{const s=g.spr(f.S);return `if (${s} != null) for (part in ${s}.meshes) part.material.setColor(${flCol(f.COL,'#3fd0ff')});`;});
+fl('fl_show','%O 3D thing %S',[D('O',[['show','true'],['hide','false']]),T('S','model')],(f,g)=>{const s=g.spr(f.S),m=flT(g,f.S);return ifSet(s,`${m.t}.visible = ${f.O};`);});
+fl('fl_float','float %S up and down by %H speed %V (use in every frame)',[T('S','model'),V('H',0.5),V('V',2)],
+  (f,g)=>{const s=g.spr(f.S),m=flT(g,f.S);return ifSet(s,`${m.t}.y = ${m.t}.y + Math.cos(FlxG.game.ticks / 1000 * (${f.V})) * (${f.H}) * (${f.V}) * FlxG.elapsed;`);});
+
+/* camera moves. 1 = turn left/right first, then up/down, so the picture never leans */
+const flOrbit=(c,a,d,h)=>`if (${c} != null) {\n\tvar turn = (${a}) * Math.PI / 180;\n\t${c}.rotationOrder = 1;\n\t${c}.setPosition(Math.sin(turn) * (${d}), ${h}, Math.cos(turn) * (${d}));\n\t${c}.setAngle(-Math.atan2(${h}, ${d}) * 180 / Math.PI, ${a}, 0);\n}`;
+fl('fl_orbit','camera %C looks at the middle from angle %A distance %D height %H',[T('C','cam'),V('A',45),V('D',6),V('H',2)],(f,g)=>flOrbit(g.spr(f.C),f.A,f.D,f.H));
+fl('fl_orbit_spin','camera %C circles the middle %V degrees per second, distance %D height %H (every frame)',[T('C','cam'),V('V',30),V('D',6),V('H',2)],
+  (f,g)=>flOrbit(g.spr(f.C),`FlxG.game.ticks / 1000 * (${f.V})`,f.D,f.H));
+fl('fl_fov','camera %C view width %V degrees (90 is normal, smaller zooms in)',[T('C','cam'),V('V',60)],(f,g)=>`${g.spr(f.C)}.fov = ${f.V};`);
+
+/* more light */
+fl('fl_light_set','lamp %L brightness %E colour %COL',[T('L','lamp'),V('E',2),C('COL','#ffd166')],(f,g)=>{const l=g.spr(f.L);return `if (${l} != null) {\n\t${l}.energy = ${f.E};\n\t${l}.colorHex = ${flCol(f.COL,'#ffd166')};\n}`;});
+fl('fl_spot','spotlight %L in scene %S shining down from x %X y %Y z %Z colour %COL brightness %E',[T('L','spot'),T('S','scene'),...xyz(0,3,0),C('COL','#ffffff'),V('E',2)],
+  (f,g)=>{const n=g.spr(f.L,true);return `${n} = new FoxSpotLight(${f.X}, ${f.Y}, ${f.Z}, ${flCol(f.COL,'#ffffff')}, ${f.E}, 10, 1, 45);\n${n}.angleX = -90;\n${g.spr(f.S)}.add(${n});`;},null,['foxlite.lights.FoxSpotLight']);
+fl('fl_fog','fog in scene %S colour %COL from distance %A to %B (put before loading models)',[T('S','scene'),C('COL','#8888aa'),V('A',4),V('B',14)],
+  (f,g)=>{const s=g.spr(f.S);return `FoxShader.GLOBAL_FLAGS.push("FOG");\n${s}.environment.fogColor = ${flCol(f.COL,'#8888aa')};\n${s}.environment.fogStart = ${f.A};\n${s}.environment.fogEnd = ${f.B};`;},null,['foxlite.FoxShader']);

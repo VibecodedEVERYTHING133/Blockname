@@ -349,7 +349,7 @@ async function buildZip(){
   root.file('data/config/modpack.ini',ini);
   /* the song on the timeline, plus every song of yours that a week plays */
   const songs=[...new Set([project.song.name,...(project.weeks||[]).flatMap(w=>w.songs)])].filter(Boolean);
-  for(const [path,blob] of assets)if(!path.startsWith('songs/')||songs.some(x=>path.startsWith(`songs/${x}/`)))root.file(path,await blob.arrayBuffer());
+  for(const [path,blob] of assets)if(!path.startsWith('songs/')||songs.some(x=>path.startsWith(`songs/${x}/`)))root.file(path,await (await fox3dForGame(path,blob)).arrayBuffer());
   for(const stage of project.stages||[]){root.file(`data/stages/${stage.name}.xml`,stageXml(stage));if((stage.script||'').trim())root.file(`data/stages/${stage.name}.hx`,stage.script.trim()+'\n');}
   for(const c of project.chars||[]){root.file(`data/characters/${c.name}.xml`,charXml(c));if((c.script||'').trim())root.file(`data/characters/${c.name}.hx`,c.script.trim()+'\n');}
   const ids=weekIds();

@@ -87,7 +87,8 @@ function listAssets(){
     const row=document.createElement('li'),span=document.createElement('span'),copy=document.createElement('button'),btn=document.createElement('button');
     span.textContent=path;span.className='name';copy.textContent='Copy name';copy.onclick=()=>copyName(blockName(path));btn.textContent='Remove';
     btn.onclick=()=>{const u=urls.get(path);if(u){URL.revokeObjectURL(u.url);urls.delete(path);}assets.delete(path);media.delete(path);ownText.delete(path);atlases.clear();tx()?.delete(path);listAssets();refreshPickers();};
-    row.append(thumb(path),span,copy,btn);ul.append(row);
+    row.append(thumb(path),span,copy,btn);
+    if(/^models\/.*\.(obj|gltf|glb)$/i.test(path)){const use=document.createElement('button');use.textContent='Use in 3D';use.onclick=()=>fox3dUse(path);row.insertBefore(use,copy);}ul.append(row);
   }
 }
 let shown=40;
@@ -113,5 +114,7 @@ $('aFile').onchange=async e=>{
     const path=[$('aKind').value,sub,name].filter(Boolean).join('/');
     register(path,f);tx()?.put(f,path);
   }
+  const models=[...e.target.files].map(f=>[$('aKind').value,sub,f.name.replace(/[^A-Za-z0-9 ._-]/g,'_').replace(/\.(\w+)$/,(m,x)=>'.'+x.toLowerCase())].filter(Boolean).join('/')).filter(p=>/\.(gltf|glb)$/.test(p));
   e.target.value='';listAssets();refreshPickers();
+  for(const p of models)fox3dReport(p).then(r=>{if(r.problems.length)alert(p+' may not work in the game:\n\n'+r.problems.join('\n'));});
 };

@@ -112,10 +112,11 @@ const READY={
     ]),
     stack('ev_destroy',[blk('fl_destroy',{S:'scene'})])
   ]],
-  foxspin:['3D: spinning model (engine 1.1.0)',()=>[
+  foxspin:['3D: spinning box on a floor (engine 1.1.0)',()=>[
     stack('ev_create',[
       blk('fl_setup',{S:'scene',C:'cam',COL:'#1a1a2e'}),blk('fl_ambient',{S:'scene',COL:'#606070'}),blk('fl_sun',{S:'scene'},{A:nb(-30)}),
-      blk('fl_obj',{S:'model',P:'models/mesh.obj'}),blk('fl_add',{M:'model',S:'scene'})
+      blk('fl_shape',{K:'floor',S:'floor',COL:'#3a3a5c',SC:'scene'},{V:nb(12)}),blk('fl_shape',{K:'box',S:'model',COL:'#ff3fa4',SC:'scene'},{V:nb(2)}),
+      blk('fl_pos',{S:'model'},{X:nb(0),Y:nb(1.2),Z:nb(0)})
     ]),
     stack('ev_update',[blk('fl_spin',{S:'model',A:'Y'},{V:nb(45)})])
   ]],
