@@ -1,0 +1,21 @@
+name: remake-foxlite
+on:
+  push:
+    paths: ['.github/workflows/remake-foxlite.yml', 'scripts/remake_foxlite.py']
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/remake_foxlite.py
+      - run: node --check js/blocks.js && node --check js/project.js && node --check js/tools.js
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add js/blocks.js js/project.js js/tools.js index.html
+          git commit -m 'FoxLite remade from official wiki; old blocks under FoxLite Legacy' || exit 0
+          git push
