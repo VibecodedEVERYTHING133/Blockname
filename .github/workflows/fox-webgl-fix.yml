@@ -1,7 +1,7 @@
 name: fox-webgl-fix
 on:
   push:
-    paths: ['.github/workflows/fox-webgl-fix.yml', 'scripts/apply_webgl_b64.py', 'scripts/webgl_b64/**']
+    paths: ['.github/workflows/fox-webgl-fix.yml', 'scripts/apply_webgl_release.py', 'scripts/webgl_release/**']
   workflow_dispatch:
 jobs:
   apply:
@@ -10,7 +10,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/apply_webgl_b64.py
+      - run: python3 scripts/apply_webgl_release.py
       - run: node --check js/pickers.js && node --check js/preview.js
       - name: Commit
         run: |
