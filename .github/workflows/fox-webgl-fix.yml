@@ -1,7 +1,7 @@
 name: fox-webgl-fix
 on:
   push:
-    paths: ['.github/workflows/fox-webgl-fix.yml', 'scripts/fox_webgl_boot.py', 'scripts/fox_webgl_fix.py', 'scripts/_fox_draw.js', 'scripts/_fox_api.js']
+    paths: ['.github/workflows/fox-webgl-fix.yml', 'scripts/apply_webgl_b64.py', 'scripts/webgl_b64/**']
   workflow_dispatch:
 jobs:
   apply:
@@ -10,18 +10,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Apply WebGL FoxLite
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import base64, runpy, urllib.request
-          # Prefer local scripts/_fox_api.js; if placeholder, fetch from raw working tree after checkout
-          api = Path('scripts/_fox_api.js')
-          if not api.exists() or api.stat().st_size < 100:
-              print('api missing')
-          print('api size', api.stat().st_size if api.exists() else 0)
-          runpy.run_path('scripts/fox_webgl_fix.py')
-          PY
+      - run: python3 scripts/apply_webgl_b64.py
       - run: node --check js/pickers.js && node --check js/preview.js
       - name: Commit
         run: |
