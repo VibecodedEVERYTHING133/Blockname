@@ -13,9 +13,10 @@ if "r134/three" not in it:
 """
     m = re.search(r'<script src="js/', it)
     it = it[:m.start()] + tag + it[m.start():]
-it = re.sub(r"\?v=\d+", "?v=33", it)
+it = re.sub(r"\?v=\d+", "?v=34", it)
 ip.write_text(it)
 print("index")
+
 pt = Path("js/pickers.js").read_text()
 if "WebGLRenderer" not in pt:
     m = re.search(r"    foxLog\(m\)\{log\('\[FoxLite\] '\+m\);\},\n", pt)
@@ -27,11 +28,22 @@ if "WebGLRenderer" not in pt:
     if not end_m: raise SystemExit("foxDestroy")
     pt = pt[:start] + API + pt[start+end_m.end():]
     Path("js/pickers.js").write_text(pt)
-    print("pickers", pt.count("{")-pt.count("}"))
+    print("pickers inserted", pt.count("{")-pt.count("}"))
+elif "window.__foxEnsure" not in pt:
+    # replace existing webgl api block with updated one
+    m = re.search(r"    /\* FoxLite — WebGL[\s\S]*?foxDestroy\(scene\)\{[\s\S]*?\},\n", pt)
+    if m:
+        pt = pt[:m.start()] + API + pt[m.end():]
+        Path("js/pickers.js").write_text(pt)
+        print("pickers updated", pt.count("{")-pt.count("}"))
+    else:
+        print("pickers has WebGL but pattern miss")
 else:
-    print("pickers already")
+    print("pickers ok")
+
 prt = Path("js/preview.js").read_text()
-need = "gl.renderer.render" not in prt or ("o.fox" in prt and "stand-in" in prt[prt.find("o.fox"):prt.find("o.fox")+500])
+# Always replace fox draw if R._foxEnsure still used or stand-in remains
+need = "R._foxEnsure" in prt or "stand-in" in prt or "window.__foxEnsure" not in prt
 if need:
     i = prt.find("} else if(o.fox){")
     if i < 0: raise SystemExit("no fox")
@@ -42,7 +54,7 @@ if need:
     if prt[e:e+7] != "} else ": raise SystemExit(repr(prt[e:e+20]))
     prt = prt[:i] + DRAW2 + " else " + prt[e+7:]
     Path("js/preview.js").write_text(prt)
-    print("preview", prt.count("{")-prt.count("}"))
+    print("preview updated", prt.count("{")-prt.count("}"))
 else:
-    print("preview already")
+    print("preview ok")
 print("DONE")
