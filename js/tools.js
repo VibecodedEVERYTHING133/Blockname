@@ -103,7 +103,21 @@ const READY={
     return [stack('ev_create',[blk('sh_on',{N:'bop',C:'all'})]),
       stack('ev_beat',[blk('sh_bop',{U:'split_strength',N:'bop'},{V:nb(1),R:nb(0),SEC:nb(.3)})])];
   }],
-  hey:['Boyfriend says hey (gameplay)',()=>[stack('ev_nbeat',[blk('ps_anim',{W:'boyfriend',A:'hey'})],{N:16})],true]
+  hey:['Boyfriend says hey (gameplay)',()=>[stack('ev_nbeat',[blk('ps_anim',{W:'boyfriend',A:'hey'})],{N:16})],true],
+  foxsetup:['FoxLite setup (scene + camera)',()=>[
+    stack('ev_create',[
+      blk('fox_setup',{S:'foxScene',C:'foxCam',COL:'#1a1a2e'},{X:nb(0),Y:nb(1.5),Z:nb(6)}),
+      blk('ad_note',{T:'Add models / 2D planes / lights under FoxLite'})
+    ]),
+    stack('ev_destroy',[blk('fox_destroy',{S:'foxScene'})])
+  ]],
+  foxfull:['FoxLite full (lights + sky)',()=>[
+    stack('ev_create',[
+      blk('fox_setup_full',{S:'foxScene',C:'foxCam'}),
+      blk('ad_note',{T:'Load an OBJ/GLTF or 2D picture next'})
+    ]),
+    stack('ev_destroy',[blk('fox_destroy',{S:'foxScene'})])
+  ]]
 };
 for(const [k,[label]] of Object.entries(READY))$('ready').add(new Option(label,k));
 $('ready').onchange=e=>{

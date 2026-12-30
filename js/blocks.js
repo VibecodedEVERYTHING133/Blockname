@@ -564,3 +564,67 @@ def('FoxLite','fox_funkin_plane','FunkinSprite plane %S from sprite %SRC pixel s
   return `${src}.useRenderTexture = true;\n${src}.shader = new FlxGraphicsShader();\n${s} = new FoxFunkinSprite(${src}, null, ${f.PX});\n${sc}.add(${s});`;
 });
 def('FoxLite','fox_pixel','set 2D plane %S pixel size %PX',[T('S','plane'),V('PX',0.01)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.pixelSize = ${f.PX};`;});
+
+def('FoxLite','fox_setup','setup FoxLite: scene %S camera %C bg %COL at x %X y %Y z %Z',[T('S','foxScene'),T('C','foxCam'),C('COL','#1a1a2e'),V('X',0),V('Y',1.5),V('Z',6)],'st',(f,l,g)=>{
+  if(l==='js')return '/* FoxLite setup */';
+  const s=g.spr(f.S,true),c=g.spr(f.C,true);
+  g.imports.add('foxlite.renderer.FoxRenderer');
+  g.imports.add('foxlite.loaders.FoxLoaderUtil');
+  g.imports.add('foxlite.FoxScene');
+  g.imports.add('foxlite.extras.FoxFPSCamera');
+  const col=(f.COL||'#1a1a2e').replace('#','0xFF');
+  return [
+    'FoxRenderer.initLibs();',
+    'FoxLoaderUtil.initPathClass(Paths);',
+    `${s} = new FoxScene(FlxG.width, FlxG.height);`,
+    `${s}.zoomFactor = 0;`,
+    `${s}.scrollFactor.set(0, 0);`,
+    `add(${s});`,
+    `${c} = new FoxFPSCamera();`,
+    `${c}.bgColor = ${col};`,
+    `${c}.setPosition(${f.X}, ${f.Y}, ${f.Z});`,
+    `${s}.foxCameras.push(${c});`,
+  ].join('\n');
+});
+def('FoxLite','fox_setup_full','setup FoxLite full: scene %S camera %C lights + sky',[T('S','foxScene'),T('C','foxCam')],'st',(f,l,g)=>{
+  if(l==='js')return '/* FoxLite full setup */';
+  const s=g.spr(f.S,true),c=g.spr(f.C,true);
+  g.imports.add('foxlite.renderer.FoxRenderer');
+  g.imports.add('foxlite.loaders.FoxLoaderUtil');
+  g.imports.add('foxlite.FoxScene');
+  g.imports.add('foxlite.extras.FoxFPSCamera');
+  g.imports.add('foxlite.lights.FoxDirectionalLight');
+  g.imports.add('foxlite.sky.FoxPanoramaSky');
+  return [
+    'FoxRenderer.initLibs();',
+    'FoxLoaderUtil.initPathClass(Paths);',
+    `${s} = new FoxScene(FlxG.width, FlxG.height);`,
+    `${s}.zoomFactor = 0;`,
+    `${s}.scrollFactor.set(0, 0);`,
+    `add(${s});`,
+    `${s}.environment.ambientLight = 0xFF404050;`,
+    'var foxSun = new FoxDirectionalLight();',
+    'foxSun.angleX = -35;',
+    `${s}.add(foxSun);`,
+    'var foxSky = new FoxPanoramaSky();',
+    `${s}.add(foxSky);`,
+    `${c} = new FoxFPSCamera();`,
+    `${c}.bgColor = 0xFF1a1a2e;`,
+    `${c}.setPosition(0, 1.5, 6);`,
+    `${s}.foxCameras.push(${c});`,
+  ].join('\n');
+});
+def('FoxLite','fox_cam_bg','set camera %C background %COL',[T('C','foxCam'),C('COL','#222222')],'st',(f,l,g)=>{
+  const c=g.spr(f.C);if(l==='js')return '';
+  const col=(f.COL||'#222222').replace('#','0xFF');
+  return `${c}.bgColor = ${col};`;
+});
+def('FoxLite','fox_cam_rot','set camera %C rotation (deg) x %X y %Y z %Z',[T('C','foxCam'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{
+  const c=g.spr(f.C);
+  return l==='js'?'':`${c}.setAngle(${f.X}, ${f.Y}, ${f.Z});`;
+});
+def('FoxLite','fox_cam_move','move camera %C by x %X y %Y z %Z',[T('C','foxCam'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{
+  const c=g.spr(f.C);
+  return l==='js'?'':`${c}.x += ${f.X};\n${c}.y += ${f.Y};\n${c}.z += ${f.Z};`;
+});
+
