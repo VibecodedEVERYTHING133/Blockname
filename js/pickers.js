@@ -138,6 +138,13 @@ function api(layer){
         this._foxGL={renderer:ren};
       }
       this._foxGL.renderer.setSize(w,h,false);
+      if(typeof window!=='undefined'){
+        window.__foxGL=this._foxGL;
+        window.__foxEnsure=(ww,hh)=>{
+          this._foxGL.renderer.setSize(ww,hh,false);
+          return this._foxGL;
+        };
+      }
       return this._foxGL;
     },
     _foxUrl(path){
@@ -171,6 +178,7 @@ function api(layer){
         const scene=obj('rect',40,40,1200,640,{fill:col||'#1a1a2e',fox:true,foxName:name||'scene',models:[]});
         scene.hud=true;scene.scroll=0;scene._w=1200;scene._h=640;layer.objs.push(scene);return scene;
       }
+      this._foxEnsure(1200,640);
       const scene=obj('rect',40,40,1200,640,{fill:col||'#1a1a2e',fox:true,foxName:name||'scene',models:[]});
       scene.hud=true;scene.scroll=0;scene._w=1200;scene._h=640;
       const tScene=new THREE.Scene();
@@ -181,6 +189,7 @@ function api(layer){
       const dir=new THREE.DirectionalLight(0xffffff,0.9);dir.position.set(5,8,3);tScene.add(dir);
       tScene.add(new THREE.GridHelper(20,20,0xff7a18,0x333344));
       scene.three={scene:tScene,camera};
+      scene._foxEnsure=(w,h)=>this._foxEnsure(w,h);
       scene.cam={x:+x||0,y:+y||1.5,z:+z||6,name:camName||'cam'};
       layer.objs.push(scene);this.foxLog('WebGL scene ready');return scene;
     },
