@@ -1,0 +1,21 @@
+name: gltf-auto-add
+on:
+  push:
+    paths: ['.github/workflows/gltf-auto-add.yml', 'scripts/gltf_auto_add.py']
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/gltf_auto_add.py
+      - run: node --check js/blocks.js
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add js/blocks.js index.html
+          git commit -m 'FoxLite: add/pos auto-detect glTF scenes[0]' || exit 0
+          git push
