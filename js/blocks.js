@@ -39,6 +39,7 @@ function cat(name,c){CATS[name]={c,items:[]};}
 cat('Events','#c99400'); cat('Control','#d9822b'); cat('Sprites','#7a5cff'); cat('Text','#b04fd0');
 cat('Motion','#e85d4c'); cat('Camera','#0f9d9a'); cat('PlayState','#d6336c'); cat('Effects','#3b7ddd'); cat('Sound','#c4489b'); cat('Game','#17a374'); cat('Sensing','#2496b5'); cat('Advanced','#666a7a'); cat('Lists','#cc5b22'); cat('Video','#5661c9'); cat('Chance','#3d9a3d');
 cat('FoxLite','#ff7a18');
+cat('FoxLite Legacy','#a85a20');
 
 /* ----- events: gen returns [callback, guard] ----- */
 const KEYS=['SPACE','ENTER','ESCAPE','SHIFT','UP','DOWN','LEFT','RIGHT',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),'ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'];
@@ -519,56 +520,56 @@ def('Control','ct_count','count down %SEC seconds on text %S at x %X y %Y , then
 \t}, total);
 }`});
   return `${x} = new FunkinText(${f.X}, ${f.Y}, 0, "", 96);\n${x}.scrollFactor.set(0, 0);${hud?`\n${x}.cameras = [camHUD];`:''}\nadd(${x});\ncountDown(${x}, ${f.SEC}, function() {\n${f.DO}});`;});
-def('FoxLite','fox_init','initialize FoxLite (once)',[],'st',(f,l,g)=>{if(l==='js')return 'R.foxLog("FoxLite init (preview only — real 3D runs in Codename)");';g.imports.add('foxlite.renderer.FoxRenderer');g.imports.add('foxlite.loaders.FoxLoaderUtil');return 'FoxRenderer.initLibs();\nFoxLoaderUtil.initPathClass(Paths);';});
+def('FoxLite Legacy','fox_init','initialize FoxLite (once)',[],'st',(f,l,g)=>{if(l==='js')return 'R.foxLog("FoxLite init (preview only — real 3D runs in Codename)");';g.imports.add('foxlite.renderer.FoxRenderer');g.imports.add('foxlite.loaders.FoxLoaderUtil');return 'FoxRenderer.initLibs();\nFoxLoaderUtil.initPathClass(Paths);';});
 
-def('FoxLite','fox_scene','create FoxLite scene as %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return `${s} = R.foxSetup(${q(f.S)},'foxCam','#222222',0,1.5,6);`;g.imports.add('foxlite.FoxScene');return `${s} = new FoxScene(FlxG.width, FlxG.height);\n${s}.zoomFactor = 0;\n${s}.scrollFactor.set(0, 0);\nadd(${s});`;});
+def('FoxLite Legacy','fox_scene','create FoxLite scene as %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return `${s} = R.foxSetup(${q(f.S)},'foxCam','#222222',0,1.5,6);`;g.imports.add('foxlite.FoxScene');return `${s} = new FoxScene(FlxG.width, FlxG.height);\n${s}.zoomFactor = 0;\n${s}.scrollFactor.set(0, 0);\nadd(${s});`;});
 
-def('FoxLite','fox_cam','add FPS camera to scene %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return `R.foxCam(${s},'foxCam','#222222');`;g.imports.add('foxlite.extras.FoxFPSCamera');return `var foxCam = new FoxFPSCamera();\nfoxCam.bgColor = 0xFF222222;\n${s}.foxCameras.push(foxCam);`;});
+def('FoxLite Legacy','fox_cam','add FPS camera to scene %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return `R.foxCam(${s},'foxCam','#222222');`;g.imports.add('foxlite.extras.FoxFPSCamera');return `var foxCam = new FoxFPSCamera();\nfoxCam.bgColor = 0xFF222222;\n${s}.foxCameras.push(foxCam);`;});
 
-def('FoxLite','fox_cam_named','add FPS camera as %C to scene %S (bg %COL)',[T('C','foxCam'),T('S','foxScene'),C('COL','#222222')],'st',(f,l,g)=>{const c=g.spr(f.C,true),s=g.spr(f.S);if(l==='js')return `${c} = R.foxCam(${s},${q(f.C)},${q(f.COL||'#222222')});`;g.imports.add('foxlite.extras.FoxFPSCamera');const col=(f.COL||'#222222').replace('#','0xFF');return `${c} = new FoxFPSCamera();\n${c}.bgColor = ${col};\n${s}.foxCameras.push(${c});`;});
+def('FoxLite Legacy','fox_cam_named','add FPS camera as %C to scene %S (bg %COL)',[T('C','foxCam'),T('S','foxScene'),C('COL','#222222')],'st',(f,l,g)=>{const c=g.spr(f.C,true),s=g.spr(f.S);if(l==='js')return `${c} = R.foxCam(${s},${q(f.C)},${q(f.COL||'#222222')});`;g.imports.add('foxlite.extras.FoxFPSCamera');const col=(f.COL||'#222222').replace('#','0xFF');return `${c} = new FoxFPSCamera();\n${c}.bgColor = ${col};\n${s}.foxCameras.push(${c});`;});
 
-def('FoxLite','fox_cam_pos','set camera %C position x %X y %Y z %Z',[T('C','foxCam'),V('X',0),V('Y',1),V('Z',5)],'st',(f,l,g)=>{const c=g.spr(f.C);return l==='js'?'':`${c}.setPosition(${f.X}, ${f.Y}, ${f.Z});`;});
-def('FoxLite','fox_look','camera %C look at x %X y %Y z %Z',[T('C','foxCam'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{const c=g.spr(f.C);return l==='js'?'':`if (${c} != null && ${c}.lookAt != null) ${c}.lookAt(${f.X}, ${f.Y}, ${f.Z});`;});
-def('FoxLite','fox_obj','load OBJ %P into model %S',[T('P','models/mesh.obj'),T('S','model')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return `${s} = R.foxModel(${q(f.S)},${q(f.P)});`;g.imports.add('foxlite.FoxModel');return `${s} = new FoxModel();\n${s}.loadOBJ(${q(f.P)});`;});
+def('FoxLite Legacy','fox_cam_pos','set camera %C position x %X y %Y z %Z',[T('C','foxCam'),V('X',0),V('Y',1),V('Z',5)],'st',(f,l,g)=>{const c=g.spr(f.C);return l==='js'?'':`${c}.setPosition(${f.X}, ${f.Y}, ${f.Z});`;});
+def('FoxLite Legacy','fox_look','camera %C look at x %X y %Y z %Z',[T('C','foxCam'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{const c=g.spr(f.C);return l==='js'?'':`if (${c} != null && ${c}.lookAt != null) ${c}.lookAt(${f.X}, ${f.Y}, ${f.Z});`;});
+def('FoxLite Legacy','fox_obj','load OBJ %P into model %S',[T('P','models/mesh.obj'),T('S','model')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return `${s} = R.foxModel(${q(f.S)},${q(f.P)});`;g.imports.add('foxlite.FoxModel');return `${s} = new FoxModel();\n${s}.loadOBJ(${q(f.P)});`;});
 
-def('FoxLite','fox_gltf','load GLTF %P into %S',[T('P','models/scene.gltf'),T('S','gltf')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return '';g.imports.add('foxlite.loaders.FoxGLTFLoader');return `${s} = FoxGLTFLoader.load(${q(f.P)});`;});
-def('FoxLite','fox_glb','load GLB %P into %S',[T('P','models/scene.glb'),T('S','gltf')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return '';g.imports.add('foxlite.loaders.FoxGLTFLoader');return `${s} = FoxGLTFLoader.loadBinary(${q(f.P)});`;});
-def('FoxLite','fox_add','add model %M to scene %S',[T('M','model'),T('S','foxScene')],'st',(f,l,g)=>{const m=g.spr(f.M),s=g.spr(f.S);return l==='js'?`R.foxAdd(${s},${m});`:`${s}.add(${m});`;});
+def('FoxLite Legacy','fox_gltf','load GLTF %P into %S',[T('P','models/scene.gltf'),T('S','gltf')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return '';g.imports.add('foxlite.loaders.FoxGLTFLoader');return `${s} = FoxGLTFLoader.load(${q(f.P)});`;});
+def('FoxLite Legacy','fox_glb','load GLB %P into %S',[T('P','models/scene.glb'),T('S','gltf')],'st',(f,l,g)=>{const s=g.spr(f.S,true);if(l==='js')return '';g.imports.add('foxlite.loaders.FoxGLTFLoader');return `${s} = FoxGLTFLoader.loadBinary(${q(f.P)});`;});
+def('FoxLite Legacy','fox_add','add model %M to scene %S',[T('M','model'),T('S','foxScene')],'st',(f,l,g)=>{const m=g.spr(f.M),s=g.spr(f.S);return l==='js'?`R.foxAdd(${s},${m});`:`${s}.add(${m});`;});
 
-def('FoxLite','fox_addgltf','add GLTF %G scene %I to scene %S',[T('G','gltf'),N('I',0),T('S','foxScene')],'st',(f,l,g)=>{const gtf=g.spr(f.G),s=g.spr(f.S),i=Math.max(0,Math.round(+f.I||0));return l==='js'?'':`${s}.add(${gtf}.scenes[${i}]);`;});
-def('FoxLite','fox_remove','remove %M from scene %S',[T('M','model'),T('S','foxScene')],'st',(f,l,g)=>{const m=g.spr(f.M),s=g.spr(f.S);return l==='js'?'':`${s}.remove(${m});`;});
-def('FoxLite','fox_pos','set %S position x %X y %Y z %Z',[T('S','model'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?`R.foxPos(${s},${f.X},${f.Y},${f.Z});`:`${s}.setPosition(${f.X}, ${f.Y}, ${f.Z});`;});
+def('FoxLite Legacy','fox_addgltf','add GLTF %G scene %I to scene %S',[T('G','gltf'),N('I',0),T('S','foxScene')],'st',(f,l,g)=>{const gtf=g.spr(f.G),s=g.spr(f.S),i=Math.max(0,Math.round(+f.I||0));return l==='js'?'':`${s}.add(${gtf}.scenes[${i}]);`;});
+def('FoxLite Legacy','fox_remove','remove %M from scene %S',[T('M','model'),T('S','foxScene')],'st',(f,l,g)=>{const m=g.spr(f.M),s=g.spr(f.S);return l==='js'?'':`${s}.remove(${m});`;});
+def('FoxLite Legacy','fox_pos','set %S position x %X y %Y z %Z',[T('S','model'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?`R.foxPos(${s},${f.X},${f.Y},${f.Z});`:`${s}.setPosition(${f.X}, ${f.Y}, ${f.Z});`;});
 
-def('FoxLite','fox_rot','set %S rotation (deg) x %X y %Y z %Z',[T('S','model'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.setAngle(${f.X}, ${f.Y}, ${f.Z});`;});
-def('FoxLite','fox_scale','set %S scale x %X y %Y z %Z',[T('S','model'),V('X',1),V('Y',1),V('Z',1)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.setScale(${f.X}, ${f.Y}, ${f.Z});`;});
-def('FoxLite','fox_dirlight','add directional light to scene %S (angleX %A)',[T('S','foxScene'),V('A',-30)],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return '';g.imports.add('foxlite.lights.FoxDirectionalLight');return `var foxDirLight = new FoxDirectionalLight();\nfoxDirLight.angleX = ${f.A};\n${s}.add(foxDirLight);`;});
-def('FoxLite','fox_pointlight','add point light %L at x %X y %Y z %Z to scene %S',[T('L','pointLight'),V('X',0),V('Y',2),V('Z',0),T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S),n=g.spr(f.L,true);if(l==='js')return '';g.imports.add('foxlite.lights.FoxPointLight');return `${n} = new FoxPointLight();\n${n}.setPosition(${f.X}, ${f.Y}, ${f.Z});\n${s}.add(${n});`;});
-def('FoxLite','fox_ambient','set scene %S ambient light color %COL',[T('S','foxScene'),C('COL','#404040')],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return '';const col=(f.COL||'#404040').replace('#','0xFF');return `${s}.environment.ambientLight = ${col};`;});
-def('FoxLite','fox_anim','play animation %A on GLTF %G scene %I',[T('A','Walk'),T('G','gltf'),N('I',0)],'st',(f,l,g)=>{const gtf=g.spr(f.G),i=Math.max(0,Math.round(+f.I||0));return l==='js'?'':`var foxAnim = ${gtf}.scenes[${i}].animation;\nif (foxAnim != null) foxAnim.play(${q(f.A)});`;});
-def('FoxLite','fox_destroy','destroy FoxLite scene %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?`R.foxDestroy(${s});`:`if (${s} != null) ${s}.destroy();`;});
+def('FoxLite Legacy','fox_rot','set %S rotation (deg) x %X y %Y z %Z',[T('S','model'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.setAngle(${f.X}, ${f.Y}, ${f.Z});`;});
+def('FoxLite Legacy','fox_scale','set %S scale x %X y %Y z %Z',[T('S','model'),V('X',1),V('Y',1),V('Z',1)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.setScale(${f.X}, ${f.Y}, ${f.Z});`;});
+def('FoxLite Legacy','fox_dirlight','add directional light to scene %S (angleX %A)',[T('S','foxScene'),V('A',-30)],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return '';g.imports.add('foxlite.lights.FoxDirectionalLight');return `var foxDirLight = new FoxDirectionalLight();\nfoxDirLight.angleX = ${f.A};\n${s}.add(foxDirLight);`;});
+def('FoxLite Legacy','fox_pointlight','add point light %L at x %X y %Y z %Z to scene %S',[T('L','pointLight'),V('X',0),V('Y',2),V('Z',0),T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S),n=g.spr(f.L,true);if(l==='js')return '';g.imports.add('foxlite.lights.FoxPointLight');return `${n} = new FoxPointLight();\n${n}.setPosition(${f.X}, ${f.Y}, ${f.Z});\n${s}.add(${n});`;});
+def('FoxLite Legacy','fox_ambient','set scene %S ambient light color %COL',[T('S','foxScene'),C('COL','#404040')],'st',(f,l,g)=>{const s=g.spr(f.S);if(l==='js')return '';const col=(f.COL||'#404040').replace('#','0xFF');return `${s}.environment.ambientLight = ${col};`;});
+def('FoxLite Legacy','fox_anim','play animation %A on GLTF %G scene %I',[T('A','Walk'),T('G','gltf'),N('I',0)],'st',(f,l,g)=>{const gtf=g.spr(f.G),i=Math.max(0,Math.round(+f.I||0));return l==='js'?'':`var foxAnim = ${gtf}.scenes[${i}].animation;\nif (foxAnim != null) foxAnim.play(${q(f.A)});`;});
+def('FoxLite Legacy','fox_destroy','destroy FoxLite scene %S',[T('S','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?`R.foxDestroy(${s});`:`if (${s} != null) ${s}.destroy();`;});
 
-def('FoxLite','fox_metrics','show FoxLite render metrics',[],'st',(f,l,g)=>{if(l==='js')return '';g.imports.add('foxlite.extras.FoxRenderMetrics');return 'add(new FoxRenderMetrics());';});
+def('FoxLite Legacy','fox_metrics','show FoxLite render metrics',[],'st',(f,l,g)=>{if(l==='js')return '';g.imports.add('foxlite.extras.FoxRenderMetrics');return 'add(new FoxRenderMetrics());';});
 
-def('FoxLite','fox_sky','add panorama sky as %S to scene %SCENE',[T('S','sky'),T('SCENE','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S,true),sc=g.spr(f.SCENE);if(l==='js')return '';g.imports.add('foxlite.sky.FoxPanoramaSky');return `${s} = new FoxPanoramaSky();\n${sc}.add(${s});`;});
-def('FoxLite','fox_sky_offset','set sky %S offset x %X y %Y',[T('S','sky'),V('X',0),V('Y',0)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.offset.set(${f.X}, ${f.Y});`;});
-def('FoxLite','fox_pic','2D picture %S from image %I pixel size %PX in scene %SCENE',[T('S','plane'),T('I','menus/menuBG'),V('PX',0.01),T('SCENE','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S,true),sc=g.spr(f.SCENE);if(l==='js')return `${s} = R.foxPic(${q(f.S)},${q(f.I)},${f.PX});\nR.foxAdd(${sc},${s});`;g.imports.add('foxlite.flixel.FoxFlxSprite');const base=g.spr(f.S+'_2d',true);return `${base} = new FunkinSprite().loadGraphic(Paths.image(${q(f.I)}));\n${s} = new FoxFlxSprite(${base}, null, ${f.PX});\n${sc}.add(${s});`;});
+def('FoxLite Legacy','fox_sky','add panorama sky as %S to scene %SCENE',[T('S','sky'),T('SCENE','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S,true),sc=g.spr(f.SCENE);if(l==='js')return '';g.imports.add('foxlite.sky.FoxPanoramaSky');return `${s} = new FoxPanoramaSky();\n${sc}.add(${s});`;});
+def('FoxLite Legacy','fox_sky_offset','set sky %S offset x %X y %Y',[T('S','sky'),V('X',0),V('Y',0)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.offset.set(${f.X}, ${f.Y});`;});
+def('FoxLite Legacy','fox_pic','2D picture %S from image %I pixel size %PX in scene %SCENE',[T('S','plane'),T('I','menus/menuBG'),V('PX',0.01),T('SCENE','foxScene')],'st',(f,l,g)=>{const s=g.spr(f.S,true),sc=g.spr(f.SCENE);if(l==='js')return `${s} = R.foxPic(${q(f.S)},${q(f.I)},${f.PX});\nR.foxAdd(${sc},${s});`;g.imports.add('foxlite.flixel.FoxFlxSprite');const base=g.spr(f.S+'_2d',true);return `${base} = new FunkinSprite().loadGraphic(Paths.image(${q(f.I)}));\n${s} = new FoxFlxSprite(${base}, null, ${f.PX});\n${sc}.add(${s});`;});
 
-def('FoxLite','fox_pic_from','make 2D plane %S from sprite %SRC pixel size %PX in scene %SCENE',[T('S','plane'),T('SRC','logo'),V('PX',0.01),T('SCENE','foxScene')],'st',(f,l,g)=>{
+def('FoxLite Legacy','fox_pic_from','make 2D plane %S from sprite %SRC pixel size %PX in scene %SCENE',[T('S','plane'),T('SRC','logo'),V('PX',0.01),T('SCENE','foxScene')],'st',(f,l,g)=>{
   const s=g.spr(f.S,true),src=g.spr(f.SRC),sc=g.spr(f.SCENE);
   if(l==='js')return '';
   g.imports.add('foxlite.flixel.FoxFlxSprite');
   return `${s} = new FoxFlxSprite(${src}, null, ${f.PX});\n${sc}.add(${s});`;
 });
-def('FoxLite','fox_funkin_plane','FunkinSprite plane %S from sprite %SRC pixel size %PX in scene %SCENE',[T('S','plane'),T('SRC','logo'),V('PX',0.01),T('SCENE','foxScene')],'st',(f,l,g)=>{
+def('FoxLite Legacy','fox_funkin_plane','FunkinSprite plane %S from sprite %SRC pixel size %PX in scene %SCENE',[T('S','plane'),T('SRC','logo'),V('PX',0.01),T('SCENE','foxScene')],'st',(f,l,g)=>{
   const s=g.spr(f.S,true),src=g.spr(f.SRC),sc=g.spr(f.SCENE);
   if(l==='js')return '';
   g.imports.add('foxlite.funkin.FoxFunkinSprite');
   g.imports.add('flixel.graphics.tile.FlxGraphicsShader');
   return `${src}.useRenderTexture = true;\n${src}.shader = new FlxGraphicsShader();\n${s} = new FoxFunkinSprite(${src}, null, ${f.PX});\n${sc}.add(${s});`;
 });
-def('FoxLite','fox_pixel','set 2D plane %S pixel size %PX',[T('S','plane'),V('PX',0.01)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.pixelSize = ${f.PX};`;});
+def('FoxLite Legacy','fox_pixel','set 2D plane %S pixel size %PX',[T('S','plane'),V('PX',0.01)],'st',(f,l,g)=>{const s=g.spr(f.S);return l==='js'?'':`${s}.pixelSize = ${f.PX};`;});
 
-def('FoxLite','fox_setup','setup FoxLite: scene %S camera %C bg %COL at x %X y %Y z %Z',[T('S','foxScene'),T('C','foxCam'),C('COL','#1a1a2e'),V('X',0),V('Y',1.5),V('Z',6)],'st',(f,l,g)=>{
+def('FoxLite Legacy','fox_setup','setup FoxLite: scene %S camera %C bg %COL at x %X y %Y z %Z',[T('S','foxScene'),T('C','foxCam'),C('COL','#1a1a2e'),V('X',0),V('Y',1.5),V('Z',6)],'st',(f,l,g)=>{
   const s=g.spr(f.S,true),c=g.spr(f.C,true);
   if(l==='js')return `${s} = R.foxSetup(${q(f.S)},${q(f.C)},${q(f.COL||'#1a1a2e')},${f.X},${f.Y},${f.Z});\n${c} = ${s}.cam;`;
   g.imports.add('foxlite.renderer.FoxRenderer');g.imports.add('foxlite.loaders.FoxLoaderUtil');g.imports.add('foxlite.FoxScene');g.imports.add('foxlite.extras.FoxFPSCamera');
@@ -576,24 +577,172 @@ def('FoxLite','fox_setup','setup FoxLite: scene %S camera %C bg %COL at x %X y %
   return ['FoxRenderer.initLibs();','FoxLoaderUtil.initPathClass(Paths);',`${s} = new FoxScene(FlxG.width, FlxG.height);`,`${s}.zoomFactor = 0;`,`${s}.scrollFactor.set(0, 0);`,`add(${s});`,`${c} = new FoxFPSCamera();`,`${c}.bgColor = ${col};`,`${c}.setPosition(${f.X}, ${f.Y}, ${f.Z});`,`${s}.foxCameras.push(${c});`].join('\n');
 });
 
-def('FoxLite','fox_setup_full','setup FoxLite full: scene %S camera %C lights + sky',[T('S','foxScene'),T('C','foxCam')],'st',(f,l,g)=>{
+def('FoxLite Legacy','fox_setup_full','setup FoxLite full: scene %S camera %C lights + sky',[T('S','foxScene'),T('C','foxCam')],'st',(f,l,g)=>{
   const s=g.spr(f.S,true),c=g.spr(f.C,true);
   if(l==='js')return `${s} = R.foxSetupFull(${q(f.S)},${q(f.C)});\n${c} = ${s}.cam;`;
   g.imports.add('foxlite.renderer.FoxRenderer');g.imports.add('foxlite.loaders.FoxLoaderUtil');g.imports.add('foxlite.FoxScene');g.imports.add('foxlite.extras.FoxFPSCamera');g.imports.add('foxlite.lights.FoxDirectionalLight');g.imports.add('foxlite.sky.FoxPanoramaSky');
   return ['FoxRenderer.initLibs();','FoxLoaderUtil.initPathClass(Paths);',`${s} = new FoxScene(FlxG.width, FlxG.height);`,`${s}.zoomFactor = 0;`,`${s}.scrollFactor.set(0, 0);`,`add(${s});`,`${s}.environment.ambientLight = 0xFF404050;`,'var foxSun = new FoxDirectionalLight();','foxSun.angleX = -35;',`${s}.add(foxSun);`,'var foxSky = new FoxPanoramaSky();',`${s}.add(foxSky);`,`${c} = new FoxFPSCamera();`,`${c}.bgColor = 0xFF1a1a2e;`,`${c}.setPosition(0, 1.5, 6);`,`${s}.foxCameras.push(${c});`].join('\n');
 });
 
-def('FoxLite','fox_cam_bg','set camera %C background %COL',[T('C','foxCam'),C('COL','#222222')],'st',(f,l,g)=>{
+def('FoxLite Legacy','fox_cam_bg','set camera %C background %COL',[T('C','foxCam'),C('COL','#222222')],'st',(f,l,g)=>{
   const c=g.spr(f.C);if(l==='js')return '';
   const col=(f.COL||'#222222').replace('#','0xFF');
   return `${c}.bgColor = ${col};`;
 });
-def('FoxLite','fox_cam_rot','set camera %C rotation (deg) x %X y %Y z %Z',[T('C','foxCam'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{
+def('FoxLite Legacy','fox_cam_rot','set camera %C rotation (deg) x %X y %Y z %Z',[T('C','foxCam'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{
   const c=g.spr(f.C);
   return l==='js'?'':`${c}.setAngle(${f.X}, ${f.Y}, ${f.Z});`;
 });
-def('FoxLite','fox_cam_move','move camera %C by x %X y %Y z %Z',[T('C','foxCam'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{
+def('FoxLite Legacy','fox_cam_move','move camera %C by x %X y %Y z %Z',[T('C','foxCam'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{
   const c=g.spr(f.C);
   return l==='js'?'':`${c}.x += ${f.X};\n${c}.y += ${f.Y};\n${c}.z += ${f.Z};`;
 });
 
+/* ----- FoxLite (wiki: codename-engine.com/wiki/expert/3d) ----- */
+def('FoxLite','fl_init','initialize FoxLite (once — global or create)',[],'st',(f,l,g)=>{
+  if(l==='js')return 'R.foxLog("FoxLite init (preview only)");';
+  g.imports.add('foxlite.renderer.FoxRenderer');
+  g.imports.add('foxlite.loaders.FoxLoaderUtil');
+  return 'FoxRenderer.initLibs();\nFoxLoaderUtil.initPathClass(Paths);';
+});
+def('FoxLite','fl_scene','create scene as %S (full screen, fixed to HUD)',[T('S','scene')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true);
+  if(l==='js')return `${s} = R.foxSetup(${q(f.S)},'cam','#222222',0,1.5,6);`;
+  g.imports.add('foxlite.FoxScene');
+  return `${s} = new FoxScene(FlxG.width, FlxG.height);\n${s}.zoomFactor = 0;\n${s}.scrollFactor.set(0, 0);\nadd(${s});`;
+});
+def('FoxLite','fl_cam','FPS camera %C on scene %S background %COL',[T('C','cam'),T('S','scene'),C('COL','#7a5cff')],'st',(f,l,g)=>{
+  const c=g.spr(f.C,true),s=g.spr(f.S);
+  if(l==='js')return `${c} = R.foxCam(${s},${q(f.C)},${q(f.COL||'#7a5cff')});`;
+  g.imports.add('foxlite.extras.FoxFPSCamera');
+  const col=(f.COL||'#7a5cff').replace('#','0xFF');
+  return `${c} = new FoxFPSCamera();\n${c}.bgColor = ${col};\n${s}.foxCameras.push(${c});`;
+});
+def('FoxLite','fl_setup','setup 3D: init + scene %S + camera %C bg %COL',[T('S','scene'),T('C','cam'),C('COL','#4a4a4a')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true),c=g.spr(f.C,true);
+  if(l==='js')return `${s} = R.foxSetup(${q(f.S)},${q(f.C)},${q(f.COL||'#4a4a4a')},0,1.5,6);\n${c} = ${s}.cam;`;
+  g.imports.add('foxlite.renderer.FoxRenderer');
+  g.imports.add('foxlite.loaders.FoxLoaderUtil');
+  g.imports.add('foxlite.FoxScene');
+  g.imports.add('foxlite.extras.FoxFPSCamera');
+  const col=(f.COL||'#4a4a4a').replace('#','0xFF');
+  return [
+    'FoxRenderer.initLibs();',
+    'FoxLoaderUtil.initPathClass(Paths);',
+    `${s} = new FoxScene(FlxG.width, FlxG.height);`,
+    `${s}.zoomFactor = 0;`,
+    `${s}.scrollFactor.set(0, 0);`,
+    `add(${s});`,
+    `${c} = new FoxFPSCamera();`,
+    `${c}.bgColor = ${col};`,
+    `${s}.foxCameras.push(${c});`,
+  ].join('\n');
+});
+def('FoxLite','fl_destroy','destroy scene %S (call on state close)',[T('S','scene')],'st',(f,l,g)=>{
+  const s=g.spr(f.S);
+  return l==='js'?`R.foxDestroy(${s});`:`if (${s} != null) ${s}.destroy();`;
+});
+def('FoxLite','fl_obj','new model %S load OBJ %P',[T('S','model'),T('P','models/mesh.obj')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true);
+  if(l==='js')return `${s} = R.foxModel(${q(f.S)},${q(f.P)});`;
+  g.imports.add('foxlite.FoxModel');
+  return `${s} = new FoxModel();\n${s}.loadOBJ(${q(f.P)});`;
+});
+def('FoxLite','fl_add','add %M to scene %S',[T('M','model'),T('S','scene')],'st',(f,l,g)=>{
+  const m=g.spr(f.M),s=g.spr(f.S);
+  return l==='js'?`R.foxAdd(${s},${m});`:`${s}.add(${m});`;
+});
+def('FoxLite','fl_remove','remove %M from scene %S',[T('M','model'),T('S','scene')],'st',(f,l,g)=>{
+  const m=g.spr(f.M),s=g.spr(f.S);
+  return l==='js'?'':`${s}.remove(${m});`;
+});
+def('FoxLite','fl_gltf','load GLTF %P into %S',[T('P','models/scene.gltf'),T('S','gltf')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true);
+  if(l==='js')return `${s} = R.foxModel(${q(f.S)},${q(f.P)});`;
+  g.imports.add('foxlite.loaders.FoxGLTFLoader');
+  return `${s} = FoxGLTFLoader.load(${q(f.P)});`;
+});
+def('FoxLite','fl_glb','load GLB %P into %S',[T('P','models/scene.glb'),T('S','gltf')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true);
+  if(l==='js')return `${s} = R.foxModel(${q(f.S)},${q(f.P)});`;
+  g.imports.add('foxlite.loaders.FoxGLTFLoader');
+  return `${s} = FoxGLTFLoader.loadBinary(${q(f.P)});`;
+});
+def('FoxLite','fl_gltf_add','add GLTF %G scene index %I to scene %S',[T('G','gltf'),N('I',0),T('S','scene')],'st',(f,l,g)=>{
+  const gtf=g.spr(f.G),s=g.spr(f.S),i=Math.max(0,Math.round(+f.I||0));
+  return l==='js'?`R.foxAdd(${s},${gtf});`:`${s}.add(${gtf}.scenes[${i}]);`;
+});
+def('FoxLite','fl_anim','play animation %A on GLTF %G scene %I',[T('A','Walk'),T('G','gltf'),N('I',0)],'st',(f,l,g)=>{
+  const gtf=g.spr(f.G),i=Math.max(0,Math.round(+f.I||0));
+  if(l==='js')return `R.foxLog("play anim ${f.A}");`;
+  return `var foxAnim = ${gtf}.scenes[${i}].animation;\nif (foxAnim != null) foxAnim.play(${q(f.A)});`;
+});
+def('FoxLite','fl_pos','set %S position x %X y %Y z %Z',[T('S','model'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{
+  const s=g.spr(f.S);
+  return l==='js'?`R.foxPos(${s},${f.X},${f.Y},${f.Z});`:`${s}.setPosition(${f.X}, ${f.Y}, ${f.Z});`;
+});
+def('FoxLite','fl_rot','set %S rotation degrees x %X y %Y z %Z',[T('S','model'),V('X',0),V('Y',0),V('Z',0)],'st',(f,l,g)=>{
+  const s=g.spr(f.S);
+  return l==='js'?'':`${s}.setAngle(${f.X}, ${f.Y}, ${f.Z});`;
+});
+def('FoxLite','fl_scale','set %S scale x %X y %Y z %Z',[T('S','model'),V('X',1),V('Y',1),V('Z',1)],'st',(f,l,g)=>{
+  const s=g.spr(f.S);
+  return l==='js'?'':`${s}.setScale(${f.X}, ${f.Y}, ${f.Z});`;
+});
+def('FoxLite','fl_cam_pos','set camera %C position x %X y %Y z %Z',[T('C','cam'),V('X',0),V('Y',1.5),V('Z',6)],'st',(f,l,g)=>{
+  const c=g.spr(f.C);
+  return l==='js'?'':`${c}.setPosition(${f.X}, ${f.Y}, ${f.Z});`;
+});
+def('FoxLite','fl_ambient','scene %S ambient light %COL',[T('S','scene'),C('COL','#404040')],'st',(f,l,g)=>{
+  const s=g.spr(f.S);
+  if(l==='js')return '';
+  const col=(f.COL||'#404040').replace('#','0xFF');
+  return `${s}.environment.ambientLight = ${col};`;
+});
+def('FoxLite','fl_sun','directional light on scene %S angleX %A',[T('S','scene'),V('A',-30)],'st',(f,l,g)=>{
+  const s=g.spr(f.S);
+  if(l==='js')return '';
+  g.imports.add('foxlite.lights.FoxDirectionalLight');
+  return `var foxSun = new FoxDirectionalLight();\nfoxSun.angleX = ${f.A};\n${s}.add(foxSun);`;
+});
+def('FoxLite','fl_objdata','load OBJ data %P into %S (for instancing)',[T('P','models/pear/pear.obj'),T('S','pearData')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true);
+  if(l==='js')return `${s} = {path:${q(f.P)}};`;
+  g.imports.add('foxlite.loaders.FoxOBJLoader');
+  return `${s} = FoxOBJLoader.load(${q(f.P)});`;
+});
+def('FoxLite','fl_instance','instanced model %S count %N on scene %SC from data %D',[T('S','instanced'),N('N',100),T('SC','scene'),T('D','pearData')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true),sc=g.spr(f.SC),d=g.spr(f.D),n=Math.max(1,Math.round(+f.N||1));
+  if(l==='js')return `${s} = R.foxModel(${q(f.S)},'instance');\nR.foxAdd(${sc},${s});`;
+  g.imports.add('foxlite.FoxInstancedModel');
+  return `${s} = new FoxInstancedModel(${n});\n${s}.meshes = ${d}.meshes;\n${sc}.add(${s});`;
+});
+def('FoxLite','fl_instance_scatter','scatter instances of %S in radius %R',[T('S','instanced'),V('R',5)],'st',(f,l,g)=>{
+  const s=g.spr(f.S);
+  if(l==='js')return `R.foxLog("scatter instances");`;
+  g.imports.add('openfl.geom.Vector3D');
+  return `for (i in 0...${s}.instanceCount) {\n\tvar position = new Vector3D();\n\tposition.x = (Math.random() * 2 - 1) * ${f.R};\n\tposition.y = (Math.random() * 2 - 1) * ${f.R};\n\tposition.z = (Math.random() * 2 - 1) * ${f.R};\n\t${s}.setInstanceTransformSeparate(i, position, new Vector3D(), new Vector3D(1, 1, 1));\n}`;
+});
+def('FoxLite','fl_optimize','optimize shaders (1 sun, no shadows) before loading models',[],'st',(f,l,g)=>{
+  if(l==='js')return 'R.foxLog("shader optimize");';
+  g.imports.add('foxlite.FoxShader');
+  return 'FoxShader.GLOBAL_FLAGS = ["MAX_DIRECTIONAL_LIGHTS=1", "MAX_POINT_LIGHTS=0", "MAX_SPOT_LIGHTS=0", "MAX_AREA_LIGHTS=0", "NO_ALPHA_SCISSOR", "NO_SHADOW_CODE"];';
+});
+def('FoxLite','fl_metrics','show render metrics overlay',[],'st',(f,l,g)=>{
+  if(l==='js')return '';
+  g.imports.add('foxlite.extras.FoxRenderMetrics');
+  return 'add(new FoxRenderMetrics());';
+});
+def('FoxLite','fl_sky','panorama sky on scene %S as %N',[T('S','scene'),T('N','sky')],'st',(f,l,g)=>{
+  const s=g.spr(f.S),n=g.spr(f.N,true);
+  if(l==='js')return '';
+  g.imports.add('foxlite.sky.FoxPanoramaSky');
+  return `${n} = new FoxPanoramaSky();\n${s}.add(${n});`;
+});
+def('FoxLite','fl_pic','2D picture plane %S image %I size %PX on scene %SC',[T('S','plane'),T('I','menus/menuBG'),V('PX',0.01),T('SC','scene')],'st',(f,l,g)=>{
+  const s=g.spr(f.S,true),sc=g.spr(f.SC);
+  if(l==='js')return `${s} = R.foxPic(${q(f.S)},${q(f.I)},${f.PX});\nR.foxAdd(${sc},${s});`;
+  g.imports.add('foxlite.flixel.FoxFlxSprite');
+  const base=g.spr(f.S+'_2d',true);
+  return `${base} = new FunkinSprite().loadGraphic(Paths.image(${q(f.I)}));\n${s} = new FoxFlxSprite(${base}, null, ${f.PX});\n${sc}.add(${s});`;
+});
