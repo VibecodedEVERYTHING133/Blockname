@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blockname - block coding for Codename Engine</title>
-<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=29">
 </head>
 <body>
 <header>
@@ -105,11 +105,11 @@
       </div>
       <p id="gInfo">No game assets loaded.</p>
       <p><b>Your own files.</b></p>
-      <p>Add your own images (.png, plus .xml for animations), audio (.ogg) and video (.mp4 or .webm). They go into the mod .zip. In blocks, type the file name without the extension. Files in <code>images/</code> and <code>sounds/</code> can use subfolders, like <code>menus/menuBG</code>.</p>
+      <p>Add your own images (.png, plus .xml for animations), audio (.ogg), video (.mp4 or .webm), and 3D models (.obj, .gltf, .glb) under <code>models/</code>. They go into the mod .zip. In blocks, type the file name without the extension. Files in <code>images/</code> and <code>sounds/</code> can use subfolders, like <code>menus/menuBG</code>.</p>
       <div class="row">
-        <select id="aKind"><option value="images">images/</option><option value="sounds">sounds/</option><option value="music">music/</option><option value="videos">videos/</option><option value="data/characters">data/characters/</option><option value="data/stages">data/stages/</option></select>
+        <select id="aKind"><option value="images">images/</option><option value="sounds">sounds/</option><option value="music">music/</option><option value="videos">videos/</option><option value="data/characters">data/characters/</option><option value="data/stages">data/stages/</option><option value="models">models/ (3D)</option></select>
         <input type="text" id="aSub" placeholder="subfolder (optional)" size="16">
-        <input type="file" id="aFile" multiple accept=".png,.xml,.json,.ogg,.ini,.mp4,.webm,.mkv,.mov">
+        <input type="file" id="aFile" multiple accept=".png,.xml,.json,.ogg,.ini,.mp4,.webm,.mkv,.mov,.obj,.mtl,.gltf,.glb,.bin">
       </div>
       <ul class="files" id="aList"></ul>
       <div id="gBrowse" hidden>
@@ -364,21 +364,21 @@
 <script src="https://unpkg.com/blockly@13.5.1/blocks_compressed.js"></script>
 <script src="https://unpkg.com/blockly@13.5.1/msg/en.js"></script>
 <script src="https://unpkg.com/jszip@3.10.2/dist/jszip.min.js"></script>
-<script src="js/core.js?v=28"></script>
-<script src="js/blocks.js?v=28"></script>
-<script src="js/generate.js?v=28"></script>
-<script src="js/project.js?v=28"></script>
-<script src="js/assets.js?v=28"></script>
-<script src="js/preview.js?v=28"></script>
-<script src="js/pickers.js?v=28"></script>
-<script src="js/timeline.js?v=28"></script>
-<script src="js/tools.js?v=28"></script>
-<script src="js/shaders.js?v=28"></script>
-<script src="js/shaderblocks.js?v=28"></script>
-<script src="js/stages.js?v=28"></script>
-<script src="js/weeks.js?v=28"></script>
-<script src="js/characters.js?v=28"></script>
-<script src="js/check.js?v=28"></script>
-<script src="js/main.js?v=28"></script>
+<script src="js/core.js?v=29"></script>
+<script src="js/blocks.js?v=29"></script>
+<script src="js/generate.js?v=29"></script>
+<script src="js/project.js?v=29"></script>
+<script src="js/assets.js?v=29"></script>
+<script src="js/preview.js?v=29"></script>
+<script src="js/pickers.js?v=29"></script>
+<script src="js/timeline.js?v=29"></script>
+<script src="js/tools.js?v=29"></script>
+<script src="js/shaders.js?v=29"></script>
+<script src="js/shaderblocks.js?v=29"></script>
+<script src="js/stages.js?v=29"></script>
+<script src="js/weeks.js?v=29"></script>
+<script src="js/characters.js?v=29"></script>
+<script src="js/check.js?v=29"></script>
+<script src="js/main.js?v=29"></script>
 </body>
 </html>

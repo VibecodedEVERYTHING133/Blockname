@@ -286,7 +286,7 @@ async function saveProject(){
   download(safeMod()+'.blockname.zip',await zip.generateAsync({type:'blob'}));toast('Saved your blocks and your files together.');
 }
 $('bSave').onclick=()=>saveProject().catch(e=>alert(e.message));
-const OWN=/^(images|sounds|music|videos|data|songs)\/(?!.*\.\.)[^\\]+\.(png|xml|json|ogg|ini|mp4|webm|mkv|mov)$/;
+const OWN=/^(images|sounds|music|videos|data|songs|models)\/(?!.*\.\.)[^\\]+\.(png|xml|json|ogg|ini|mp4|webm|mkv|mov|obj|mtl|gltf|glb|bin)$/;
 async function openProject(file){
   if(!/\.zip$/i.test(file.name))return {p:valid(JSON.parse(await file.text())),files:[]};
   const z=await JSZip.loadAsync(file),main=z.file('project.json');
