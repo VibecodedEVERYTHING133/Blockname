@@ -6,7 +6,8 @@ const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
 const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
 function generate(ws,st,lang,mark){
-  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),userShaders:new Map(),dialogue:false,bopAll:false,noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,warnings:new Set(),where:new Map(),used:new Map(),loops:0,
+  const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),userShaders:new Map(),dialogue:false,bopAll:false,noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,
+    gltf:new Set(ws.getAllBlocks(false).filter(b=>/^(fl|fox)_(gltf|glb)$/.test(b.type)).map(b=>ident(b.getFieldValue('S'),'s_'))),warnings:new Set(),where:new Map(),used:new Map(),loops:0,
     spr(n,make){
       if(st.type==='song'){const e=ENGINE[String(n).toLowerCase()];if(e){if(make)g.warn(`“${n}” already exists in a song. Use another sprite name.`);else return hx?e:`R.engine(${q(e)})`;}}
       const id=ident(n,'s_');g.sprites.set(id,n);if(g.block&&!g.used.has(id))g.used.set(id,g.block.id);if(make)g.made.add(id);return id;},
@@ -28,6 +29,10 @@ function generate(ws,st,lang,mark){
       else f[a.n]=String(b.getFieldValue(a.n));
     }
     g.block=b;
+    if(lang==='hx'&&/^(fl|fox)_/.test(b.type)&&typeof engineVer==='function'&&engineVer()!=='1.1.0'){
+      g.warn('3D blocks need Codename Engine 1.1.0. They are left out of the code while “Engine” (top bar) is set to 1.0.1.');
+      return '/* 3D block left out: needs Codename 1.1.0 */';
+    }
     return d.gen(f,lang,g);
   }
   function call(b){

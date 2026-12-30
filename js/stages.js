@@ -148,7 +148,7 @@ function stDraw(){
   for(const id of ['stDel','stDown','stUse','stgName'])$(id).disabled=!s;
   if(!s)return;
   stPictures();
-  $('stZoom').value=s.zoom;$('stCamX').value=s.camX??'';$('stCamY').value=s.camY??'';if($('stHx'))$('stHx').value=s.script||'';
+  $('stZoom').value=s.zoom;$('stCamX').value=s.camX??'';$('stCamY').value=s.camY??'';$('stHx').value=s.script||'';if(typeof hxChecks==='object')hxChecks.stage();
   stLayers();stProps();
 }
 function stLayers(){
@@ -233,7 +233,7 @@ $('stNew').onclick=()=>addStage(newStage(freeStage('my_stage')));
 $('stCopy').onchange=e=>{
   const n=e.target.value;e.target.value='';if(!n)return;
   const s=stageFromXml(textOf(`data/stages/${n}.xml`),freeStage(n+'_copy'));
-  if(s)addStage(s);else toast('That stage file could not be read.');
+  if(s){s.script=textOf(`data/stages/${n}.hx`)||'';addStage(s);}else toast('That stage file could not be read.');
 };
 $('stOpen').onclick=()=>$('stFile').click();
 $('stFile').onchange=async e=>{
@@ -281,8 +281,6 @@ $('stUse').onclick=()=>{
 };
 
 /* stage script (.hx) */
-$('stHx')?.addEventListener('change',e=>{const s=stNow();if(!s)return;s.script=e.target.value;store();});
-$('stHx')?.addEventListener('input',e=>{const s=stNow();if(!s)return;s.script=e.target.value;});
 $('stDownHx')?.addEventListener('click',()=>{
   const s=stNow();if(!s)return;
   const code=(s.script||'').trim()||('// '+s.name+'.hx\nfunction create() {\n}\n');

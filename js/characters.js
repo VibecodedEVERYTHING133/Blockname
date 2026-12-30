@@ -100,7 +100,7 @@ function ceDraw(){
   ceOptions($('ceSheet'),namesIn(/^images\/characters\/(.+)\.png$/,true),c.sprite,'no picture yet');
   ceOptions($('ceIcon'),namesIn(/^images\/icons\/([^/]+)\.png$/,true),c.icon,'face');
   for(const k of ['color','scale','x','y','camx','camy','hold'])$('ce_'+k).value=c[k];
-if($('ceHx'))$('ceHx').value=c.script||'';
+$('ceHx').value=c.script||'';if(typeof hxChecks==='object')hxChecks.character();
   $('ce_flip').checked=c.flip;$('ce_player').checked=c.player;
   ceAnims();
 }
@@ -124,7 +124,7 @@ $('ceNew').onclick=()=>addChar(newChar(freeChar('my_character')));
 $('ceCopy').onchange=e=>{
   const n=e.target.value;e.target.value='';if(!n)return;
   const c=charFromXml(textOf(`data/characters/${n}.xml`),freeChar(n+'_copy'));
-  if(c)addChar(c);else toast('That character file could not be read.');
+  if(c){c.script=textOf(`data/characters/${n}.hx`)||'';addChar(c);}else toast('That character file could not be read.');
 };
 $('ceOpen').onclick=()=>$('ceFile').click();
 $('ceFile').onchange=async e=>{
@@ -198,8 +198,6 @@ $('ceIn').onclick=()=>{ceView=Math.min(8,ceView*1.25);};$('ceOut').onclick=()=>{
 $('ced').addEventListener('keydown',e=>{if(e.key==='Escape')closeCed();});
 
 /* character script (.hx) */
-$('ceHx')?.addEventListener('change',e=>{const c=ceNow();if(!c)return;c.script=e.target.value;store();});
-$('ceHx')?.addEventListener('input',e=>{const c=ceNow();if(!c)return;c.script=e.target.value;});
 $('ceDownHx')?.addEventListener('click',()=>{
   const c=ceNow();if(!c)return;
   const code=(c.script||'').trim()||('// '+c.name+'.hx\nfunction create() {\n}\n');

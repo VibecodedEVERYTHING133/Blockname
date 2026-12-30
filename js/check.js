@@ -19,6 +19,8 @@ function checkMod(){
     if(missing.length)add(where,'Missing animations: '+missing.join(', ')+'.');
     if(c.anims.some(a=>!a.anim))add(where,'Some animations have no spritesheet animation picked.');
   }
+  for(const [kind,list] of [['stage',project.stages],['character',project.chars]])for(const x of list||[])
+    if((x.script||'').trim())for(const text of hxProblems(x.script,kind))add(x.name+'.hx',text);
   for(const s of project.stages||[])for(const o of s.items)if(o.kind==='sprite'&&!has(`images/${o.image}.png`))add('Stage '+s.name,loaded?`The picture “${o.image}” was not found.`:`The picture “${o.image}” is not loaded here, so it could not be checked.`);
   for(const w of project.weeks||[]){
     const where='Week '+w.name;

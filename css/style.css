@@ -146,3 +146,6 @@ ul.files .name{flex:1;min-width:0}
 
 .codeBox{width:100%;min-height:140px;font:12px/1.45 ui-monospace,monospace;background:#0f1419;color:#d6e2ff;border:1px solid #2a3544;border-radius:8px;padding:8px;resize:vertical}
 #engVer{background:#1a2230;color:#e8eef8;border:1px solid #2a3544;border-radius:6px;padding:4px 6px}
+.codeNote{margin:4px 0;font-size:12px;opacity:.75;min-height:1em}
+.codeNote.bad{color:#ff9aa8;opacity:1}
+.codeBox{tab-size:2;white-space:pre}

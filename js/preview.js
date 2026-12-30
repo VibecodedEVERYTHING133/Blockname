@@ -50,20 +50,8 @@ function draw(o){
     if(o.style==='bold'){cx.lineWidth=o._h/7;cx.strokeStyle='#000';cx.lineJoin='round';cx.strokeText(String(o.text),0,0);}
     cx.fillStyle=o.color||'#fff';cx.fillText(String(o.text),0,0);
   } else if(o.fox){
-    const W=Math.max(2,Math.round(w)),H=Math.max(2,Math.round(h));
-    const ensure=(typeof window!=='undefined'&&window.__foxEnsure)||(o._foxEnsure)||null;
-    if(o.three&&typeof THREE!=='undefined'&&ensure){
-      const gl=ensure(W,H);
-      if(gl&&gl.renderer){
-        const cam=o.three.camera;
-        if(o.cam){cam.position.set(o.cam.x||0,o.cam.y||1.5,o.cam.z||6);cam.lookAt(0,0.5,0);cam.aspect=W/H;cam.updateProjectionMatrix();}
-        gl.renderer.setSize(W,H,false);
-        gl.renderer.render(o.three.scene,cam);
-        cx.drawImage(gl.renderer.domElement,0,0,W,H);
-      }else{cx.fillStyle=o.fill||'#1a1a2e';cx.fillRect(0,0,w,h);}
-    }else{cx.fillStyle=o.fill||'#1a1a2e';cx.fillRect(0,0,w,h);cx.fillStyle='#888';cx.font='14px sans-serif';cx.fillText(typeof THREE==='undefined'?'Three.js loading…':'FoxLite 3D…',12,28);}
-  }
- else {
+    fox3dDraw(o,w,h);
+  } else {
     cx.fillStyle=o.color||o.fill||'#4b447f';cx.fillRect(0,0,w,h);
     if(o.label){cx.strokeStyle='#fff';cx.setLineDash([10,8]);cx.strokeRect(0,0,w,h);cx.fillStyle='#fff';cx.font='24px sans-serif';cx.fillText(o.label,10,30);}
   }

@@ -29,6 +29,7 @@ function buildIndex(){
   Blockly.Events.disable();
   try{
     for(const c of toolbox.contents)for(const item of c.contents||[]){
+      if(!item.type)continue;
       const b=Blockly.serialization.blocks.append({type:item.type,inputs:item.inputs,extraState:item.extraState},w);
       const label=b.toString().replace(/\s+/g,' ');
       index.push({item,label,colour:b.getColour(),text:(c.name+' '+label+' '+item.type).toLowerCase()});
@@ -107,9 +108,16 @@ const READY={
   foxsetup:['FoxLite setup (scene + camera)',()=>[
     stack('ev_create',[
       blk('fl_setup',{S:'scene',C:'cam',COL:'#4a4a4a'}),
-      blk('ad_note',{T:'Add models / 2D planes / lights under FoxLite'})
+      blk('ad_note',{T:'Add models, pictures and lights here (3D needs Codename 1.1.0)'})
     ]),
     stack('ev_destroy',[blk('fl_destroy',{S:'scene'})])
+  ]],
+  foxspin:['3D: spinning model (engine 1.1.0)',()=>[
+    stack('ev_create',[
+      blk('fl_setup',{S:'scene',C:'cam',COL:'#1a1a2e'}),blk('fl_ambient',{S:'scene',COL:'#606070'}),blk('fl_sun',{S:'scene'},{A:nb(-30)}),
+      blk('fl_obj',{S:'model',P:'models/mesh.obj'}),blk('fl_add',{M:'model',S:'scene'})
+    ]),
+    stack('ev_update',[blk('fl_spin',{S:'model',A:'Y'},{V:nb(45)})])
   ]],
   foxfull:['FoxLite full (lights + sky)',()=>[
     stack('ev_create',[

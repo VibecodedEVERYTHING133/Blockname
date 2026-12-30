@@ -16,12 +16,13 @@ function find(path){
 }
 const frames=x=>[...x.querySelectorAll('SubTexture')].map(e=>{const a=n=>+e.getAttribute(n)||0;return {name:e.getAttribute('name')||'',x:a('x'),y:a('y'),w:a('width'),h:a('height'),fx:a('frameX'),fy:a('frameY'),fw:a('frameWidth'),fh:a('frameHeight')};});
 const parseXml=t=>new DOMParser().parseFromString(t.replace(/^\uFEFF/,''),'text/xml');
-const WANTED=/^(songs\/[^/]+\/(song\/(Inst|Voices)\.ogg|meta\.json|charts\/[^/]+\.json)|images\/(?!editors\/).+\.(png|xml|json)|sounds\/(?!editors\/).+\.ogg|music\/.+\.ogg|data\/(characters|stages)\/[^/]+\.xml|videos\/.+\.(mp4|webm|mkv|mov))$/;
+const WANTED=/^(songs\/[^/]+\/(song\/(Inst|Voices)\.ogg|meta\.json|charts\/[^/]+\.json)|images\/(?!editors\/).+\.(png|xml|json)|sounds\/(?!editors\/).+\.ogg|music\/.+\.ogg|data\/(characters|stages)\/[^/]+\.(xml|hx)|videos\/.+\.(mp4|webm|mkv|mov))$/;
 /* "Codename Engine/assets/images/x.png" or "images/x.png" both become "images/x.png" */
 const gamePath=p=>{const m=/(?:^|\/)((?:images|sounds|music|data|songs|videos)\/.*)$/.exec(p.replace(/\\/g,'/'));return m&&WANTED.test(m[1])&&!/(^|\/)mods\//.test(p)?m[1]:null;};
 async function addGame(path,blob){
   game.set(path,blob);gameMedia.delete(path);
-  if(path.endsWith('.xml')){const x=parseXml(await blob.text());gameText.set(path,x);if(path.startsWith('images/'))gameMedia.set(path,frames(x));}
+  if(path.endsWith('.hx'))gameText.set(path,await blob.text());
+  else if(path.endsWith('.xml')){const x=parseXml(await blob.text());gameText.set(path,x);if(path.startsWith('images/'))gameMedia.set(path,frames(x));}
   else if(path.startsWith('images/')&&path.endsWith('.json'))gameText.set(path,parseJson(await blob.text()));
 }
 function gameInfo(){
@@ -55,6 +56,7 @@ function register(path,blob){
   if(path.endsWith('.png')){const img=new Image();img.src=url;media.set(path,img);}
   else if(/\.(ogg|mp4|webm|mkv|mov)$/.test(path))media.set(path,url);
   else if(path.endsWith('.json')&&path.startsWith('images/'))blob.text().then(t=>ownText.set(path,parseJson(t)));
+  else if(path.endsWith('.hx'))blob.text().then(t=>ownText.set(path,t));
   else if(path.startsWith('data/'))blob.text().then(t=>{ownText.set(path,parseXml(t));pickersSoon();});
   else if(path.endsWith('.xml'))blob.text().then(t=>{
     const x=new DOMParser().parseFromString(t,'text/xml');

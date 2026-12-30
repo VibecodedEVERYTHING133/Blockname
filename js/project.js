@@ -1,6 +1,16 @@
 "use strict";
 const engineVer=()=>project?.engine==='1.1.0'?'1.1.0':'1.0.1';
-function syncEngine(){if($('engVer'))$('engVer').value=engineVer();}
+function syncEngine(){
+  $('engVer').value=engineVer();
+  const c=toolbox.contents.find(x=>x.name==='FoxLite (3D)');
+  c.contents=engineVer()==='1.1.0'?CATS.FoxLite.items
+    :[{kind:'label',text:'3D only works in Codename 1.1.0.'},{kind:'button',text:'Switch engine to 1.1.0',callbackKey:'use110'},...CATS.FoxLite.items];
+  ws.updateToolbox(toolbox);
+}
+function setEngine(v){
+  if(!project)return;project.engine=v;syncEngine();store();refresh();
+  toast(v==='1.1.0'?'Engine 1.1.0 (pre-release). 3D blocks are now included.':'Engine 1.0.1. 3D blocks are left out of the code.');
+}
 /* ---------- workspace ---------- */
 const bl=(type,extra)=>({kind:'block',type,...extra});
 const num=n=>({shadow:{type:'math_number',fields:{NUM:n}}});
@@ -15,7 +25,7 @@ const toolbox={kind:'categoryToolbox',contents:[
   custom('Lists',CATS.Lists.c),
   {kind:'category',name:'My Blocks',colour:'#e0506e',custom:'PROCEDURE'},
   custom('Advanced',CATS.Advanced.c),
-  custom('FoxLite',CATS.FoxLite.c),custom('FoxLite Legacy',CATS['FoxLite Legacy'].c)
+  {...custom('FoxLite',CATS.FoxLite.c),name:'FoxLite (3D)'}
 ]};
 const theme=Blockly.Theme.defineTheme('fnf',{name:'fnf',base:Blockly.Themes.Zelos,componentStyles:{workspaceBackgroundColour:'#191433',toolboxBackgroundColour:'#1e1940',toolboxForegroundColour:'#f3f0ff',flyoutBackgroundColour:'#252050',flyoutOpacity:.97,scrollbarColour:'#5b52a0'}});
 const ws=Blockly.inject('blockly',{media:'https://unpkg.com/blockly@13.5.1/media/',toolbox,theme,renderer:'zelos',grid:{spacing:28,length:2,colour:'#342d66'},zoom:{controls:true,wheel:true,startScale:.65},trashcan:true,move:{scrollbars:true,drag:true,wheel:false}});
@@ -162,7 +172,7 @@ function show(i){
   $('stateSel').innerHTML='';project.states.forEach((x,n)=>$('stateSel').add(new Option(fileName(x)+'.hx',n,false,n===i)));
   $('modName').value=project.mod;$('stName').value=s.name;$('stType').value=s.type;$('stOver').value=s.over;$('stRedir').value=s.redirect;
   $('stName').parentElement.hidden=s.type==='override';
-  refreshPickers();
+  refreshPickers();syncEngine();
   $('songLab').hidden=s.type!=='song';$('stSong').value=s.song||'';
   $('ovLab').hidden=s.type!=='override';$('rdLab').hidden=s.type!=='state';
   refresh();
@@ -318,7 +328,9 @@ function downloadStateHx(){
   download(fileName(s)+'.hx',new Blob([out.code],{type:'text/plain'}));
 }
 $('bHx').onclick=downloadStateHx;
-if($('bStateHx'))$('bStateHx').onclick=downloadStateHx;
+$('bStateHx').onclick=downloadStateHx;
+$('engVer').onchange=e=>setEngine(e.target.value);
+ws.registerButtonCallback('use110',()=>setEngine('1.1.0'));
 
 async function buildZip(){
   snapshot();
