@@ -13,6 +13,9 @@ function generate(ws,st,lang,mark){
       const id=ident(n,'s_');g.sprites.set(id,n);if(g.block&&!g.used.has(id))g.used.set(id,g.block.id);if(make)g.made.add(id);return id;},
     col(c){const m=/^#?([0-9a-f]{6})$/i.exec(c.trim());if(!m){g.warn(`“${c}” is not a colour. Use a code like #ff4fa3.`);return '0xFFFFFFFF';}return '0xFF'+m[1].toUpperCase();},
     warn(m,at){g.warnings.add(m);const id=at||g.block?.id;if(id&&!g.where.has(m))g.where.set(m,id);}};
+  /* a converted script: names stay exactly as written, nothing is renamed or moved */
+  const isFile=st.type==='file';
+  if(isFile)g.spr=(n,make)=>{const id=/^[A-Za-z_]\w*$/.test(n)?n:ident(n,'s_');g.sprites.set(id,n);if(make)g.made.add(id);return id;};
   const tag=(b,c)=>mark&&c?`\x01${b.id}\x02${c}\x03`:c;
   const hx=lang==='hx';
   const vname=id=>{const v=ws.getVariableMap().getVariableById(id);return ident(v?v.getName():id,'v_');};
@@ -29,6 +32,7 @@ function generate(ws,st,lang,mark){
       else f[a.n]=String(b.getFieldValue(a.n));
     }
     g.block=b;
+    if(lang==='js'&&b.type.startsWith('hx_')){g.warn('“Code” blocks only run in the game, not in the preview.');return d.kind==='value'?'0':'';}
     if(lang==='hx'&&/^(fl|fox)_/.test(b.type)&&typeof engineVer==='function'&&engineVer()!=='1.1.0'){
       g.warn('3D blocks need Codename Engine 1.1.0. They are left out of the code while “Engine” (top bar) is set to 1.0.1.');
       return '/* 3D block left out: needs Codename 1.1.0 */';
@@ -83,10 +87,18 @@ function generate(ws,st,lang,mark){
     g.warn('A block could not be turned into code: '+t);return '';
   }
 
-  const events={},funcs=[];
+  const events={},funcs=[],script=[];
   let loose=0,looseAt;
-  for(const b of ws.getTopBlocks(true)){
+  const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep',measureHit:'curMeasure',onPlayerHit:'event',onDadHit:'event',onPlayerMiss:'event',onCameraMove:'event'};
+  let tops=ws.getTopBlocks(true);
+  if(isFile){
+    /* event blocks first, so a function of the same name can take their lines */
+    tops=[...tops].sort((a,b)=>(DEFS[b.type]?.kind==='hat')-(DEFS[a.type]?.kind==='hat'));
+    g.file={declared:new Set(),take:n=>{const x=events[n];delete events[n];return x?x.join(''):'';}};
+  }
+  for(const b of tops){
     if(!b.isEnabled())continue;
+    if(isFile&&DEFS[b.type]?.kind!=='hat'&&!b.outputConnection&&!b.type.startsWith('procedures_def')){script.push(chain(b));continue;}
     if(DEFS[b.type]?.kind==='hat'){
       let [cb,guard]=custom_hat(b);
       /* engine states build their own objects after "create", so additions go in postCreate */
@@ -114,7 +126,7 @@ function generate(ws,st,lang,mark){
   if(g.camLean&&hx){(events.onCameraMove=events.onCameraMove||[]).push('event.position.x += leanX;\nevent.position.y += leanY;\n');}
   if(loose)g.warn(`${loose} block stack(s) are not under an Events block, so they never run.`,looseAt);
   g.block=null;
-  for(const [id,name] of g.sprites)if(!g.made.has(id))g.warn(`Sprite “${name}” is used but this state never creates it.`,g.used.get(id));
+  for(const [id,name] of g.sprites)if(!isFile&&!g.made.has(id))g.warn(`Sprite “${name}” is used but this state never creates it.`,g.used.get(id));
 
   if(st.type==='substate'){
     const open=hx?'subCam = new FlxCamera();\nsubCam.bgColor = 0;\nFlxG.cameras.add(subCam, false);\ncameras = [subCam];\n':'';
@@ -173,11 +185,10 @@ ${all.map(x=>`\tif (${x} != null) ${x}.bn_fade = v;\n`).join('')}}`});
   for(const h of g.helpers.values()){for(const v of h.vars)decl.push(`var ${v};`);if(h.code)funcs.push(h.code);}
   for(const x of g.lists)decl.push(`${hx?'var':'let'} ${x} = [];`);
   for(const v of vars)decl.push(`${hx?'var':'let'} ${v} = 0;`);
-  for(const s of g.sprites.keys())decl.push(`${hx?'var':'let'} ${s};`);
-  const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep',measureHit:'curMeasure',onPlayerHit:'event',onDadHit:'event',onPlayerMiss:'event',onCameraMove:'event'};
+  for(const s of isFile?[...g.made].filter(x=>!g.file.declared.has(x)):g.sprites.keys())decl.push(`${hx?'var':'let'} ${s};`);
   const fns=CALLBACKS.filter(k=>events[k]).map(k=>`function ${k}(${sig[k]||''}) {\n${indent(events[k].join(''))}}`);
-  const eng=(typeof engineVer==='function'?engineVer():'1.0.1');const head=hx?[`// ${st.name}.hx  (made with Blockname · Codename ${eng})`,...[...g.imports].map(i=>`import ${i};`)].join('\n'):'"use strict";';
-  let code=[head,decl.join('\n'),...funcs,...fns].filter(Boolean).join('\n\n')+'\n';
+  const eng=(typeof engineVer==='function'?engineVer():'1.0.1');const head=hx?[...(isFile?[]:[`// ${st.name}.hx  (made with Blockname · Codename ${eng})`]),...[...g.imports].map(i=>`import ${i};`)].join('\n'):'"use strict";';
+  let code=[head,decl.join('\n'),script.join('').replace(/\n$/,''),...funcs,...fns].filter(Boolean).join('\n\n')+'\n';
   if(!hx){
     const watch=[...ws.getVariableMap().getAllVariables().map(v=>[v.getName(),ident(v.getName(),'v_')]),...[...g.lists].map(x=>['list '+x.slice(2),x])];
     code+=`return {${[...CALLBACKS.filter(k=>events[k]),`__types:${JSON.stringify([...g.noteTypes])}`,`__vars:()=>[${watch.map(([n,id])=>`[${q(n)},${id}]`).join(',')}]`].join(',')}};`;

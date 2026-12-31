@@ -25,6 +25,7 @@ const toolbox={kind:'categoryToolbox',contents:[
   custom('Lists',CATS.Lists.c),
   {kind:'category',name:'My Blocks',colour:'#e0506e',custom:'PROCEDURE'},
   custom('Advanced',CATS.Advanced.c),
+  {kind:'category',name:'Code',colour:'#3b6ea5',contents:[]},
   {...custom('FoxLite',CATS.FoxLite.c),name:'FoxLite (3D)'}
 ]};
 const theme=Blockly.Theme.defineTheme('fnf',{name:'fnf',base:Blockly.Themes.Zelos,componentStyles:{workspaceBackgroundColour:'#191433',toolboxBackgroundColour:'#1e1940',toolboxForegroundColour:'#f3f0ff',flyoutBackgroundColour:'#252050',flyoutOpacity:.97,scrollbarColour:'#5b52a0'}});
@@ -36,9 +37,9 @@ $('stOver').innerHTML=OVERRIDES.map(o=>`<option>${o}</option>`).join('');
 const clean=s=>String(s||'').replace(/[^A-Za-z0-9_]/g,'').slice(0,40)||'MyState';
 let project,cur=0,loading=false;
 const assetName=v=>String(v||'').replace(/[^A-Za-z0-9 _\-\/]/g,'').replace(/\.\./g,'').slice(0,80);
-const fileName=s=>s.type==='override'?s.over:s.name;
+const fileName=s=>s.type==='file'?s.path.replace(/\.hx$/i,''):s.type==='override'?s.over:s.name;
 const cleanSong=v=>String(v||'').toLowerCase().replace(/[^a-z0-9 _-]/g,'').trim().slice(0,60);
-const modPath=s=>s.type!=='song'?`data/states/${fileName(s)}.hx`:s.song?`songs/${s.song}/scripts/${s.name}.hx`:`songs/${s.name}.hx`;
+const modPath=s=>s.type==='file'?s.path:s.type!=='song'?`data/states/${fileName(s)}.hx`:s.song?`songs/${s.song}/scripts/${s.name}.hx`:`songs/${s.name}.hx`;
 const blank=name=>({name,type:'state',over:'MainMenuState',redirect:'',song:'',blocks:{}});
 
 function hat(type,y,x,list,fields){
@@ -171,7 +172,8 @@ function show(i){
   ws.clearUndo();ws.scroll(0,0);
   $('stateSel').innerHTML='';project.states.forEach((x,n)=>$('stateSel').add(new Option(fileName(x)+'.hx',n,false,n===i)));
   $('modName').value=project.mod;$('stName').value=s.name;$('stType').value=s.type;$('stOver').value=s.over;$('stRedir').value=s.redirect;
-  $('stName').parentElement.hidden=s.type==='override';
+  const script=s.type==='file';
+  $('stName').parentElement.hidden=s.type==='override'||script;$('stType').parentElement.hidden=script;$('bDup').hidden=script;
   refreshPickers();syncEngine();
   $('songLab').hidden=s.type!=='song';$('stSong').value=s.song||'';
   $('ovLab').hidden=s.type!=='override';$('rdLab').hidden=s.type!=='state';
@@ -186,7 +188,7 @@ function refresh(){
   if(names.filter(n=>n===fileName(s)).length>1)out.warnings.push('Two states have the same file name. Rename one.');
   if(s.type==='song'&&s.stage&&!(s.song&&assets.has(`songs/${s.song}/song/Inst.ogg`)))out.warnings.push('The background choice shows in the preview. In the game it only changes for your own song.');
   showCode(marked);
-  $('hint').hidden=/\bfunction /.test(out.code);
+  $('hint').hidden=s.type==='file'||/\bfunction /.test(out.code);
   if(s.type==='state'&&out.code.includes('function ')&&!ws.getAllBlocks(false).some(b=>/^(gm_screen|gm_state|gm_statedata|gm_song|ad_code)$/.test(b.type)))
     out.warnings.push('Players cannot leave this screen. Pick “Back to main menu” in Ready-made script.');
   $('warn').innerHTML='';out.warnings.forEach(w=>{
@@ -308,7 +310,7 @@ async function openProject(file){
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
   if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
-  return {keep:p.keep===true,engine:['1.0.1','1.1.0'].includes(p.engine)?p.engine:'1.0.1',shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{}}))};
+  return {keep:p.keep===true,engine:['1.0.1','1.1.0'].includes(p.engine)?p.engine:'1.0.1',shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':s.type==='file'&&OWN.test(s.path||'')&&/\.hx$/i.test(s.path)?'file':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{},...(s.type==='file'?{path:String(s.path),...keptXml(s)}:null)}))};
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -340,7 +342,7 @@ async function buildZip(){
   const zip=new JSZip(),root=zip.folder(safeMod());
   project.states.forEach((s,i)=>{
     if(project.keep&&!s.blocks?.blocks?.blocks?.length)return; /* the empty state a conversion starts with */
-    const out=withState(i,w=>generate(w,{...s,name:fileName(s)},'hx'));root.file(modPath(s),out.code);
+    const out=withState(i,w=>generate(w,{...s,name:fileName(s)},'hx'));root.file(modPath(s),s.type==='file'?outXml(s,out.code):out.code);
     for(const k of out.shaders)root.file(`shaders/blockname_${k}.frag`,fadable(SHADERS[k][1]));
   });
   for(const sh of project.shaders||[])root.file(`shaders/${sh.name}.frag`,fadable(shCode(sh)));
@@ -354,8 +356,8 @@ async function buildZip(){
   /* the song on the timeline, plus every song of yours that a week plays */
   const songs=[...new Set([project.song.name,...(project.weeks||[]).flatMap(w=>w.songs)])].filter(Boolean);
   for(const [path,blob] of assets)if((project.keep||!path.startsWith('songs/')||songs.some(x=>path.startsWith(`songs/${x}/`)))&&!(/\.hx$/.test(path)&&root.file(path)))root.file(path,await (await fox3dForGame(path,blob)).arrayBuffer());
-  for(const stage of project.stages||[]){root.file(`data/stages/${stage.name}.xml`,outXml(stage,stageXml(stage)));if((stage.script||'').trim())root.file(`data/stages/${stage.name}.hx`,stage.script.trim()+'\n');}
-  for(const c of project.chars||[]){root.file(`data/characters/${c.name}.xml`,outXml(c,charXml(c)));if((c.script||'').trim())root.file(`data/characters/${c.name}.hx`,c.script.trim()+'\n');}
+  for(const stage of project.stages||[]){root.file(`data/stages/${stage.name}.xml`,outXml(stage,stageXml(stage)));if((stage.script||'').trim()){const path=`data/stages/${stage.name}.hx`,had=root.file(path);root.file(path,(had?await had.async('string')+'\n':'')+stage.script.trim()+'\n');}}
+  for(const c of project.chars||[]){root.file(`data/characters/${c.name}.xml`,outXml(c,charXml(c)));if((c.script||'').trim()){const path=`data/characters/${c.name}.hx`,had=root.file(path);root.file(path,(had?await had.async('string')+'\n':'')+c.script.trim()+'\n');}}
   if(keptIni&&rd.length){
     let text=await keptIni.text();const lines=rd.map(s=>`${s.redirect}="${s.name}"`).join('\n');
     text=/^\[StateRedirects\]/m.test(text)?text.replace(/^\[StateRedirects\][^\n]*\n?/m,m=>m.trim()+'\n'+lines+'\n'):text.trimEnd()+'\n\n[StateRedirects]\n'+lines+'\n';

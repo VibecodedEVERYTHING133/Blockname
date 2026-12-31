@@ -94,6 +94,7 @@ function listAssets(){
     btn.onclick=()=>{removeAsset(path);atlases.clear();listAssets();refreshPickers();};
     row.append(thumb(path),span,copy,btn);
     if(TEXT_FILE.test(path)){const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>editFile(path);row.insertBefore(edit,copy);}
+    if(/\.hx$/i.test(path)){const hx=document.createElement('button');hx.textContent='To blocks';hx.onclick=()=>hxFromAsset(path);row.insertBefore(hx,copy);}
     if(/^models\/.*\.(obj|gltf|glb)$/i.test(path)){const use=document.createElement('button');use.textContent='Use in 3D';use.onclick=()=>fox3dUse(path);row.insertBefore(use,copy);}ul.append(row);
   }
 }

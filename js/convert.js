@@ -1,8 +1,8 @@
 "use strict";
 /* ---------- Codename Engine mod .zip -> Blockname project ----------
    Stages and characters open in their editors. Everything else is carried
-   along exactly as it was, so a downloaded mod keeps all of it. Scripts stay
-   as .hx text: HScript cannot be turned back into blocks reliably. */
+   along exactly as it was, so a downloaded mod keeps all of it. Scripts turn
+   into blocks (hxblocks.js) when that can be done without changing them. */
 const MOD_DIRS=/(^|\/)(data|songs|images|sounds|music|videos|models|shaders|fonts)\//;
 
 /* the folder inside the zip that holds the mod: the one with the most files under it */
@@ -33,10 +33,8 @@ async function readMod(zip,zipName){
       let item=null;const xml=await text(path);
       if(list.length<30&&cleanName(name)===name){try{item=read(parseXml(xml),name);}catch(e){}}
       if(!item){keptAsFile.push(path);continue;}
-      const script=`data/${folder}/${name}.hx`;
-      item.script=await text(script);
       item.orig={xml,made:(folder==='stages'?stageXml:charXml)(item)};
-      list.push(item);files.delete(path);files.delete(script);
+      list.push(item);files.delete(path);
     }
   };
   const stages=[],chars=[],plain=[];
@@ -49,8 +47,14 @@ async function readMod(zip,zipName){
   const scripts=[...files.keys()].filter(p=>/\.(hx|hxs|hscript)$/i.test(p));
   let engine=project?.engine||'1.0.1';
   for(const p of scripts)if(/\bfoxlite\./.test(await text(p))){engine='1.1.0';break;}
-  const p=valid({keep:true,engine,mod,song:{name:song,bpm},states:[blank('MyState')],stages,chars});
-  return {p,files,report:{stages:stages.length,chars:chars.length,songs:songs.length,scripts:scripts.length,files:files.size,plain,skipped}};
+  /* every script that can be turned into blocks and back again becomes blocks */
+  const states=[],asText=[];
+  for(const path of scripts.sort()){
+    const made=/\.hx$/i.test(path)?hxToState(path,await text(path)):null;
+    if(made){states.push(made);files.delete(path);}else asText.push(path);
+  }
+  const p=valid({keep:true,engine,mod,song:{name:song,bpm},states:states.length?states:[blank('MyState')],stages,chars});
+  return {p,files,report:{stages:stages.length,chars:chars.length,songs:songs.length,blocks:states.length,asText,files:files.size,plain,skipped}};
 }
 
 async function convertMod(file){
@@ -64,7 +68,9 @@ async function convertMod(file){
   atlases.clear();listAssets();use(p,false);refreshPickers();songChanged();store();
   const n=(v,word)=>`${v} ${word}${v===1?'':'s'}`;
   $('convText').textContent=`“${p.mod}” is now a Blockname project. ${n(report.stages,'stage')} and ${n(report.chars,'character')} open in their editors. `+
-    `${n(report.scripts,'script')} and ${n(report.files-report.scripts,'other file')} are kept as they were: open Assets and press Edit to change a text file. Scripts do not turn into blocks.`+
+    (report.blocks?`${n(report.blocks,'script')} turned into blocks: pick one in the file list above the blocks. `:'')+
+    (report.asText.length?`Kept as text because they could not be turned into blocks safely: ${report.asText.join(', ')}. `:'')+
+    `${n(report.files-report.asText.length,'other file')} kept as they were (Assets, then Edit, changes a text file).`+
     (report.plain.length?` Kept as plain files: ${report.plain.join(', ')}.`:'')+(report.skipped?` ${n(report.skipped,'file')} outside the mod folder ${report.skipped===1?'was':'were'} left out.`:'');
   $('convDlg').showModal();
 }

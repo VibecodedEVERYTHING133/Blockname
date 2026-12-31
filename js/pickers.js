@@ -14,7 +14,7 @@ function refreshPickers(){
   const chars=namesIn(/^data\/characters\/([^/]+)\.xml$/),song=s.type==='song';
   for(const [id,k] of [['pBf','bf'],['pDad','dad'],['pGf','gf']])fill(id,chars,s.cast?.[k],'from the song');
   $('cast').style.display=song?'contents':'none';
-  $('bgLab').hidden=s.type==='override';
+  $('bgLab').hidden=s.type==='override'||s.type==='file';
   if(song)fill('pBg',namesIn(/^data\/stages\/([^/]+)\.xml$/),s.stage,'from the song');
   else fill('pBg',namesIn(/^images\/(menus\/[^/]+)\.png$/),s.bg,'none');
   for(const id of ['pBf','pDad','pGf','pBg'])$(id).title=chars.length?'':'Load your game assets (Assets tab) to fill this list';
@@ -256,6 +256,7 @@ function makeLayer(name,data,index){
   if(i<0&&index===undefined){log(`No state called "${name}" in this project.`);return null;}
   const at=index===undefined?i:index;
   const s=project.states[at];
+  if(s.type==='file'){log('The preview cannot run a converted script. Download the mod and test it in the game.');return null;}
   const layer={name,data,objs:[],timers:[],tweens:[],flickers:[]};
   layer.R=api(layer);
   const js=withState(at,w=>generate(w,s,'js').code);
