@@ -66,14 +66,14 @@ EXTENSIONS.push(
 
 /* ---------- a whole pause menu in one click ---------- */
 READY.pausemenu=['My own pause menu (gameplay)',()=>{
-  const inside=(type,list,fields={},y=0)=>({...hat(type,20,y,list,fields)});
+  const inside=(type,list,fields={},y=0)=>hat(type,y,20,list,fields);
   if(!project.states.some(s=>fileName(s)==='MyPause'))project.states.push({...blank('MyPause'),type:'substate',blocks:{blocks:{languageVersion:0,blocks:[
     inside('ev_create',[blk('pm_dim',{},{V:nb(.6)}),
       blk('tx_new',{S:'title'},{TXT:str('PAUSED'),SZ:nb(72),X:nb(480),Y:nb(180)}),
       blk('tx_new',{S:'help'},{TXT:str('Enter: resume    R: restart    Esc: leave'),SZ:nb(32),X:nb(300),Y:nb(380)})],{},20),
     inside('ev_control',[blk('pm_resume')],{C:'ACCEPT'},420),
-    inside('ev_key',[blk('pm_restart')],{K:'R',H:'justPressed'},540),
-    inside('ev_control',[blk('pm_quit')],{C:'BACK'},660)
+    inside('ev_key',[blk('pm_restart')],{K:'R',H:'justPressed'},580),
+    inside('ev_control',[blk('pm_quit')],{C:'BACK'},740)
   ]}}});
   setTimeout(()=>{$('stateSel').innerHTML='';project.states.forEach((x,n)=>$('stateSel').add(new Option(fileName(x)+'.hx',n,false,n===cur)));syncEngine();store();});
   return [stack('pm_when',[blk('pm_open',{N:'MyPause'})])];
