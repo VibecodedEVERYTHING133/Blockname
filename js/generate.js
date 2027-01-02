@@ -4,7 +4,7 @@ const MATH_OPS={ADD:'+',MINUS:'-',MULTIPLY:'*',DIVIDE:'/'}, CMP={EQ:'==',NEQ:'!=
 const ENGINE={boyfriend:'boyfriend',bf:'boyfriend',dad:'dad',opponent:'dad',girlfriend:'gf',gf:'gf',camhud:'camHUD',camgame:'camGame'};
 const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
-const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
+const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','postUpdate','onGamePause','destroy'];
 function generate(ws,st,lang,mark){
   if(lang==='hx'&&st.type!=='file'&&engineVer()==='vslice')return vsGenerate(ws,st,mark);
   const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),userShaders:new Map(),dialogue:false,bopAll:false,noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,
@@ -90,7 +90,7 @@ function generate(ws,st,lang,mark){
 
   const events={},funcs=[],script=[];
   let loose=0,looseAt;
-  const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep',measureHit:'curMeasure',onPlayerHit:'event',onDadHit:'event',onPlayerMiss:'event',onCameraMove:'event'};
+  const sig={update:'elapsed',beatHit:'curBeat',stepHit:'curStep',measureHit:'curMeasure',onPlayerHit:'event',onDadHit:'event',onPlayerMiss:'event',onCameraMove:'event',postUpdate:'elapsed',onGamePause:'event'};
   let tops=ws.getTopBlocks(true);
   if(isFile){
     /* event blocks first, so a function of the same name can take their lines */

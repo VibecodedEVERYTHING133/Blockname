@@ -1,7 +1,7 @@
 "use strict";
 /* ---------- preview ---------- */
 const cv=$('stage');let cx=cv.getContext('2d'); /* the stage editor borrows draw() */
-const keys={down:new Set(),just:new Set(),up:new Set()},mouse={x:0,y:0,just:false,swipe:''};
+const keys={down:new Set(),just:new Set(),up:new Set()},mouse={x:0,y:0,just:false,down:false,swipe:''};
 let run=null,raf=0,music=null;
 function log(m){const d=document.createElement('div');d.textContent=String(m);$('log').append(d);while($('log').children.length>40)$('log').firstChild.remove();$('log').scrollTop=1e6;}
 const keyName=e=>{const c=e.code;if(/^Key[A-Z]$/.test(c))return c[3];if(/^Digit\d$/.test(c))return ['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'][+c[5]];return {Space:'SPACE',Enter:'ENTER',Escape:'ESCAPE',Backspace:'ESCAPE',KeyM:'M',ShiftLeft:'SHIFT',ShiftRight:'SHIFT',ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT'}[c];};
@@ -11,9 +11,9 @@ cv.addEventListener('blur',()=>keys.down.clear());
 const point=e=>{const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)*1280/r.width;mouse.y=(e.clientY-r.top)*720/r.height;};
 cv.addEventListener('pointermove',point);
 let swipeFrom=null;
-cv.addEventListener('pointerdown',e=>{point(e);mouse.just=true;swipeFrom={x:mouse.x,y:mouse.y};cv.focus();});
+cv.addEventListener('pointerdown',e=>{point(e);mouse.just=true;mouse.down=true;swipeFrom={x:mouse.x,y:mouse.y};cv.focus();});
 cv.addEventListener('pointerup',e=>{
-  point(e);if(!swipeFrom)return;const dx=mouse.x-swipeFrom.x,dy=mouse.y-swipeFrom.y;swipeFrom=null;
+  point(e);mouse.down=false;if(!swipeFrom)return;const dx=mouse.x-swipeFrom.x,dy=mouse.y-swipeFrom.y;swipeFrom=null;
   if(Math.abs(dx)>=80||Math.abs(dy)>=80)mouse.swipe=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
 });
 
