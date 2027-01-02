@@ -270,7 +270,7 @@ function start(layer){layer.s.create?.();layer.s.postCreate?.();layer.s.onSongSt
 function stop(){
   pauseSong();setTimeout(drawTimeline);
   cancelAnimationFrame(raf);fox3dStop();for(const v of run?.videos||[])v.pause();cv.style.translate='';run=null;if(music){music.pause();music=null;}
-  keys.down.clear();keys.just.clear();keys.up.clear();mouse.just=false;
+  keys.down.clear();keys.just.clear();keys.up.clear();mouse.just=false;mouse.swipe='';
 }
 function fail(e){log('Preview error: '+e.message);stop();}
 function play(){
@@ -322,7 +322,7 @@ function frame(now){
     top.s.update?.(dt);
     render(dt);
     if(now-(run.watched||0)>150){run.watched=now;watch(top);}
-    keys.just.clear();keys.up.clear();mouse.just=false;
+    keys.just.clear();keys.up.clear();mouse.just=false;mouse.swipe='';
 
     if(run.next){
       const n=run.next;run.next=null;

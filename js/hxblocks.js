@@ -298,6 +298,34 @@ async function hxFromAsset(path){
   if(project.states.some(s=>fileName(s)===fileName(made))){toast('There is already a script or state with this file name.');return;}
   snapshot();project.states.push(made);removeAsset(path);listAssets();show(project.states.length-1);store();toast('Turned into blocks: '+path);
 }
+/* block mode for the stage and character editors: their script becomes a page of blocks */
+const scriptPath=(kind,name)=>`data/${kind==='stage'?'stages':'characters'}/${name}.hx`;
+const blockScript=(kind,name)=>project.states.findIndex(s=>s.type==='file'&&s.path===scriptPath(kind,name));
+function scriptBlocks(kind){
+  const t=hxTarget(kind);if(!t)return;
+  let at=blockScript(kind,t.name);
+  if(at<0){
+    const path=scriptPath(kind,t.name);let made;
+    if((t.script||'').trim()){
+      made=hxToState(path,t.script);
+      if(!made){toast('This script cannot be turned into blocks without changing it, so it stays as text. Check it for mistakes first.');return;}
+    }else{
+      const starts=kind==='stage'?['ev_post','ev_beat']:['ev_post','ev_update'];
+      made={...blank('Script'),type:'file',path,blocks:{blocks:{languageVersion:0,blocks:starts.map((type,i)=>({type,x:30,y:30+i*150}))}}};
+    }
+    snapshot();project.states.push(made);t.script='';at=project.states.length-1;
+  }else snapshot();
+  $(kind==='stage'?'stClose':'ceClose').click();
+  show(at);store();toast('Blocks for '+fileName(project.states[at])+'. Pick it again in the list above the blocks.');
+}
+/* the blocks follow their stage or character when it is renamed or deleted */
+function moveScript(kind,from,to){
+  const i=blockScript(kind,from);if(i<0)return;
+  if(to){project.states[i].path=scriptPath(kind,to);delete project.states[i].orig;}
+  else if(project.states.length>1){project.states.splice(i,1);if(cur>=i&&cur>0)cur--;}
+  else project.states[i]=blank('MyState');
+  show(Math.min(cur,project.states.length-1));
+}
 /* one script file -> a "script" entry of the project, or null to keep it as text */
 function hxToState(path,src){
   const w=new Blockly.Workspace();

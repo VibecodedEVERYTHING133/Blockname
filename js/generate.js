@@ -6,6 +6,7 @@ const indent=s=>s?s.replace(/^(?=.)/gm,'\t'):'';
 
 const CALLBACKS=['onCameraMove','create','postCreate','onSongStart','update','beatHit','stepHit','measureHit','onPlayerHit','onDadHit','onPlayerMiss','destroy'];
 function generate(ws,st,lang,mark){
+  if(lang==='hx'&&st.type!=='file'&&engineVer()==='vslice')return vsGenerate(ws,st,mark);
   const g={type:st.type,sprites:new Map(),made:new Set(),lists:new Set(),helpers:new Map(),shaders:new Set(),userShaders:new Map(),dialogue:false,bopAll:false,noteTypes:new Set(),noteCb:'',swap:false,block:null,imports:new Set(),mouse:false,
     gltf:new Set(ws.getAllBlocks(false).filter(b=>/^(fl|fox)_(gltf|glb)$/.test(b.type)).map(b=>ident(b.getFieldValue('S'),'s_'))),warnings:new Set(),where:new Map(),used:new Map(),loops:0,
     spr(n,make){

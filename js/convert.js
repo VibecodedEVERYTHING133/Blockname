@@ -45,7 +45,7 @@ async function readMod(zip,zipName){
   const song=songs.find(s=>cleanSong(s)===s)||'';
   let bpm=120;try{bpm=+JSON.parse(await text(`songs/${song}/meta.json`)).bpm||120;}catch(e){}
   const scripts=[...files.keys()].filter(p=>/\.(hx|hxs|hscript)$/i.test(p));
-  let engine=project?.engine||'1.0.1';
+  let engine=project?.engine==='1.1.0'?'1.1.0':'1.0.1';
   for(const p of scripts)if(/\bfoxlite\./.test(await text(p))){engine='1.1.0';break;}
   /* every script that can be turned into blocks and back again becomes blocks */
   const states=[],asText=[];

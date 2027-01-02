@@ -1,7 +1,7 @@
 "use strict";
 /* ---------- preview ---------- */
 const cv=$('stage');let cx=cv.getContext('2d'); /* the stage editor borrows draw() */
-const keys={down:new Set(),just:new Set(),up:new Set()},mouse={x:0,y:0,just:false};
+const keys={down:new Set(),just:new Set(),up:new Set()},mouse={x:0,y:0,just:false,swipe:''};
 let run=null,raf=0,music=null;
 function log(m){const d=document.createElement('div');d.textContent=String(m);$('log').append(d);while($('log').children.length>40)$('log').firstChild.remove();$('log').scrollTop=1e6;}
 const keyName=e=>{const c=e.code;if(/^Key[A-Z]$/.test(c))return c[3];if(/^Digit\d$/.test(c))return ['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'][+c[5]];return {Space:'SPACE',Enter:'ENTER',Escape:'ESCAPE',Backspace:'ESCAPE',KeyM:'M',ShiftLeft:'SHIFT',ShiftRight:'SHIFT',ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT'}[c];};
@@ -10,7 +10,12 @@ cv.addEventListener('keyup',e=>{const k=keyName(e);if(!k)return;keys.down.delete
 cv.addEventListener('blur',()=>keys.down.clear());
 const point=e=>{const r=cv.getBoundingClientRect();mouse.x=(e.clientX-r.left)*1280/r.width;mouse.y=(e.clientY-r.top)*720/r.height;};
 cv.addEventListener('pointermove',point);
-cv.addEventListener('pointerdown',e=>{point(e);mouse.just=true;cv.focus();});
+let swipeFrom=null;
+cv.addEventListener('pointerdown',e=>{point(e);mouse.just=true;swipeFrom={x:mouse.x,y:mouse.y};cv.focus();});
+cv.addEventListener('pointerup',e=>{
+  point(e);if(!swipeFrom)return;const dx=mouse.x-swipeFrom.x,dy=mouse.y-swipeFrom.y;swipeFrom=null;
+  if(Math.abs(dx)>=80||Math.abs(dy)>=80)mouse.swipe=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+});
 
 const EASE={linear:t=>t,quadOut:t=>t*(2-t),quadInOut:t=>t<.5?2*t*t:1-2*(1-t)**2,cubeOut:t=>1-(1-t)**3,expoOut:t=>t===1?1:1-2**(-10*t),quintOut:t=>1-(1-t)**5,backOut:t=>1+2.7*(t-1)**3+1.7*(t-1)**2,elasticOut:t=>t===0||t===1?t:2**(-10*t)*Math.sin((t*10-.75)*2.094)+1,bounceOut:t=>{const n=7.5625,d=2.75;if(t<1/d)return n*t*t;if(t<2/d)return n*(t-=1.5/d)*t+.75;if(t<2.5/d)return n*(t-=2.25/d)*t+.9375;return n*(t-=2.625/d)*t+.984375;},sineInOut:t=>-(Math.cos(Math.PI*t)-1)/2,circOut:t=>Math.sqrt(1-(t-1)**2)};
 

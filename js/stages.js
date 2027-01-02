@@ -249,11 +249,12 @@ $('stgName').onchange=e=>{
   if(!name||name===old){e.target.value=old;return;}
   s.name='';s.name=freeStage(name);
   for(const x of project.states)if(x.stage===old)x.stage=s.name;
+  snapshot();moveScript('stage',old,s.name);
   stSave();stDraw();
 };
 $('stDel').onclick=()=>{
   const s=stNow();if(!confirm(`Delete the stage “${s.name}”?`))return;
-  stageList().splice(stAt,1);for(const x of project.states)if(x.stage===s.name)x.stage='';
+  snapshot();moveScript('stage',s.name);stageList().splice(stAt,1);for(const x of project.states)if(x.stage===s.name)x.stage='';
   stAt=0;stSel=null;stSave();stDraw();
 };
 $('stPic').onchange=e=>{

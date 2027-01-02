@@ -62,9 +62,14 @@ function hxBox(kind,id){
   pick.setAttribute('aria-label','Insert example code');pick.add(new Option('Insert example code…',''));
   SNIPPETS[kind].forEach(([label],i)=>pick.add(new Option(label,i)));
   open.type='button';open.textContent='Open .hx';file.type='file';file.accept='.hx,text/plain';file.hidden=true;
-  tools.append(pick,open,file);box.before(tools);box.after(note);
+  const blocks=document.createElement('button');blocks.type='button';blocks.textContent='🧩 Edit as blocks';blocks.className='go';
+  blocks.onclick=()=>scriptBlocks(kind);
+  tools.append(blocks,pick,open,file);box.before(tools);box.after(note);
   box.setAttribute('aria-label',kind+' script');box.wrap='off';
   const check=()=>{
+    const t=hxTarget(kind),moved=!!t&&blockScript(kind,t.name)>=0;
+    box.disabled=moved;pick.disabled=open.disabled=moved;blocks.textContent=moved?'🧩 Open its blocks':'🧩 Edit as blocks';
+    if(moved){note.textContent='This script is in blocks now.';note.classList.remove('bad');return;}
     const list=box.value.trim()?hxProblems(box.value,kind):[];
     note.textContent=list.length?list.join(' '):box.value.trim()?'Brackets and quotes look fine.':'';
     note.classList.toggle('bad',list.length>0);

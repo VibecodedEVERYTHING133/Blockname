@@ -31,6 +31,11 @@ function checkMod(){
     if(assets.has(`songs/${song}/song/Voices.ogg`)&&!has(`songs/${song}/song/Inst.ogg`))add('Song '+song,'It has Voices.ogg but no Inst.ogg.');
   return out;
 }
+function showNotes(head,list){
+  $('chkHead').textContent=head;const box=$('chkList');box.innerHTML='';
+  for(const text of list){const li=document.createElement('li');li.textContent=text;box.append(li);}
+  $('chk').hidden=false;$('chkClose').focus();
+}
 $('bCheck').onclick=()=>{
   stop();const out=checkMod(),box=$('chkList');box.innerHTML='';
   $('chkHead').textContent=out.length?`${out.length} thing${out.length>1?'s':''} to look at`:'No problems found';

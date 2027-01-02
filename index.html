@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blockname - block coding for Codename Engine</title>
-<link rel="stylesheet" href="css/style.css?v=38">
+<link rel="stylesheet" href="css/style.css?v=39">
 </head>
 <body>
 <header>
   <h1>Block<span>name</span></h1>
   <button id="bHome" title="Start a new project or try an example">⌂ Home</button>
   <label>Mod name <input type="text" id="modName" size="14"></label>
-  <label title="Codename Engine version">Engine <select id="engVer"><option value="1.0.1">1.0.1</option><option value="1.1.0">1.1.0 pre-release</option></select></label>
+  <label title="Codename Engine version">Engine <select id="engVer"><option value="1.0.1">1.0.1</option><option value="1.1.0">1.1.0 pre-release</option><option value="vslice">V-Slice (base game)</option></select></label>
   <span class="sp"></span>
   <button id="bUndo" title="Undo (Ctrl+Z)">↶ Undo</button>
   <button id="bRedo" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
@@ -34,6 +34,7 @@
   <button id="bCed" title="Make a character and line up its animations">☺ Characters</button>
   <button id="bWeek" title="Put your songs in Story Mode">★ Weeks</button>
   <span class="sp"></span>
+  <button id="bInfo" title="Description, author and version">ⓘ Mod info</button>
   <button id="bCheck" title="Look for problems before you download">✓ Check my mod</button>
 </nav>
 <div id="tabs">
@@ -69,6 +70,8 @@
         <div id="found" hidden></div>
       </div>
       <select id="ready" aria-label="Add a ready-made script"><option value="">+ Ready-made script…</option></select>
+      <button id="bExt" title="Add FoxLite 3D, video, shaders and more">➕ Extensions</button>
+      <select id="more" aria-label="More block tools"><option value="">⋯ Tools</option><option value="copy">Copy picked blocks</option><option value="paste">Paste blocks</option><option value="tidy">Tidy blocks</option><option value="rename">Rename a sprite</option></select>
     </div><div id="hint" hidden>Start here: open a colour on the left and drag a block inside <b>“when this state opens”</b>.<br>Try <b>Sprites → create box</b>, then <b>Motion → bounce in</b> or <b>fade</b>. Press <b>Run preview</b>.</div></div>
   <aside>
     <div id="stageWrap">
@@ -175,7 +178,7 @@
 <div id="home" role="dialog" aria-modal="true" aria-labelledby="homeTitle" hidden>
   <div class="box">
     <h2 id="homeTitle">Block<span>name</span></h2>
-    <p><small>Build 26 (scripts to blocks)</small></p>
+    <p><small>Build 27 (V-Slice, extensions)</small></p>
     <p>Make Friday Night Funkin' menus for Codename Engine by snapping blocks together — with motion, tweens and polish.</p>
     <h3>Your project</h3>
     <div class="cards">
@@ -363,6 +366,8 @@
 <div id="toast" role="status" hidden></div>
 
 <dialog id="convDlg" aria-label="Mod converted"><h3>Mod converted</h3><p id="convText"></p><div class="row"><button id="convSave">⬇ Save Blockname .zip</button><button id="convClose">Start editing</button></div></dialog>
+<dialog id="extDlg" aria-labelledby="extHead"><h3 id="extHead">Extensions</h3><div id="extList"></div><div class="row"><button id="extClose">Done</button></div></dialog>
+<dialog id="infoDlg" aria-labelledby="infoHead"><h3 id="infoHead">About your mod</h3><label class="stField"><span>Description</span><input type="text" id="infoDesc"></label><label class="stField"><span>Author</span><input type="text" id="infoAuthor"></label><label class="stField"><span>Version</span><input type="text" id="infoVer" placeholder="1.0"></label><div class="row"><button id="infoSave">Save</button><button id="infoClose">Cancel</button></div></dialog>
 <dialog id="fileEd" aria-labelledby="edName"><h3 id="edName"></h3><textarea id="edText" spellcheck="false" wrap="off"></textarea><p id="edNote" class="codeNote bad" role="status"></p><div class="row"><button id="edSave">Save file</button><button id="edCancel">Cancel</button></div></dialog>
 <script src="https://unpkg.com/blockly@13.5.1/blockly_compressed.js"></script>
 <script src="https://unpkg.com/blockly@13.5.1/blocks_compressed.js"></script>
@@ -372,25 +377,27 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/examples/js/loaders/OBJLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/examples/js/loaders/MTLLoader.js"></script>
-<script src="js/core.js?v=38"></script>
-<script src="js/blocks.js?v=38"></script>
-<script src="js/generate.js?v=38"></script>
-<script src="js/project.js?v=38"></script>
-<script src="js/assets.js?v=38"></script>
-<script src="js/preview.js?v=38"></script>
-<script src="js/pickers.js?v=38"></script>
-<script src="js/fox3d.js?v=38"></script>
-<script src="js/timeline.js?v=38"></script>
-<script src="js/tools.js?v=38"></script>
-<script src="js/shaders.js?v=38"></script>
-<script src="js/shaderblocks.js?v=38"></script>
-<script src="js/stages.js?v=38"></script>
-<script src="js/weeks.js?v=38"></script>
-<script src="js/characters.js?v=38"></script>
-<script src="js/code.js?v=38"></script>
-<script src="js/hxblocks.js?v=38"></script>
-<script src="js/check.js?v=38"></script>
-<script src="js/convert.js?v=38"></script>
-<script src="js/main.js?v=38"></script>
+<script src="js/core.js?v=39"></script>
+<script src="js/blocks.js?v=39"></script>
+<script src="js/generate.js?v=39"></script>
+<script src="js/project.js?v=39"></script>
+<script src="js/assets.js?v=39"></script>
+<script src="js/preview.js?v=39"></script>
+<script src="js/pickers.js?v=39"></script>
+<script src="js/fox3d.js?v=39"></script>
+<script src="js/timeline.js?v=39"></script>
+<script src="js/tools.js?v=39"></script>
+<script src="js/shaders.js?v=39"></script>
+<script src="js/shaderblocks.js?v=39"></script>
+<script src="js/stages.js?v=39"></script>
+<script src="js/weeks.js?v=39"></script>
+<script src="js/characters.js?v=39"></script>
+<script src="js/code.js?v=39"></script>
+<script src="js/hxblocks.js?v=39"></script>
+<script src="js/extras.js?v=39"></script>
+<script src="js/vslice.js?v=39"></script>
+<script src="js/check.js?v=39"></script>
+<script src="js/convert.js?v=39"></script>
+<script src="js/main.js?v=39"></script>
 </body>
 </html>

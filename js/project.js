@@ -1,15 +1,15 @@
 "use strict";
-const engineVer=()=>project?.engine==='1.1.0'?'1.1.0':'1.0.1';
+const engineVer=()=>['1.1.0','vslice'].includes(project?.engine)?project.engine:'1.0.1';
 function syncEngine(){
   $('engVer').value=engineVer();
   const c=toolbox.contents.find(x=>x.name==='FoxLite (3D)');
   c.contents=engineVer()==='1.1.0'?CATS.FoxLite.items
     :[{kind:'label',text:'3D only works in Codename 1.1.0.'},{kind:'button',text:'Switch engine to 1.1.0',callbackKey:'use110'},...CATS.FoxLite.items];
-  ws.updateToolbox(toolbox);
+  ws.updateToolbox(shownToolbox());
 }
 function setEngine(v){
   if(!project)return;project.engine=v;syncEngine();store();refresh();
-  toast(v==='1.1.0'?'Engine 1.1.0 (pre-release). 3D blocks are now included.':'Engine 1.0.1. 3D blocks are left out of the code.');
+  toast(v==='vslice'?'V-Slice (the base game). Download mod now makes a V-Slice mod.':v==='1.1.0'?'Engine 1.1.0 (pre-release). 3D blocks are now included.':'Engine 1.0.1. 3D blocks are left out of the code.');
 }
 /* ---------- workspace ---------- */
 const bl=(type,extra)=>({kind:'block',type,...extra});
@@ -310,7 +310,7 @@ async function openProject(file){
 $('bOpen').onclick=()=>$('fOpen').click();
 function valid(p){
   if(!p||!Array.isArray(p.states)||!p.states.length)throw new Error('not a Blockname project');
-  return {keep:p.keep===true,engine:['1.0.1','1.1.0'].includes(p.engine)?p.engine:'1.0.1',shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':s.type==='file'&&OWN.test(s.path||'')&&/\.hx$/i.test(s.path)?'file':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{},...(s.type==='file'?{path:String(s.path),...keptXml(s)}:null)}))};
+  return {keep:p.keep===true,engine:['1.0.1','1.1.0','vslice'].includes(p.engine)?p.engine:'1.0.1',ext:Array.isArray(p.ext)?p.ext.filter(x=>typeof x==='string').slice(0,20):[],info:validInfo(p.info),shaders:validShaders(p.shaders),stages:validStages(p.stages),chars:validChars(p.chars),weeks:validWeeks(p.weeks),mod:String(p.mod||'My Mod'),song:{name:cleanSong(p.song?.name),bpm:Math.min(400,Math.max(20,+p.song?.bpm||120))},states:p.states.map(s=>({cast:{bf:assetName(s.cast?.bf),dad:assetName(s.cast?.dad),gf:assetName(s.cast?.gf)},stage:assetName(s.stage),bg:assetName(s.bg),name:clean(s.name),song:cleanSong(s.song),type:s.over==='PlayState'&&s.type==='override'?'song':s.type==='file'&&OWN.test(s.path||'')&&/\.hx$/i.test(s.path)?'file':['state','substate','override','song'].includes(s.type)?s.type:'state',over:OVERRIDES.includes(s.over)?s.over:'MainMenuState',redirect:['TitleState','MainMenuState','FreeplayState','StoryMenuState'].includes(s.redirect)?s.redirect:'',blocks:s.blocks||{},...(s.type==='file'?{path:String(s.path),...keptXml(s)}:null)}))};
 }
 $('fOpen').onchange=async e=>{
   const file=e.target.files[0];e.target.value='';if(!file)return;
@@ -328,7 +328,7 @@ function downloadStateHx(){
   snapshot();
   const s=project.states[cur];
   const out=generate(ws,{...s,name:fileName(s)},'hx');
-  download(fileName(s)+'.hx',new Blob([out.code],{type:'text/plain'}));
+  download(fileName(s)+(engineVer()==='vslice'&&s.type!=='file'?'.hxc':'.hx'),new Blob([out.code],{type:'text/plain'}));
 }
 $('bHx').onclick=downloadStateHx;
 $('bStateHx').onclick=downloadStateHx;
@@ -337,17 +337,23 @@ ws.registerButtonCallback('use110',()=>setEngine('1.1.0'));
 
 async function buildZip(){
   snapshot();
+  if(engineVer()==='vslice'){
+    const made=await buildVslice();
+    if(made.notes.length)showNotes('V-Slice mod made. Some things could not be carried over:',made.notes);
+    return made.blob;
+  }
   const names=project.states.map(fileName);
   if(new Set(names).size!==names.length)throw new Error('Two states have the same file name. Rename one first.');
   const zip=new JSZip(),root=zip.folder(safeMod());
   project.states.forEach((s,i)=>{
     if(project.keep&&!s.blocks?.blocks?.blocks?.length)return; /* the empty state a conversion starts with */
-    const out=withState(i,w=>generate(w,{...s,name:fileName(s)},'hx'));root.file(modPath(s),s.type==='file'?outXml(s,out.code):out.code);
+    const out=withState(i,w=>generate(w,{...s,name:fileName(s)},'hx'));if(s.type!=='file'||out.code.trim())root.file(modPath(s),s.type==='file'?outXml(s,out.code):out.code);
     for(const k of out.shaders)root.file(`shaders/blockname_${k}.frag`,fadable(SHADERS[k][1]));
   });
   for(const sh of project.shaders||[])root.file(`shaders/${sh.name}.frag`,fadable(shCode(sh)));
   const one=v=>v.replace(/["\r\n]/g,"'");
-  let ini=`[Common]\nNAME="${one(project.mod)}"\nDESCRIPTION="Made with Blockname"\nVERSION="1.0"\nAPI_VERSION=4\n`;
+  const info=validInfo(project.info);
+  let ini=`[Common]\nNAME="${one(project.mod)}"\nDESCRIPTION="${one(info.desc||'Made with Blockname')}"\n${info.author?`AUTHOR="${one(info.author)}"\n`:''}VERSION="${one(info.version||'1.0')}"\nAPI_VERSION=4\n`;
   const rd=project.states.filter(s=>s.type==='state'&&s.redirect);
   if(rd.length)ini+='\n[StateRedirects]\n'+rd.map(s=>`${s.redirect}="${s.name}"`).join('\n')+'\n';
   root.file('data/config/modpack.ini',ini);
@@ -387,4 +393,4 @@ async function buildZip(){
   }
   return zip.generateAsync({type:'blob'});
 }
-$('bZip').onclick=async()=>{try{download(safeMod()+'.zip',await buildZip());toast('Downloaded! Unzip it into your Codename Engine mods folder.');}catch(e){alert(e.message);}};
+$('bZip').onclick=async()=>{try{download(safeMod()+'.zip',await buildZip());toast(engineVer()==='vslice'?'Downloaded! Unzip it into the mods folder of Friday Night Funkin’.':'Downloaded! Unzip it into your Codename Engine mods folder.');}catch(e){alert(e.message);}};

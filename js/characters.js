@@ -135,13 +135,14 @@ $('ceFile').onchange=async e=>{
 $('ceName').onchange=e=>{
   const c=ceNow(),old=c.name,name=cleanName(e.target.value);
   if(!name||name===old){e.target.value=old;return;}
-  c.name='';c.name=freeChar(name);
+  const was=c.name;c.name='';c.name=freeChar(name);
+  snapshot();moveScript('character',was,c.name);
   for(const s of project.states)for(const k in s.cast||{})if(s.cast[k]===old)s.cast[k]=c.name;
   store();ceDraw();
 };
 $('ceDel').onclick=()=>{
   const c=ceNow();if(!confirm(`Delete the character “${c.name}”?`))return;
-  charList().splice(ceAt,1);for(const s of project.states)for(const k in s.cast||{})if(s.cast[k]===c.name)s.cast[k]='';
+  snapshot();moveScript('character',c.name);charList().splice(ceAt,1);for(const s of project.states)for(const k in s.cast||{})if(s.cast[k]===c.name)s.cast[k]='';
   ceAt=0;ceAn=0;store();ceDraw();
 };
 $('ceDown').onclick=()=>{const c=ceNow();download(c.name+'.xml',new Blob([charXml(c)],{type:'text/xml'}));};
