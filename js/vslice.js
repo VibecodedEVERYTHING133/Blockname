@@ -241,11 +241,14 @@ async function buildVslice(){
   const songs=[...new Set([...assets.keys()].map(p=>/^songs\/([^/]+)\/song\/Inst\.ogg$/.exec(p)?.[1]).filter(Boolean))];
   for(const song of songs){
     const dir=`songs/${song}/`,id=vsId(song.replace(/ /g,'-')),charts={};
-    for(const d of ['easy','normal','hard']){
+    const files=[...assets.keys()].map(p=>p.startsWith(dir+'charts/')&&p.slice((dir+'charts/').length).replace(/\.json$/,'')).filter(Boolean);
+    const wanted=(project.weeks||[]).filter(w=>w.songs.includes(song)).flatMap(w=>w.diffs||[]);
+    for(const d of new Set(['easy','normal','hard',...files])){
       const blob=assets.get(`${dir}charts/${d}.json`),chart=blob&&parseJson(await blob.text());
       if(chart)charts[d]=chart;
     }
     if(!Object.keys(charts).length){charts.normal=emptyChart();notes.add(`Song ${song}: it has no easy, normal or hard chart here, so an empty one is made.`);}
+    for(const d of wanted)charts[d]=charts[d]||charts.normal||Object.values(charts)[0];
     const own=assets.has(dir+'meta.json')&&parseJson(await assets.get(dir+'meta.json').text());
     const state=project.states.find(x=>x.type==='song'&&x.song===song);
     const made=vsSong(song,charts,own,song===project.song.name?project.song.bpm:+own?.bpm||100,state,notes);

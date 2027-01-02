@@ -128,7 +128,13 @@ def('Game','gm_data','data sent to this state',[],'value',(f,l)=>l==='hx'?'data'
 def('Game','gm_open','open my substate %N',[T('N','PopUp')],'st',(f,l)=>l==='hx'?`persistentUpdate = false;\npersistentDraw = true;\nopenSubState(new ModSubState(${q(f.N)}));`:`R.open(${q(f.N)});`);
 def('Game','gm_close','close this substate',[],'st',(f,l,g)=>{if(g.type!=='substate')g.warn('“close this substate” only works in a substate.');return l==='hx'?'close();':'R.close();';});
 def('Game','gm_reload','restart this state',[],'st',(f,l)=>l==='hx'?'FlxG.resetState();':'R.reload();');
-def('Game','gm_song','play song %N difficulty %D',[T('N','bopeebo'),D('D',['easy','normal','hard'])],'st',(f,l)=>l==='hx'?`PlayState.loadSong(${q(f.N)}, ${q(f.D)});\nFlxG.switchState(new PlayState());`:`R.screen(${q('song: '+f.N+' ('+f.D+')')});`);
+def('Game','gm_song','play song %N difficulty %D',[T('N','bopeebo'),T('D','normal')],'st',(f,l)=>l==='hx'?`PlayState.loadSong(${q(f.N)}, ${q(f.D)});\nFlxG.switchState(new PlayState());`:`R.screen(${q('song: '+f.N+' ('+f.D+')')});`);
+def('Game','gm_week','play week %W difficulty %D',[T('W','week1'),T('D','normal')],'st',(f,l,g)=>{
+  if(l!=='hx')return `R.screen(${q('week: '+f.W+' ('+f.D+')')});`;
+  /* you can type the name of your own week, or the file name of any week */
+  const own=(project?.weeks||[]).findIndex(w=>w.name.toLowerCase()===f.W.trim().toLowerCase()),id=own>=0?weekIds()[own]:f.W.trim();
+  g.imports.add('funkin.backend.week.Week');
+  return `var bnWeek = Week.loadWeek(${q(id)});\nif (bnWeek != null) {\n\tPlayState.loadWeek(bnWeek, ${q(f.D)});\n\tFlxG.switchState(new PlayState());\n}`;});
 def('Game','gm_url','open website %U',[T('U','https://example.com')],'st',(f,l)=>l==='hx'?`CoolUtil.openURL(${q(f.U)});`:`R.log(${q('would open '+f.U)});`);
 def('Game','gm_save','save %V as %K',[V('V',100),T('K','highscore')],'st',(f,l,g)=>{const k=ident(f.K,'sb_');return l==='hx'?`FlxG.save.data.${k} = ${f.V};\nFlxG.save.flush();`:`R.save[${q(k)}] = ${f.V};`;});
 def('Game','gm_load','saved value %K',[T('K','highscore')],'value',(f,l)=>{const k=ident(f.K,'sb_');return l==='hx'?`FlxG.save.data.${k}`:`R.save[${q(k)}]`;});

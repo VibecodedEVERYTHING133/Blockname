@@ -373,6 +373,11 @@ async function buildZip(){
   for(const [i,w] of (project.weeks||[]).entries()){
     if(!w.songs.length)continue;
     root.file(`data/weeks/weeks/${ids[i]}.xml`,weekXml(w,ids[i]));
+    /* the story menu shows a picture for each difficulty: write the custom ones */
+    for(const d of w.diffs||[]){
+      const path=`images/menus/storymenu/difficulties/${d.toLowerCase()}.png`;
+      if(!STOCK_DIFFS.includes(d.toLowerCase())&&!assets.has(path))root.file(path,await (await new Promise(res=>weekTitle(d).toBlob(res))).arrayBuffer());
+    }
     if(w.picture==='auto')root.file(`images/menus/storymenu/weeks/${ids[i]}.png`,await (await new Promise(res=>weekTitle(w.name).toBlob(res))).arrayBuffer());
   }
   for(const song of songs){
@@ -390,6 +395,9 @@ async function buildZip(){
     }
     if(project.keep&&!assets.has(dir+'charts/normal.json')&&[...assets.keys()].some(k=>k.startsWith(dir+'charts/')))continue; /* it has other difficulties only */
     root.file(dir+'charts/normal.json',JSON.stringify(chart));
+    /* a week with other difficulties needs a chart of that name */
+    for(const d of new Set((project.weeks||[]).filter(w=>w.songs.includes(song)).flatMap(w=>w.diffs||[])))
+      if(d!=='normal'&&!assets.has(dir+`charts/${d}.json`))root.file(dir+`charts/${d}.json`,JSON.stringify(chart));
   }
   return zip.generateAsync({type:'blob'});
 }

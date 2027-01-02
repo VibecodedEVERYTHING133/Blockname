@@ -74,7 +74,7 @@ ul.files .name{flex:1;min-width:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0}
 .grid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-weight:400;font-size:11px;word-break:break-all;content-visibility:auto;contain-intrinsic-size:96px 100px}
 .grid img{width:100%;height:64px;object-fit:contain}
-#tools{position:absolute;top:10px;right:24px;z-index:40;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 180px)}
+#tools{position:absolute;top:10px;right:24px;z-index:15;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 180px)}
 #tools input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;width:190px}
 #found{position:absolute;top:100%;left:0;right:0;margin-top:4px;max-height:50vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px}
 #found button{display:block;width:100%;text-align:left;border:0;border-left:6px solid;border-radius:4px;margin:2px 0;font-weight:400;font-size:13px}
@@ -156,3 +156,5 @@ dialog p{overflow-wrap:anywhere}
 #edText{width:100%;height:55vh;box-sizing:border-box;font:13px ui-monospace,monospace;tab-size:2;white-space:pre}
 #extList label{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
 #extList small{display:block;color:var(--dim)}
+/* the block menu opens over these buttons; on phones they also stay small */
+@media (max-width:600px){#tools{right:6px;max-width:calc(100% - 130px)}#tools select,#tools button,#tools input{font-size:12px;padding:4px 8px;max-width:100%}#tools input{width:150px}}

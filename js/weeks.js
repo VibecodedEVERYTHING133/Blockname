@@ -13,6 +13,7 @@ function weekXml(w,id){
   const own=w.songs.filter(s=>songHas(s,'song/Inst.ogg'));
   let diffs=null;
   if(own.length){diffs=own.map(chartNames).reduce((a,b)=>a.filter(x=>b.includes(x)));if(!diffs.length)diffs=['normal'];const order=['easy','normal','hard'];diffs.sort((a,b)=>order.indexOf(a)-order.indexOf(b));}
+  if(w.diffs?.length)diffs=w.diffs;
   const lines=[...w.songs.map(s=>`\t<song>${esc(s)}</song>`),...(diffs||[]).map(d=>`\t<difficulty name="${attr(d)}"/>`)];
   return `<!DOCTYPE codename-engine-week>\n<week name="${attr(w.name)}" chars="${w.chars.map(c=>c||'none').join(',')}" sprite="${w.picture==='auto'?id:w.picture}" bgColor="${w.color.toUpperCase()}">\n${lines.join('\n')}\n</week>\n`;
 }
@@ -27,7 +28,7 @@ function wkDraw(){
   pick.innerHTML='';weekList().forEach((x,i)=>pick.add(new Option(x.name,i,false,i===wkAt)));
   $('wkBody').hidden=!w;$('wkDel').disabled=!w;
   if(!w){return;}
-  $('wkName').value=w.name;$('wkSongs').value=w.songs.join('\n');$('wkColor').value=w.color;$('wkPicture').value=w.picture;
+  $('wkName').value=w.name;$('wkSongs').value=w.songs.join('\n');$('wkColor').value=w.color;$('wkDiffs').value=(w.diffs||[]).join(', ');$('wkPicture').value=w.picture;
   const add=$('wkAdd');add.innerHTML='';add.add(new Option('+ Add a song…',''));
   for(const s of [...new Set([project.song.name,...namesIn(/^songs\/([^/]+)\/song\/Inst\.ogg$/)])].filter(Boolean))add.add(new Option(s,s));
   const chars=[...new Set([...WEEK_CHARS,...namesIn(/^data\/weeks\/characters\/([^/]+)\.xml$/)])];
@@ -40,6 +41,8 @@ function wkCheck(){
   if(!w.songs.length)notes.push('Add at least one song. A week with no songs is skipped by the game.');
   const unknown=w.songs.filter(s=>!known.has(s));
   if(unknown.length)notes.push(`Not loaded here: ${unknown.join(', ')}. That is fine for songs the game already has (check the spelling). For your own song, add its Inst.ogg with Music.`);
+  const custom=(w.diffs||[]).filter(d=>!STOCK_DIFFS.includes(d.toLowerCase()));
+  if(custom.length)notes.push(`Your own song gets a ${custom.join(', ')} chart copied from its normal one if it has none. Songs from the game need to have that chart already.`);
   $('wkNote').textContent=notes.join(' ');
   $('wkXml').textContent=weekXml(w,id);
   const box=$('wkTitle');box.innerHTML='';
@@ -59,6 +62,7 @@ $('wkName').onchange=e=>{wkNow().name=e.target.value.trim()||wkNow().name;store(
 $('wkSongs').oninput=e=>{wkNow().songs=e.target.value.split('\n').map(cleanSong).filter(Boolean);store();wkCheck();};
 $('wkAdd').onchange=e=>{const s=e.target.value;e.target.value='';if(!s)return;wkNow().songs.push(s);store();wkDraw();};
 ['wkDad','wkBf','wkGf'].forEach((id,i)=>$(id).onchange=e=>{wkNow().chars[i]=e.target.value;store();wkCheck();});
+$('wkDiffs').onchange=e=>{wkNow().diffs=cleanDiffs(e.target.value.split(','));store();wkDraw();};
 $('wkColor').oninput=e=>{wkNow().color=e.target.value;store();wkCheck();};
 $('wkPicture').onchange=e=>{wkNow().picture=e.target.value;store();wkCheck();};
 for(const el of [$('sted'),$('wked')])el.addEventListener('keydown',e=>{if(e.key==='Escape')(el.id==='sted'?closeSted:()=>$('wkClose').click())();});

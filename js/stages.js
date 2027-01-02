@@ -28,9 +28,12 @@ function validStages(list){
     return {name,zoom:Math.min(5,Math.max(.1,numOr(s?.zoom,.9))),camX:numOr(s?.camX,null),camY:numOr(s?.camY,null),extra:extraAttrs(s?.extra),script:String(s?.script||''),...keptXml(s),items:(Array.isArray(s?.items)?s.items:[]).slice(0,200).map(cleanItem).filter(Boolean)};
   });
 }
+/* difficulty names become chart file names */
+const cleanDiffs=v=>[...new Set((Array.isArray(v)?v:[]).map(d=>String(d).replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,30)).filter(Boolean))].slice(0,8);
+const STOCK_DIFFS=['easy','normal','hard'];
 function validWeeks(list){
   return (Array.isArray(list)?list:[]).slice(0,30).map(w=>({name:String(w?.name||'My Week').slice(0,60),songs:(Array.isArray(w?.songs)?w.songs:[]).map(cleanSong).filter(Boolean).slice(0,30),
-    chars:[0,1,2].map(i=>cleanName(w?.chars?.[i])),color:hexOr(w?.color,'#f9cf51'),picture:/^(auto|week[1-7]|tutorial)$/.test(w?.picture)?w.picture:'auto'}));
+    chars:[0,1,2].map(i=>cleanName(w?.chars?.[i])),color:hexOr(w?.color,'#f9cf51'),diffs:cleanDiffs(w?.diffs),picture:/^(auto|week[1-7]|tutorial)$/.test(w?.picture)?w.picture:'auto'}));
 }
 function stageXml(s){
   const a=o=>Object.entries(o).filter(([,v])=>v!==null&&v!==undefined&&v!=='').map(([k,v])=>` ${k}="${attr(v)}"`).join('');
